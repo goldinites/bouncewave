@@ -11,6 +11,12 @@ export interface BackgroundMood {
   celebration: number;
 }
 
+/**
+ * Where the ball the point turns on (the match's lead ball) is drawn, in court units; null when
+ * a backdrop must not give it away (in the dark) or there is none.
+ */
+export type BackdropBall = Readonly<{ drawX: number; drawY: number }> | null;
+
 /** What a background needs to draw one frame. */
 export interface BackgroundFrame extends BackgroundMood {
   ctx: CanvasRenderingContext2D;
@@ -38,9 +44,13 @@ export interface Background {
    * Advances the background's own motion. Called every frame even while another background
    * is shown, so switching never makes it jump.
    * @param heat how lively it should be, in [0, 1] (rally climax or victory celebration)
+   * @param ball the ball, for a backdrop whose things watch it
    */
-  advance?(dt: number, pulse: number, heat: number): void;
+  advance?(dt: number, pulse: number, heat: number, ball: BackdropBall): void;
 
   /** Victory burst. */
   triggerDrop?(): void;
+
+  /** A point scored: whatever in the backdrop answers a goal. */
+  onGoal?(): void;
 }

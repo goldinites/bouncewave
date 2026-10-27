@@ -149,7 +149,7 @@ describe('Conductor', () => {
       const titles = new Set<string>();
       for (const roll of [0, 0.3, 0.6, 0.99]) {
         const conductor = new Conductor(WITH_SCENES, 2, 'groove', () => roll);
-        conductor.enterScene('fuji');
+        conductor.enterScene('onsen');
         play(conductor, 'calm', 2);
         titles.add(conductor.song.title);
         conductor.skip('groove');
@@ -163,7 +163,7 @@ describe('Conductor', () => {
     it('lets a challenge’s backdrop with no song of its own borrow any other', () => {
       const owned = [
         compileSong({ ...def('Lasers'), scene: 'lasers' }),
-        compileSong({ ...def('Fuji'), scene: 'fuji' }),
+        compileSong({ ...def('Fuji'), scene: 'onsen' }),
       ];
       const titles = new Set<string>();
       for (const roll of [0, 0.99]) {
@@ -245,7 +245,7 @@ describe('Conductor', () => {
       const titles = new Set<string>();
       for (const roll of [0, 0.2, 0.4, 0.6, 0.8, 0.99]) {
         const conductor = new Conductor(WITH_PLACES, 0, 'groove', () => roll);
-        conductor.enterScene('fuji');
+        conductor.enterScene('onsen');
         for (let i = 0; i < 4; i++) {
           conductor.skip('groove');
           conductor.advance();
@@ -293,7 +293,7 @@ describe('Conductor', () => {
       conductor.pinTo(1);
       conductor.advance();
       conductor.requestNewSong();
-      conductor.enterScene('fuji');
+      conductor.enterScene('onsen');
 
       play(conductor, 'calm', SONG_BARS * 2);
       expect(conductor.song.title).toBe('Two');

@@ -1,12 +1,12 @@
 import { COURT } from '@/match/config';
 import { AudioSpectrum } from '@/render/backgrounds/AudioSpectrum';
-import { Background, BackgroundMood } from '@/render/backgrounds/Background';
+import { BackdropBall, Background, BackgroundMood } from '@/render/backgrounds/Background';
 import { BrokenNetBackground } from '@/render/backgrounds/BrokenNetBackground';
 import { DojoBackground } from '@/render/backgrounds/DojoBackground';
-import { FujiBackground } from '@/render/backgrounds/FujiBackground';
 import { LaserBackground } from '@/render/backgrounds/LaserBackground';
 import { MysteryBackground } from '@/render/backgrounds/MysteryBackground';
 import { NeonCityBackground } from '@/render/backgrounds/NeonCityBackground';
+import { OnsenBackground } from '@/render/backgrounds/OnsenBackground';
 import { RangeBackground } from '@/render/backgrounds/RangeBackground';
 import { WarehouseBackground } from '@/render/backgrounds/WarehouseBackground';
 import { CHANNEL_SURF } from '@/shared/channelSurf';
@@ -52,7 +52,7 @@ interface Surf {
 const createBackgrounds = (): Background[] => [
   new LaserBackground(),
   new NeonCityBackground(),
-  new FujiBackground(),
+  new OnsenBackground(),
   new WarehouseBackground(),
   new DojoBackground(),
   new BrokenNetBackground(),
@@ -312,6 +312,11 @@ export class BackgroundRenderer {
     this.backgrounds.forEach((background) => background.triggerDrop?.());
   }
 
+  /** A goal, for every background that answers one. */
+  public onGoal(): void {
+    this.backgrounds.forEach((background) => background.onGoal?.());
+  }
+
   public render(
     ctx: CanvasRenderingContext2D,
     analyser: AnalyserNode | null,
@@ -321,6 +326,7 @@ export class BackgroundRenderer {
     mood: BackgroundMood,
     beat: number | null = null,
     breathes = false,
+    ball: BackdropBall = null,
   ): void {
     this.spectrum.update(analyser);
     const pulse = this.spectrum.getPulse(shake, beat);
@@ -328,7 +334,7 @@ export class BackgroundRenderer {
     const dt = this.lastTime === null ? 0 : clamp(time - this.lastTime, 0, 0.1);
     this.lastTime = time;
     const heat = Math.max(mood.climax, mood.celebration);
-    this.backgrounds.forEach((background) => background.advance?.(dt, pulse, heat));
+    this.backgrounds.forEach((background) => background.advance?.(dt, pulse, heat, ball));
 
     const layer = this.layer;
     const target = layer?.ctx ?? ctx;

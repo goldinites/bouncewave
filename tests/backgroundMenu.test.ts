@@ -21,17 +21,17 @@ describe('BackgroundMenu', () => {
     const { links } = setup();
 
     expect(links().map((link) => link.textContent)).toEqual([...SCENES]);
-    const fuji = new URL(links()[SCENES.indexOf('fuji')].href);
-    expect(fuji.searchParams.get('bg')).toBe('fuji');
-    expect(fuji.searchParams.has('debug')).toBe(true);
+    const onsen = new URL(links()[SCENES.indexOf('onsen')].href);
+    expect(onsen.searchParams.get('bg')).toBe('onsen');
+    expect(onsen.searchParams.has('debug')).toBe(true);
   });
 
   it('switches on a plain click without leaving the page, and remembers it in the address', () => {
     const { onPick, links } = setup();
 
-    links()[SCENES.indexOf('fuji')].click();
-    expect(onPick).toHaveBeenCalledExactlyOnceWith('fuji');
-    expect(new URLSearchParams(window.location.search).get('bg')).toBe('fuji');
+    links()[SCENES.indexOf('onsen')].click();
+    expect(onPick).toHaveBeenCalledExactlyOnceWith('onsen');
+    expect(new URLSearchParams(window.location.search).get('bg')).toBe('onsen');
   });
 
   it('lists the backgrounds it is given, the challenges’ own among them', () => {

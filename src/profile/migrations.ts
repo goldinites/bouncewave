@@ -41,7 +41,15 @@ const MIGRATIONS: ((saved: Record<string, unknown>) => Record<string, unknown>)[
   (saved) => ({ ...saved, version: 4, tutorial: hasPlayed(saved) ? 'skipped' : null }),
   // 4 → 5: music and sound on or off become volumes (step 5.9): off is none, on the full mix
   (saved) => ({ ...saved, version: 5, settings: withVolumes(saved.settings) }),
+  // 5 → 6: the Fuji backdrop became the onsen resort (step 7б.1); whoever chose it keeps it
+  (saved) => ({ ...saved, version: 6, settings: withScene(saved.settings, 'fuji', 'onsen') }),
 ];
+
+/** The settings with a backdrop that was renamed chosen under its new name. */
+function withScene(settings: unknown, from: string, to: string): unknown {
+  if (!isRecord(settings) || settings.matchBackground !== from) return settings;
+  return { ...settings, matchBackground: to };
+}
 
 /** The settings with the music and sound switches turned into volumes (a bad one: the default). */
 function withVolumes(settings: unknown): unknown {

@@ -259,6 +259,7 @@ export class Renderer {
   public flareBackdrop(): void {
     if (!this.showsEffects) return;
     this.mood.flare();
+    this.background.onGoal();
   }
 
   /** Victory: lasers flare and sweep through hues, every background bursts in its own way. */

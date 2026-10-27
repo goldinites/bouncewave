@@ -284,6 +284,11 @@ function neonLayers(
           state.mood,
           frame.beat,
           !isMotionReduced(),
+          // Things in the backdrop watch the ball, but never in the dark, where it would show
+          frame.court.modifiers.includes('darkness') ||
+            frame.court.modifiers.includes('invisibleBand')
+            ? null
+            : frame.court.ball,
         ),
     },
     {

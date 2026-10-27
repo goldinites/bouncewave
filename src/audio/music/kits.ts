@@ -146,7 +146,7 @@ export const KITS = {
     perc: 'shaker',
     impact: 'impact',
   },
-  // Japan (fuji): the great odaiko for the taiko, a plain crash, the gong a temple bell
+  // Japan (onsen): the great odaiko for the taiko, a plain crash, the gong a temple bell
   // (metal), wood for the rest
   japan: {
     kick: 'kickPunch',

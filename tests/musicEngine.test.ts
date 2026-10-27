@@ -195,7 +195,7 @@ describe('MusicEngine', () => {
     it('stays on the song when the backdrop changes or the player skips', () => {
       const { engine, play } = track(setup());
       engine.audition('neon-cathedral');
-      engine.enterScene('fuji');
+      engine.enterScene('onsen');
       engine.skipSong();
       play(30);
 

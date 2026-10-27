@@ -259,7 +259,7 @@ test('brings settings saved before the profile into it', async ({ page }) => {
   await expect(choice(page, 'ОЧКИ')).toHaveAttribute('aria-valuetext', '7');
   const profile = await page.evaluate(() => localStorage.getItem('bouncewave_profile'));
   // The music off is no music volume
-  expect(JSON.parse(profile ?? '{}')).toMatchObject({ version: 5, settings: { musicVolume: 0 } });
+  expect(JSON.parse(profile ?? '{}')).toMatchObject({ version: 6, settings: { musicVolume: 0 } });
 });
 
 test('shows the statistics on the court, and comes back', async ({ page }) => {

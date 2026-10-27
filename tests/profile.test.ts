@@ -203,15 +203,28 @@ describe('a profile saved by 1.5 (version 4)', () => {
   });
 });
 
+describe('a profile saved by 1.7 (version 5)', () => {
+  it('keeps Fuji chosen as the onsen resort that replaced it, and any other choice as it was', () => {
+    const saved = (matchBackground: string) => ({
+      ...getDefaultProfile(),
+      version: 5,
+      settings: { ...DEFAULTS, matchBackground },
+    });
+    expect(loadProfile(saved('fuji')).settings.matchBackground).toBe('onsen');
+    expect(loadProfile(saved('neonCity')).settings.matchBackground).toBe('neonCity');
+    expect(loadProfile(saved('random')).settings.matchBackground).toBe('random');
+  });
+});
+
 describe('settings saved before the profile (version 0)', () => {
   const legacy = (saved: unknown) =>
     new ProfileStore(storageWith({ [LEGACY_SETTINGS_KEY]: saved })).current.settings;
 
   it('come into the profile under their names', () => {
-    expect(legacy({ d: 2, p: 7, b: 'fuji', m: true, u: false, l: 'ru' })).toEqual({
+    expect(legacy({ d: 2, p: 7, b: 'neonCity', m: true, u: false, l: 'ru' })).toEqual({
       difficulty: DifficultyLevel.NORMAL,
       matchPoints: 7,
-      matchBackground: 'fuji',
+      matchBackground: 'neonCity',
       soundVolume: 0,
       musicVolume: 100,
       language: 'ru',

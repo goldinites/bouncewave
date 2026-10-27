@@ -178,7 +178,7 @@ export class Game {
     const choice = this.settings.current.matchBackground;
     this.renderer.chooseBackground(choice);
     if (choice !== 'random') this.renderer.switchChannel(false);
-    // For developers: ?bg=fuji pins a background from the start, matches included, and the
+    // For developers: ?bg=onsen pins a background from the start, matches included, and the
     // debug overlay comes with a menu of them all
     const pinned = new URLSearchParams(window.location.search).get('bg');
     if (pinned && isSceneId(pinned)) this.renderer.pinBackground(pinned);

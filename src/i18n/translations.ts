@@ -303,7 +303,7 @@ export const TRANSLATIONS: Record<Language, TranslationSchema> = {
       random: 'RANDOM',
       lasers: 'LASERS',
       neonCity: 'NEON CITY',
-      fuji: 'FUJI',
+      onsen: 'ONSEN',
     },
     d: {
       [DifficultyLevel.EASY]: ['EASY', 'Opponent: calm, to warm up on'],
@@ -491,7 +491,7 @@ export const TRANSLATIONS: Record<Language, TranslationSchema> = {
       random: 'СЛУЧАЙНЫЙ',
       lasers: 'ЛАЗЕРНЫЙ',
       neonCity: 'ГОРОД',
-      fuji: 'ФУДЗИ',
+      onsen: 'ОНСЭН',
     },
     d: {
       [DifficultyLevel.EASY]: ['ЛЁГКАЯ', 'Противник: спокойный, чтобы освоиться'],

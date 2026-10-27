@@ -124,7 +124,9 @@ its performance rules). A class implementing `Background` (`render/backgrounds/B
 (`shared/scenes.ts`) and its name in both languages (`backgrounds` in `i18n/translations.ts`);
 the quick match's setup offers it from then on. Draw for both orientations (`isRotated`); read
 `laserIntensity` through a floor so play stays lit; warm the palette with the heat (`climax`,
-`celebration`). Run
+`celebration`). A backdrop whose things watch the ball gets it in `advance` (`BackdropBall`: the
+lead ball, null in the dark); one that answers a goal implements `onGoal` (from `Renderer.flareBackdrop`
+on every point). Run
 `npm run test:visual -- --update-snapshots` for its new baselines, and look at them.
 A mode's own background (the challenges', later the story's) is the same, but its id goes to its
 mode's list in `EXCLUSIVE_SCENES`, not `SCENES`, and it needs no name: the quick match never

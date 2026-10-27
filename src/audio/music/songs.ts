@@ -996,7 +996,7 @@ const SONG_DEFS: SongDef[] = [
     bpm: 96,
     swing: 0,
     level: -2.75,
-    scene: 'fuji',
+    scene: 'onsen',
     kit: 'japan',
     transitions: 'drums',
     // Open air with far slopes answering late; the big pad all but still, the space it paints
