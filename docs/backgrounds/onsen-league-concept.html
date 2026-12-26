@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Обезьянья лига · HOTEL SARU</title>
+  <style>
+    @font-face {
+      font-family: 'Tektur Variable';
+      font-weight: 400 900;
+      src: url('../../node_modules/@fontsource-variable/tektur/files/tektur-latin-wght-normal.woff2');
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      background: #0d0a1c;
+      color: #fdebeb;
+      font: 15px/1.45 system-ui;
+      text-align: center;
+      padding: 18px 10px;
+    }
+    h1 {
+      font-size: clamp(24px, 3vw, 34px);
+      letter-spacing: -0.04em;
+      margin: 4px;
+    }
+    small {
+      font: 700 12px monospace;
+      letter-spacing: 3px;
+      color: #6ce4ea;
+    }
+    nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 15px auto;
+      max-width: 980px;
+    }
+    button {
+      border: 1px solid #433954;
+      background: #211b33;
+      color: #eee8ff;
+      padding: 7px 13px;
+      cursor: pointer;
+      font: inherit;
+      border-radius: 20px;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: #ff8da5;
+    }
+    button[aria-pressed='true'] {
+      color: #150919;
+      background: #7de3e1;
+      border-color: transparent;
+    }
+    #scene {
+      display: block;
+      width: min(100%, 1120px, calc(155vh - 245px));
+      margin: auto;
+      border-radius: 9px;
+    }
+    .phone #scene {
+      width: min(100%, 500px, calc(62.5vh - 90px));
+    }
+    p {
+      color: #b4aacd;
+      margin: 12px auto;
+      max-width: 800px;
+    }
+    @media (max-width: 600px) {
+      button {
+        padding: 6px 9px;
+        font-size: 13px;
+      }
+      .phone #scene {
+        width: 100%;
+      }
+    }
+    @media (max-height: 500px) {
+      #scene {
+        width: 95%;
+      }
+    }
+    section {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      max-width: 820px;
+      margin: 12px auto;
+    }
+    section button {
+      padding: 0 0 8px;
+      overflow: hidden;
+      border-radius: 12px;
+      width: 32%;
+      font-size: clamp(11px, 2vw, 15px);
+    }
+    section canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin-bottom: 7px;
+    }
+    section button[aria-pressed='true'] {
+      border-color: #7de3e1;
+    }
+    nav {
+      margin: 8px auto;
+    }
+  </style>
+  <small>HOTEL SARU &nbsp; / &nbsp; KŌSEI</small>
+  <h1>Обезьянья лига</h1>
+  <nav>
+    <button id="base">Было</button><button data-m="0">Только фон</button
+    ><button data-m="1">Матч</button><button data-m="2">Пик</button><button id="point">Гол</button
+    ><button id="phone">Телефон</button><button id="pause">Пауза</button>
+  </nav>
+  <canvas
+    id="scene"
+    width="800"
+    height="500"
+    aria-label="Тренировка за окнами курорта и настольный теннис на воде"
+  ></canvas>
+  <section aria-label="Форма ракеток"></section>
+  <p>
+    Нажми на модель, чтобы увидеть её на курорте. «Было» возвращает утверждённый онсэн. Пробел
+    ставит сцену на паузу. Розыгрыш и ритм имитируются, звука нет.
+  </p>
+  <script type="module">
+    import { OnsenBackground } from '../../src/render/backgrounds/OnsenBackground.ts';
+    import { AudioSpectrum } from '../../src/render/backgrounds/AudioSpectrum.ts';
+    const $ = (q) => document.querySelector(q),
+      pi = Math.PI,
+      { sin, cos, abs, exp } = Math;
+    let g,
+      W = 800,
+      H = 500,
+      bank = 295,
+      time = 0,
+      mode = 0,
+      phone = false,
+      court = false,
+      original = false,
+      paused = matchMedia('(prefers-reduced-motion: reduce)').matches,
+      cam = 0,
+      beat = 0,
+      heat = 0,
+      goal = -8,
+      win = 0,
+      left = 3,
+      right = 2,
+      flash = 0,
+      ball = { drawX: 0, drawY: 0 };
+    const cyan = '#2ef4ff',
+      pink = '#ff419e',
+      ink = '#110e25',
+      gold = '#ffbd73',
+      snow = '#bebadc';
+    const color = (i) => (i ? pink : cyan);
+    const a = (c, o) =>
+      c +
+      Math.round(255 * Math.max(0, Math.min(1, o)))
+        .toString(16)
+        .padStart(2, '0');
+    function box(x, y, w, h, c) {
+      g.fillStyle = c;
+      g.fillRect(x, y, w, h);
+    }
+    function oval(x, y, w, h, c) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.ellipse(x, y, w, h, 0, 0, 2 * pi);
+      g.fill();
+    }
+    function line(c, w, ...v) {
+      g.beginPath();
+      for (let i = 0; i < v.length; i += 2) g.lineTo(v[i], v[i + 1]);
+      g.lineWidth = w;
+      g.strokeStyle = c;
+      g.stroke();
+    }
+    function poly(c, ...v) {
+      g.beginPath();
+      for (let i = 0; i < v.length; i += 2) g.lineTo(v[i], v[i + 1]);
+      g.closePath();
+      g.fillStyle = c;
+      g.fill();
+    }
+    function grad(x, y, X, Y, ...cs) {
+      let f = g.createLinearGradient(x, y, X, Y);
+      cs.forEach((v, i) => f.addColorStop(i / (cs.length - 1), v));
+      return f;
+    }
+    const steel = (x, w) => grad(x, 0, x + w, 0, '#1b1529', '#7c7392', '#352e4c', '#161126');
+    function text(s, x, y, size, c) {
+      g.fillStyle = c;
+      g.font = '800 ' + size + 'px "Tektur Variable",sans-serif';
+      g.textAlign = 'center';
+      g.fillText(s, x, y);
+    }
+    function local(x, y, s, f) {
+      g.save();
+      g.translate(x, y);
+      g.scale(s, s);
+      f();
+      g.restore();
+    }
+    const canvas = (w, h) => {
+      let b = document.createElement('canvas');
+      b.width = w;
+      b.height = h;
+      return b;
+    };
+    const lights = new Map();
+    function glow(x, y, w, h, c, o) {
+      if (!lights.has(c)) {
+        let b = canvas(128, 128),
+          t = b.getContext('2d'),
+          r = t.createRadialGradient(64, 64, 0, 64, 64, 64);
+        r.addColorStop(0, c);
+        r.addColorStop(0.37, a(c, 0.44));
+        r.addColorStop(1, a(c, 0));
+        t.fillStyle = r;
+        t.fillRect(0, 0, 128, 128);
+        lights.set(c, b);
+      }
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = Math.min(1, o);
+      g.drawImage(lights.get(c), x - w, y - h, w * 2, h * 2);
+      g.restore();
+    }
+    function underCourt() {
+      if (phone) {
+        g.translate(0, H);
+        g.rotate(-pi / 2);
+      }
+    }
+
+    const palettes = [
+      ['#f85e48', '#5ed6ae', '#eab858'],
+      ['#b490ff', '#ffbf58', '#58ddb7'],
+      ['#ff9442', '#80b6fc', '#ff6854'],
+    ];
+    let model = 0;
+    const paint = (i) => palettes[model][i];
+    function racket(x, y, s, angle, c, pulse = 0, style = model) {
+      local(x, y, s, () => {
+        g.rotate(angle);
+        const ivory = '#e9dfc9',
+          dark = '#17172c',
+          rim = '#627490';
+        // A short wrapped handle locks into the throat of each head.
+        poly(dark, -3, 1, 3, 1, 2.4, 15, -2.4, 15);
+        box(-1.6, 4, 3.2, 10, '#4c4358');
+        for (let i = 0; i < 5; i++) line('#ac998a', 0.43, -1.7, 6 + i * 1.6, 1.7, 5 + i * 1.6);
+        box(-2.2, 13, 4.4, 1.3, c);
+        poly(ivory, -4, 1, 4, 1, 2, 5, -2, 5);
+        glow(0, -6, 16, 16, c, 0.12 + 0.46 * pulse);
+        const ring = (r, col, w) => {
+          g.beginPath();
+          g.arc(0, -6, r, 0, 2 * pi);
+          g.lineWidth = w;
+          g.strokeStyle = col;
+          g.stroke();
+        };
+        if (style === 0) {
+          oval(0, -5, 10, 10.6, dark);
+          oval(0, -6, 9.7, 10.1, ivory);
+          oval(0, -6, 8.35, 8.65, grad(-6, -14, 5, 3, c, c, '#452135'));
+          for (let j = -3; j <= 3; j++)
+            for (let i = -3; i <= 3; i++)
+              if (i * i + j * j <= 10) oval(i * 2.15, -6 + j * 2.15, 0.42, 0.42, '#210f214d');
+          line(dark, 1.2, -6, -1, -3, 2, 0, 2, 3, 2, 6, -1);
+          line(ivory, 0.65, -3, -5, 0, -8, 3, -5);
+          line(ivory, 0.6, -2, -4, 0, -6, 2, -4);
+          box(-1.5, 2, 3, 1, c);
+        } else if (style === 1) {
+          ring(8.7, dark, 3.6);
+          ring(9.6, rim, 1);
+          oval(0, -6, 7.8, 7.8, a(c, 0.27 + 0.34 * pulse));
+          ring(7.7, c, 1.35);
+          ring(6.6, a(c, 0.74), 0.38);
+          for (let j = 0; j < 3; j++) {
+            let t = pi * (0.5 + (j * 2) / 3);
+            g.beginPath();
+            g.arc(0, -6, 9.35, t - 0.28, t + 0.28);
+            g.lineWidth = 1.6;
+            g.strokeStyle = ivory;
+            g.stroke();
+            oval(9 * cos(t), -6 + 9 * sin(t), 0.66, 0.66, c);
+          }
+          poly(dark, -5, 2, 0, 3, 5, 2, 1.6, 6, -1.6, 6);
+          line(c, 0.7, -3, 2, 0, 4, 3, 2);
+        } else {
+          poly(dark, -10, -10, -5, -16, 7, -16, 10, -10, 8, 0, 2, 5, -3, 5, -9, -1);
+          poly(ivory, -9, -10, -5, -15, 6, -15, 9, -10, 7, 0, 1, 4, -3, 3, -8, -2);
+          poly('#292b41', -7, -10, -4, -14, 5, -14, 8, -10, 6, -1, 1, 3, -2, 2, -7, -3);
+          poly(c, -7, -10, -4, -14, 4, -14, -4, 0, -7, -3);
+          for (let j = 0; j < 3; j++) line(c, 1.1, -2 + j * 2, -1, 4 + j * 1.4, -11);
+          box(-2, 3, 4, 1, dark);
+        }
+      });
+    }
+    function hall() {
+      const x = cam * 0.45 + (phone ? -4 : -8),
+        y = phone ? bank - 139 : bank - 107,
+        w = phone ? 157 : 175;
+      local(x + 6, y, 1, () => {
+        const h = phone ? 32 : 27;
+        box(0, 0, w, h, '#1c1732');
+        box(2, 2, w - 4, h - 4, grad(0, 1, 0, h, '#783052', '#e98767', '#faac79', '#8b3c58'));
+        for (let i = 0; i < 2; i++)
+          local(w * (0.26 + 0.48 * i), h - 6, phone ? 0.91 : 1, () => {
+            let t = time * 1.27 + i * 0.76,
+              q = t % 1;
+            for (let d of [-1, 1]) {
+              let u = sin(t * pi) * d * 2;
+              oval(d * 27, -13 + u * 0.36, 2.7, 3.2, ink);
+              line(ink, 5, d * 27, -10, d * 29, -3);
+              line(ink, 2, d * 28, -9, d * 22, -6, d * 18, -10 + u);
+              racket(d * 16, -9 + u, 0.31, -d * 0.28, paint(d < 0 ? 0 : 1));
+              line(ink, 2, d * 26, -3, d * 23, 5);
+              line(ink, 2, d * 29, -4, d * 34, 5);
+            }
+            box(-18, -5, 36, 3, '#193458');
+            box(-18, -5, 36, 0.7, '#ffd3cb');
+            box(-15, -18, 30, 13, '#1c173b88');
+            line(paint(0), 0.7, -15, -18, 0, -18);
+            line(paint(1), 0.7, 0, -18, 15, -18);
+            for (let i = 0; i < 3; i++) box(0, -17 + i * 4, 0.7, 2, '#dcd3ea');
+            box(-14, -3, 2, 8, ink);
+            box(12, -3, 2, 8, ink);
+            oval(
+              28 * (abs((t % 2) - 1) - 0.5),
+              -11 - 3 * (1 - abs(q * 2 - 1)),
+              1.1,
+              1.1,
+              '#ffecb6',
+            );
+          });
+        for (let j = 0; j <= 4; j++) {
+          let p = (w * j) / 4;
+          box(p - 1, 0, 2, h, '#402035');
+          box(p + 2, 3, 2, h - 5, '#fff2e52d');
+          if (j < 4) {
+            line(ink, 1, p + w / 8, 0, p + w / 8, 4);
+            box(p + w / 8 - 5, 4, 10, 1.6, '#ffdba6');
+          }
+        }
+        box(0, h - 2, w, 3, '#261631');
+        for (let j = 0; j < w; j += 6) box(j, h - 7, 1, 6, '#261631');
+        box(0, h - 8, w, 1.5, '#512137');
+        box(0, h + 1, w, 1, '#dab0ca');
+      });
+      let cx = x + (phone ? 210 : 236) * 0.39,
+        cy = bank - (phone ? 220 : 176) + 6 - 13;
+      local(cx, cy, 1, () => {
+        g.save();
+        g.shadowBlur = 6;
+        g.shadowColor = '#ff76af';
+        line('#ff98c1', 3, 14, 9, 24, 12, 30, 7);
+        racket(30, 5, 0.96, 0.38, paint(1), beat);
+        oval(24, 11, 4.1, 3.7, '#ffc4c0');
+        oval(21, -13 - 4 * abs(sin(time * 2)), 2, 2, '#83ecfb');
+        g.restore();
+      });
+    }
+    function sportsBag() {
+      const x = cam * 1.1 + (phone ? 123 : 145);
+      local(x, H - 28, phone ? 0.76 : 0.93, () => {
+        oval(0, 2, 42, 5, '#130e28');
+        racket(-13, -23, 1.36, -0.48, paint(0));
+        racket(9, -24, 1.34, 0.32, paint(1));
+        line('#14122c', 4, -13, -18, -10, -32, 7, -32, 12, -18);
+        line('#aa677a', 1, -13, -18, -10, -32, 7, -32, 12, -18);
+        g.fillStyle = grad(0, -24, 0, 0, '#705775', '#292141', '#201831');
+        g.beginPath();
+        g.roundRect(-33, -23, 67, 24, 7);
+        g.fill();
+        line('#ee887f', 1.8, -28, -20, 28, -20, 32, -14, 32, -3, -30, -3, -30, -17, -28, -20);
+        box(-23, -17, 7, 16, '#3f3253');
+        for (let j = 0; j < 3; j++) line('#d55278', 2, 14 + j * 4, -5, 21 + j * 4, -17);
+        text('KŌSEI', -3, -8, 7.5, '#eec7aa');
+        box(-28, -20, 6, 2, gold);
+        oval(-38, -2, 3, 3, '#bf9c77');
+      });
+    }
+    function gear() {
+      sportsBag();
+      const x = cam * 1.1 + W - (phone ? 72 : 79),
+        y = H - (phone ? 84 : 88),
+        w = phone ? 38 : 45;
+      local(x, y, 1, () => {
+        box(1, 8, w - 2, 15, '#35204a');
+        text('KŌSEI', w / 2, 19, phone ? 8.5 : 10, '#ed92a2');
+        box(3, 24, w - 6, 30, '#150f2f');
+        for (let i = 0; i < 3; i++) {
+          let p = 9 + (i * (w - 18)) / 2;
+          racket(p, 38, phone ? 0.49 : 0.56, 0.14, paint(i));
+          box(p - 4, 51, 8, 1, '#a27b86');
+        }
+        box(6, 56, w - 12, 9, '#302143');
+        text('RENT', w / 2, 63, 7, '#85e8fa');
+        line('#acd6f34f', 2, 4, 40, 16, 24);
+        line('#acd6f34f', 1, 5, 44, 19, 25);
+      });
+    }
+    function position() {
+      const zoom = phone ? 0.81 : 1;
+      return { x: W * 0.5 + cam * 0.58, y: H - (phone ? 110 : 58), zoom };
+    }
+    let dropped = 0,
+      stopped = 0;
+    function rally() {
+      let { x, y, zoom } = position();
+      const age = time - goal,
+        phase = Math.max(0, time - stopped + 1.6 - Math.min(1.6, age)) / 1.06,
+        turn = phase % 2,
+        u = phase % 1;
+      local(x, y, zoom, () => {
+        let lift = 1.6 * sin(time * 2.35) + flash * 2;
+        oval(0, 27, 105, 6, '#0e122680');
+        for (let i = 0; i < 11; i++) {
+          let dx = 4 * sin(i * 5 + time * 3),
+            w = 69 + 10 * sin(i * 8);
+          box(dx - w, 27 + i * 2, w * 2, 1.3, a(i % 2 ? '#3385a3' : '#e36576', 0.26 - i * 0.019));
+        }
+        for (let d of [-1, 1]) {
+          let contact = (1 + cos(phase * pi) * -d) * 0.5;
+          let flick = contact ** 8;
+          let py = -5 + lift + sin(time * 2 + d) * 2 + flash * 6;
+          let px = 91 - 3 * flick;
+          line('#45364c', 12, d * 116, 13, d * 106, 15, d * px, py);
+          line('#7e7486', 9, d * 116, 10, d * 106, 13, d * px, py);
+          racket(
+            d * (px - 3),
+            py + 2,
+            1.06,
+            -d * (0.27 + 0.18 * flick),
+            paint(d < 0 ? 0 : 1),
+            flick,
+          );
+          oval(d * px, py + 4, 5, 5, '#d58b85');
+          line('#99596b', 1, d * px - 3, py + 3, d * px + 3, py + 4);
+        }
+        local(0, lift, 1, () => {
+          for (let d of [-1, 1]) {
+            oval(61 * d, 21, 19, 6, '#372137');
+            oval(61 * d, 19, 19, 6, '#d26552');
+            box(d * 61 - 8, 16, 4, 7, '#eec495');
+            box(d * 61 + 5, 16, 4, 7, '#eec495');
+          }
+          box(-82, 11, 164, 9, '#17182f');
+          poly('#241e36', -82, 11, -73, 5, 73, 5, 82, 11);
+          box(-79, -25, 158, 35, '#0f13395c');
+          for (let d of [-1, 1]) {
+            const c = paint(d < 0 ? 0 : 1);
+            const energy = (0.5 - 0.5 * d * cos(pi * phase)) ** 8;
+            line(a(c, 0.7), 1, 0, -25, 79 * d, -25, 79 * d, 10, 0, 10);
+            box(69 * d - 5, 6, 10, 4, '#423454');
+            box(69 * d - 4, 6, 8, 1.7, c);
+            glow(69 * d, 7, 23, 11, c, 0.22 + 0.38 * energy);
+            for (let j = 0; j < 7; j++)
+              box(d * (74 - j * 5), 14, 3, 2, a(c, j < 2 + energy * 5 ? 0.8 : 0.25));
+          }
+          for (let i = 0; i < 6; i++) box(-0.6, -23 + 5.5 * i, 1.2, 3, '#b4b4d285');
+          text('HOTEL SARU', 0, 18, 6, '#a898bb');
+        });
+        let bx = (turn < 1 ? 1 : -1) * (2 * u - 1) * 76;
+        const h = -6 + (turn < 1 ? -1 : 1) * 12 * (1 - abs(2 * u - 1));
+        if (age < 1.6) {
+          const dx = win ? 1 : -1;
+          const sx = dropped * 0.64 + dx * 18;
+          const t = Math.min(1, age / 0.52);
+          if (t < 1)
+            oval(
+              dropped + (sx - dropped) * t,
+              -10 + 42 * t - 24 * sin(pi * t),
+              2.6,
+              2.6,
+              '#efaa56',
+            );
+          else {
+            let u = (age - 0.52) / 1.08;
+            g.beginPath();
+            g.ellipse(sx, 32, 4 + 35 * u, 1 + 6 * u, 0, 0, 2 * pi);
+            g.lineWidth = 1;
+            g.strokeStyle = a('#8bbce4', 0.9 * (1 - u));
+            g.stroke();
+            for (let i = -3; i <= 3; i++) {
+              let q = Math.min(1, u * 2.7);
+              if (q < 1)
+                oval(sx + i * q * 7, 32 - sin(q * pi) * (13 + 5 * sin(i * 7)), 0.9, 1.3, '#9bdbef');
+            }
+            oval(sx + dx * 13 * u, 31 + sin(11 * u), 2.5, 1.8, a('#f3b75b', 1 - u ** 4));
+          }
+        } else oval(bx, h + lift, 2.35, 2.35, court ? '#b38b62' : '#ffd19a');
+      });
+    }
+    function paddle(i) {
+      const next = (Math.floor((time + (i ? 0 : 1.28)) / 2.56) + 1) * 2.56 - (i ? 0 : 1.28);
+      const dist = Math.min(next - time, time - (next - 2.56));
+      return Math.max(66, Math.min(434, by(time) + (i ? 1 : -1) * 134 * sin(dist * 1.22)));
+    }
+    function bx(t) {
+      return 56 + 688 * abs(1 - ((t / 1.28) % 2));
+    }
+    function by(t) {
+      return 22 + 456 * abs(((t * 0.74 + 1.106) % 2) - 1);
+    }
+    function game() {
+      for (let j = 0; j < 500; j += 23) box(399, j, 2, 12, '#efdefe50');
+      for (let i = 0; i < 2; i++) {
+        const x = i ? 759 : 41,
+          y = paddle(i),
+          c = color(i);
+        glow(x, y, 35, 100, c, 0.63);
+        g.beginPath();
+        g.roundRect(x - 7, y - 46, 14, 92, 6);
+        g.fillStyle = c;
+        g.fill();
+        box(x - 2, y - 41, 4, 82, '#ffffff8a');
+        glow(i ? 491 : 309, 54, 49, 53, c, 0.36);
+        text(i ? right : left, i ? 491 : 309, 69, 50, c);
+      }
+      if (time - goal < 0.55) return;
+      for (let j = 16; j > 0; j--) {
+        let t = Math.max(0, time - j * 0.006);
+        oval(bx(t), by(t), 8 - j * 0.42, 8 - j * 0.42, a('#fff6de', 0.45 - j * 0.025));
+      }
+      glow(ball.drawX, ball.drawY, 36, 36, '#ffe8a6', 0.81);
+      oval(ball.drawX, ball.drawY, 8, 8, '#fffff6');
+    }
+    const bg = new OnsenBackground(),
+      spectrum = new AudioSpectrum(),
+      base = canvas(800, 500),
+      ctx = base.getContext('2d', { alpha: false });
+    spectrum.update(null);
+    let lean = 0;
+    function advance(dt) {
+      time += dt;
+      beat = (1 - ((time * 1.6) % 1)) ** 4;
+      heat = mode === 2 ? 1 : 0;
+      flash = exp(-(time - goal) * 3);
+
+      ball.drawX = bx(time);
+      ball.drawY = by(time);
+      lean += ((court ? ball.drawX / 400 - 1 : 0) - lean) * (1 - exp(-3 * dt));
+      cam = sin(time * 0.11) * 12 + lean * 14;
+      bg.advance(dt, beat, heat, court ? ball : null);
+    }
+
+    const scene = $('#scene');
+    const layouts = bg.plans.map((plan, index) => {
+      const p = !!index,
+        s = p ? 0.81 : 1,
+        h = plan.height;
+      const players = plan.bathers.map((m, i) => {
+        if (i === 0) return { ...m, x: p ? 0.195 : 0.218, y: p ? 0.688 : 0.733 };
+        if (i === 2) return { ...m, x: p ? 0.71 : 0.756, y: p ? 0.749 : 0.725 };
+        return {
+          ...m,
+          x: 0.5 + ((i === 1 ? -124 : 124) * s) / plan.width,
+          y: (h - (p ? 110 : 58)) / h,
+          size: 28 * s,
+        };
+      });
+      // Keep the ledge under the resting macaque's arms when moving her up the pool.
+      const rock = plan.waterStones[0];
+      const rest = players[2];
+      const shift = (rest.x - plan.bathers[2].x) * plan.width + (p ? -35 : -17);
+      const ledge = {
+        ...rock,
+        x: rock.x + shift,
+        y: rest.y * h + rest.size * 0.79,
+        icicles: rock.icicles.map((value, i) => (i % 2 ? value : value + shift)),
+      };
+      return {
+        base: plan.bathers,
+        players,
+        stones: plan.waterStones,
+        relocated: [ledge, ...plan.waterStones.slice(1)],
+      };
+    });
+    // In the sketch the two players watch their own rally, while the family still watches the court.
+    const paintHead = bg.drawMacaque.bind(bg);
+    bg.drawMacaque = (...args) => {
+      if (!original && (args[9] === 2.7 || args[9] === 5.9)) {
+        const { x, y, zoom } = position();
+        args[10] = x + zoom * 84 * (1 - 2 * abs((((time - stopped) / 1.06) % 2) - 1));
+        args[11] = y + zoom * (time - goal < 1.6 ? 32 : -14);
+      }
+      paintHead(...args);
+    };
+    function draw() {
+      const j = +phone;
+      bg.plans[j].bathers = original ? layouts[j].base : layouts[j].players;
+      const stones = original ? layouts[j].stones : layouts[j].relocated;
+      if (bg.plans[j].waterStones !== stones) {
+        bg.plans[j].waterStones = stones;
+        bg.cachedPortrait = undefined;
+      }
+      bg.render({
+        ctx,
+        spectrum,
+        time,
+        pulse: beat,
+        isRotated: phone,
+        laserIntensity: [1, 0.12, 0.6][mode],
+        climax: heat,
+        celebration: flash,
+      });
+      g = scene.getContext('2d');
+      g.save();
+      underCourt();
+      g.drawImage(base, 0, 0);
+      g.restore();
+      if (!original) {
+        hall();
+        gear();
+        rally();
+      }
+      if (mode !== 0) {
+        box(0, 0, W, H, mode === 2 ? '#08052636' : '#06011c49');
+        g.save();
+        underCourt();
+        game();
+        g.restore();
+        for (let y = 0; y < H; y += 3) box(0, y, W, 1, '#09051d29');
+      }
+    }
+    function pressed(q, v) {
+      $(q).setAttribute('aria-pressed', String(v));
+    }
+    function ui() {
+      for (let b of document.querySelectorAll('[data-m]'))
+        b.setAttribute('aria-pressed', String(mode === +b.dataset.m));
+      pressed('#pause', paused);
+      pressed('#phone', phone);
+      pressed('#base', original);
+      $('#base').textContent = original ? 'Обезьянья лига' : 'Было';
+      $('#pause').textContent = paused ? 'Запустить' : 'Пауза';
+      draw();
+    }
+    for (let b of document.querySelectorAll('[data-m]'))
+      b.onclick = () => {
+        mode = +b.dataset.m;
+        court = mode !== 0;
+        advance(0);
+        ui();
+      };
+    $('#phone').onclick = () => {
+      phone = !phone;
+      W = phone ? 500 : 800;
+      H = phone ? 800 : 500;
+      bank = phone ? 428 : 295;
+      document.body.classList.toggle('phone', phone);
+      scene.width = W;
+      scene.height = H;
+      ui();
+    };
+
+    $('#point').onclick = () => {
+      if (time - goal < 1.6) stopped -= 1.6 - (time - goal);
+      dropped = (1 - abs((((time - stopped) / 1.06) % 2) - 1)) * 168 - 84;
+      stopped += 1.6;
+      goal = time;
+      win = 1 - (Math.floor(time / 1.28) % 2);
+      if (win) right++;
+      else left++;
+      if (Math.max(left, right) > 9) {
+        left = 1 - win;
+        right = win;
+      }
+      bg.onGoal();
+      advance(0);
+      ui();
+    };
+    $('#base').onclick = () => {
+      original = !original;
+      ui();
+    };
+    $('#pause').onclick = () => {
+      paused = !paused;
+      ui();
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target === document.body) {
+        e.preventDefault();
+        $('#pause').click();
+      }
+    });
+    const options = ['A · Керамика', 'B · Кольцо', 'C · Лопасть'];
+    function select(i) {
+      model = i;
+      original = false;
+      document
+        .querySelectorAll('section button')
+        .forEach((el, j) => el.setAttribute('aria-pressed', String(i === j)));
+      ui();
+    }
+    for (const [i, title] of options.entries()) {
+      const btn = document.createElement('button'),
+        c = canvas(320, 154);
+      g = c.getContext('2d');
+      box(0, 0, 320, 154, grad(0, 0, 290, 154, '#30253d', '#131425'));
+      for (let j = 0; j < 3; j++) {
+        let x = 64 + 96 * j;
+        glow(x, 67, 82, 84, palettes[i][j], 0.13);
+        racket(x, 81, 4, 0.32, palettes[i][j], 0, i);
+      }
+      btn.append(c, title);
+      btn.onclick = () => select(i);
+      btn.setAttribute('aria-pressed', String(i === model));
+      $('section').append(btn);
+    }
+    await document.fonts.load('800 18px "Tektur Variable"');
+    for (let j = 0; j < 112; j++) advance(1 / 60);
+    ui();
+    let last = 0;
+    function loop(ms) {
+      if (ms - last >= 33) {
+        if (!paused) {
+          advance(Math.min(0.075, (ms - last) / 1000));
+          draw();
+        }
+        last = ms;
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</html>

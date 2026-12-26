@@ -24,10 +24,8 @@ npm test
 git commit -am "Release X.Y.Z"           # body: a short player-facing summary since the last release
 ```
 
-The shell has no GitHub credentials: ask the user to push (`! git push -u origin release/vX.Y.Z`).
-
-Give the user the PR link (`https://github.com/goldinites/bouncewave/pull/new/release/vX.Y.Z`)
-and a description listing the changes. Wait until they say it is merged.
+Follow the Git instructions in `../../../AGENTS.md` for the push and PR link, using
+`release/vX.Y.Z` as the branch. List the changes in the PR description. Wait for the merge.
 
 ## 3. Tag
 
@@ -37,11 +35,12 @@ node -p "require('./package.json').version"   # must print X.Y.Z
 git tag -a vX.Y.Z <merge-commit> -m "BounceWave X.Y.Z"
 ```
 
-Ask the user to push the tag (`! git push origin vX.Y.Z`): it publishes to every player.
+Pushing the tag publishes to every player. Run `git push origin vX.Y.Z` only with the user's
+approval. If GitHub access is unavailable, give the user the command.
 
 ## 4. Watch the deploy
 
-`gh` is not installed; the repository is public, so the API answers without a token:
+Check the run and its jobs on GitHub. The public API also works without a token.
 
 ```sh
 curl -s "https://api.github.com/repos/goldinites/bouncewave/actions/runs?branch=vX.Y.Z&per_page=1"

@@ -8,15 +8,15 @@ Synthwave Pong with music that plays along with every rally.
 
 ## Features
 
-- **Live soundtrack** — eleven synthwave songs; the music builds as the rally heats up and drops at its peak, and every hit plays a note of the song.
-- **Three backgrounds** — lasers, a neon city and Mount Fuji, all moving to the music, each with a song of its own that plays first whenever it comes up.
-- **Opponent that plays like a person** — three difficulty levels; it misreads shots and reacts with a delay, never perfectly.
+- **Live soundtrack** — the music builds as the rally heats up and every hit plays a note of the song.
+- **Quick match backgrounds** — lasers, a neon city and an onsen resort, all moving to the music.
+- **Game modes** — quick matches at four difficulty levels, 18 challenges, a tutorial and two players on one device.
 - **Game feel** — perfect hits, Overdrive power shots, slow motion on the deciding point, fireworks when you win.
 - **Plays anywhere** — keyboard, mouse or touch, phone in either orientation, English or Russian.
 
 ## How to play
 
-First to 10 points wins.
+Choose a target of 3, 5 or 7 points for a quick match. The first player to reach it wins.
 
 - Hit the ball with the **center of the paddle** for a perfect shot.
 - Three perfect shots in a row charge **Overdrive**: your next hit becomes a power shot — faster and much harder to read.
@@ -31,7 +31,7 @@ First to 10 points wins.
 
 **Two players** on one device (**2 Players** on the main menu): the left one steers with `W` `S`, the right one with `↑` `↓`; on a touch screen each drags on their own half of the court.
 
-Menus work with the arrow keys, `Enter` and `Esc`. Difficulty, music, sound effects and language are in **Settings**.
+Menus work with the arrow keys, `Enter` and `Esc`. Choose difficulty before the match. Music, sound effects and language are in **Settings**.
 
 ## Install as an app
 
@@ -42,7 +42,3 @@ The game can be installed and played offline after the first visit.
 - **Desktop** — use the install button in the address bar of Chrome or Edge.
 
 Turn on "Reduce motion" in your system settings to switch off screen shake, flashes and camera zoom.
-
----
-
-Made with [Claude Code](https://claude.com/claude-code).

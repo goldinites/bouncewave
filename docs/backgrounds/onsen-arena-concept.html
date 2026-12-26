@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Обезьянья лига · Арены BounceWave</title>
+  <style>
+    @font-face {
+      font-family: 'Tektur Variable';
+      font-weight: 400 900;
+      src: url('../../node_modules/@fontsource-variable/tektur/files/tektur-latin-wght-normal.woff2');
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0b0b19;
+      color: #f6eeff;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    header,
+    main,
+    footer {
+      max-width: 1750px;
+      margin: auto;
+      padding: 20px 3vw;
+    }
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(26px, 3vw, 44px);
+      letter-spacing: -0.04em;
+    }
+    small {
+      font: bold 12px monospace;
+      letter-spacing: 2px;
+      color: #75efed;
+    }
+    nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      padding: 10px 2vw;
+      background: #100e20fa;
+      z-index: 2;
+      border-block: 1px solid #29243b;
+      justify-content: center;
+    }
+    button {
+      border: 1px solid #433954;
+      background: #211b33;
+      color: #eee8ff;
+      padding: 7px 13px;
+      cursor: pointer;
+      font: inherit;
+      border-radius: 20px;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: #ff8da5;
+    }
+    button[aria-pressed='true'] {
+      color: #150919;
+      background: #7de3e1;
+      border-color: transparent;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    article {
+      min-width: 0;
+      background: #171429;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #302946;
+      align-self: start;
+      scroll-margin-top: 124px;
+    }
+    h2 {
+      font-size: 19px;
+      padding: 12px 17px 0;
+    }
+    b {
+      color: #ffae93;
+      margin-right: 12px;
+      font-family: monospace;
+    }
+    p {
+      color: #c1b6d6;
+      padding: 6px 17px 17px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      margin: auto;
+      cursor: zoom-in;
+    }
+    .phone main,
+    .cards main {
+      grid-template-columns: repeat(auto-fit, minmax(min(302px, 100%), 1fr));
+    }
+    .cards canvas {
+      width: 205px;
+    }
+    .cards article {
+      padding-top: 14px;
+    }
+    .focus article:not(.chosen) {
+      display: none;
+    }
+    .focus main {
+      grid-template-columns: 1fr;
+    }
+    .focus article {
+      max-width: clamp(320px, (100svh - 192px) * 1.6, 1260px);
+      justify-self: center;
+      width: 100%;
+    }
+    .focus.phone article {
+      max-width: clamp(240px, (100svh - 240px) * 0.625, 500px);
+    }
+    .focus canvas {
+      cursor: zoom-out;
+    }
+    footer {
+      color: #aaa1bf;
+    }
+    @media (max-width: 760px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      nav {
+        font-size: 12px;
+        padding: 6px;
+      }
+      button {
+        padding: 6px 8px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <small>BOUNCEWAVE &nbsp; / &nbsp; HOTEL SARU</small>
+      <h1>Обезьянья лига</h1>
+    </div>
+    <span>Четыре арены · Нажми на кадр для увеличения</span>
+  </header>
+  <nav>
+    <button data-m="0">Меню</button><button data-m="1">Матч</button><button data-m="2">Пик</button
+    ><button id="point">Гол</button><button id="court">Корт</button><button id="base">Было</button
+    ><button id="phone">Телефон</button><button id="cards">Миниатюры</button
+    ><button id="pause">Пауза</button><button id="all" hidden>Все арены</button>
+  </nav>
+  <main></main>
+  <footer>
+    «Было» отключает оборудование и оформление арены. Корт и розыгрыш условные, фон работает на коде
+    игры. Имитация ритма без звука. Пробел — пауза, Esc — все арены.
+  </footer>
+  <script type="module">
+    import { OnsenBackground } from '../../src/render/backgrounds/OnsenBackground.ts';
+    import { AudioSpectrum } from '../../src/render/backgrounds/AudioSpectrum.ts';
+    const $ = (q) => document.querySelector(q),
+      pi = Math.PI,
+      { sin, cos, abs, exp } = Math;
+    const choices = [
+      [
+        '01',
+        'Прокатный комплект',
+        'Четыре угловых излучателя держат поле. Полоса света на направляющей следует за ракеткой.',
+      ],
+      [
+        '02',
+        'Зимний кубок Saru',
+        'Гостиница проводит турнир. Болельщики на балконах, макаки в цветах команд, счёт на рекламном борту.',
+      ],
+      [
+        '03',
+        'Ламповая станция',
+        'Пара тяжёлых резонаторов с обмотками, стрелочными приборами и силовыми кабелями. На удар отвечают катушки.',
+      ],
+      [
+        '04',
+        'Каменные фонари',
+        'Отель встроил проекторы в заснеженные фонари у воды. После удара волна света бежит по берегу и отражается в купальне.',
+      ],
+    ];
+    let g,
+      W = 800,
+      H = 500,
+      bank = 295,
+      time = 0,
+      mode = 1,
+      phone = false,
+      court = true,
+      original = false,
+      paused = matchMedia('(prefers-reduced-motion: reduce)').matches,
+      focus = -1,
+      cam = 0,
+      beat = 0,
+      heat = 0,
+      goal = -8,
+      win = 0,
+      left = 3,
+      right = 2,
+      side = 0,
+      strike = 0,
+      flash = 0,
+      ball = { drawX: 0, drawY: 0 };
+    const cyan = '#2ef4ff',
+      pink = '#ff419e',
+      ink = '#110e25',
+      gold = '#ffbd73',
+      snow = '#bebadc';
+    const color = (i) => (i ? pink : cyan);
+    const a = (c, o) =>
+      c +
+      Math.round(255 * Math.max(0, Math.min(1, o)))
+        .toString(16)
+        .padStart(2, '0');
+    function box(x, y, w, h, c) {
+      g.fillStyle = c;
+      g.fillRect(x, y, w, h);
+    }
+    function oval(x, y, w, h, c) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.ellipse(x, y, w, h, 0, 0, 2 * pi);
+      g.fill();
+    }
+    function line(c, w, ...v) {
+      g.beginPath();
+      for (let i = 0; i < v.length; i += 2) g.lineTo(v[i], v[i + 1]);
+      g.lineWidth = w;
+      g.strokeStyle = c;
+      g.stroke();
+    }
+    function poly(c, ...v) {
+      g.beginPath();
+      for (let i = 0; i < v.length; i += 2) g.lineTo(v[i], v[i + 1]);
+      g.closePath();
+      g.fillStyle = c;
+      g.fill();
+    }
+    function grad(x, y, X, Y, ...cs) {
+      let f = g.createLinearGradient(x, y, X, Y);
+      cs.forEach((v, i) => f.addColorStop(i / (cs.length - 1), v));
+      return f;
+    }
+    const steel = (x, w) => grad(x, 0, x + w, 0, '#1b1529', '#7c7392', '#352e4c', '#161126');
+    function text(s, x, y, size, c) {
+      g.fillStyle = c;
+      g.font = '800 ' + size + 'px "Tektur Variable",sans-serif';
+      g.textAlign = 'center';
+      g.fillText(s, x, y);
+    }
+    function local(x, y, s, f) {
+      g.save();
+      g.translate(x, y);
+      g.scale(s, s);
+      f();
+      g.restore();
+    }
+    const canvas = (w, h) => {
+      let b = document.createElement('canvas');
+      b.width = w;
+      b.height = h;
+      return b;
+    };
+    const lights = new Map();
+    function glow(x, y, w, h, c, o) {
+      if (!lights.has(c)) {
+        let b = canvas(128, 128),
+          t = b.getContext('2d'),
+          r = t.createRadialGradient(64, 64, 0, 64, 64, 64);
+        r.addColorStop(0, c);
+        r.addColorStop(0.37, a(c, 0.44));
+        r.addColorStop(1, a(c, 0));
+        t.fillStyle = r;
+        t.fillRect(0, 0, 128, 128);
+        lights.set(c, b);
+      }
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = Math.min(1, o);
+      g.drawImage(lights.get(c), x - w, y - h, w * 2, h * 2);
+      g.restore();
+    }
+    function neon(c, w, ...v) {
+      line(a(c, 0.12), w * 6, ...v);
+      line(a(c, 0.38), w * 2, ...v);
+      line(c, w, ...v);
+    }
+    function logo(x, y, s, c) {
+      local(x, y, s, () => line(c, 2, -10, 0, -6, 0, -4, -4, 0, 5, 4, -5, 6, 0, 10, 0));
+    }
+    function mirror(f) {
+      for (let i = 0; i < 2; i++) {
+        g.save();
+        if (i) {
+          g.translate(W, 0);
+          g.scale(-1, 1);
+        }
+        f(i);
+        g.restore();
+      }
+    }
+    function underCourt() {
+      if (phone) {
+        g.translate(0, H);
+        g.rotate(-pi / 2);
+      }
+    }
+    function power(i) {
+      return (
+        0.35 +
+        0.15 * beat +
+        0.15 * heat +
+        (side === i ? 0.52 * strike : 0) +
+        (i === win ? 0.7 * flash : 0)
+      );
+    }
+    function shine(x, y, w, h, c, p) {
+      glow(x, y, w * 1.6, h * 0.82, c, 0.28 * p);
+      for (let j = 0; j < 39; j++) {
+        let q = j / 39,
+          l = w * (0.16 + 0.63 * sin(j * 27) ** 2) * (1 + q * 0.5);
+        box(
+          x + sin(j * 3.1 + time * 3) * w * 0.31 - l / 2,
+          y + q * h,
+          l,
+          j % 4 ? 1 : 2,
+          a(c, p * (1 - q) * 0.42),
+        );
+      }
+    }
+    function fanBand(x, y, r, i) {
+      local(
+        x + cam * 0.58,
+        y + sin(time * 1.6 + i) * 1.2 + beat * 1.2 - bg.startle * r * 0.12,
+        r,
+        () => {
+          let c = i === 0 ? cyan : pink;
+          poly(a(c, 0.78), -0.85, -0.54, -0.66, -0.76, 0, -0.8, 0.72, -0.74, 0.87, -0.49, 0, -0.58);
+          poly(c, -0.7, -0.68, -1.23, -0.81, -0.97, -0.57, -1.12, -0.33, -0.74, -0.52);
+          oval(0, -0.67, 0.12, 0.12, '#fcf5e8');
+          oval(0, -0.67, 0.07, 0.07, ink);
+        },
+      );
+    }
+    function flags() {
+      const y = bank - 12;
+      g.save();
+      g.translate(cam * 0.45, 0);
+      for (let i = 0; i < 2; i++) {
+        let x = phone ? (i ? 454 : 250) : i ? 692 : 302,
+          c = color(i);
+        box(x, y - 71, 2, 73, '#151225');
+        box(x, y - 72, 23, 2, '#ac8c98');
+        for (let j = 0; j < 19; j++) {
+          let v = sin(j * 0.32 - time * 3) * 1.8;
+          box(x + 3 + v, y - 70 + 3 * j, 18, 3.3, j % 6 === 0 ? c : i ? '#8f265e' : '#116781');
+        }
+        logo(x + 12, y - 51, 0.66, '#eedbd2');
+        for (let j = 0; j < 3; j++)
+          line('#eee4ca', 1, x + 6, y - 30 + j * 3, x + 16, y - 34 + j * 3);
+      }
+      let bx = phone ? 36 : 62,
+        by = phone ? bank - 74 : bank - 81;
+      for (let j = 0; j < 9; j++) {
+        let x = bx + 7 + j * 15,
+          h = by - 7 - abs(sin(time * 3 + j)) * 3;
+        oval(x, h, 3, 3.4, ink);
+        box(x - 3, h + 3, 7, 9, ink);
+        line(ink, 2, x, h + 5, x + 6, h - 4 - flash * 5);
+        line(color(j % 2), 1.6, x - 3, h + 4, x + 4, h + 5);
+      }
+      box(bx, by, 143, 18, ink);
+      box(bx, by, 143, 1, cyan);
+      box(bx, by + 17, 143, 1, pink);
+      text('SARU WINTER CUP', bx + 71, by + 12, 11, '#ffecce');
+      g.restore();
+      fanBand(W * (phone ? 0.226 : 0.247), H * (phone ? 0.716 : 0.789), phone ? 31 : 32, 0);
+      fanBand(W * (phone ? 0.43 : 0.605), H * (phone ? 0.816 : 0.799), phone ? 33 : 32, 2);
+    }
+    function bracket(c, p) {
+      poly('#0b0a1a', 0, 0, 75, 0, 54, 19, 24, 19, 19, 24, 19, 54, 0, 75);
+      poly('#625f80', 3, 3, 66, 3, 53, 14, 18, 14, 14, 18, 14, 53, 3, 66);
+      poly('#201c38', 4, 4, 62, 4, 51, 12, 15, 12, 12, 15, 12, 51, 4, 62);
+      line(c, 2, 56, 7, 20, 7, 7, 20, 7, 56);
+      oval(13, 13, 7, 7, ink);
+      oval(13, 13, 4, 4, c);
+      oval(13, 13, 2, 2, '#e1faff');
+      glow(14, 14, 29, 29, c, p * 0.66);
+      for (let x = 26; x <= 42; x += 5) {
+        box(x, 9, 2, 2, gold);
+        box(9, x, 2, 2, gold);
+      }
+    }
+    function minimal() {
+      mirror((i) => {
+        let c = color(i);
+        for (let flip of [0, 1]) {
+          g.save();
+          if (flip) {
+            g.translate(0, H);
+            g.scale(1, -1);
+          }
+          bracket(phone ? color(flip ? 0 : 1) : c, power(phone ? 1 - flip : i));
+          g.restore();
+        }
+      });
+    }
+    function tournament() {
+      flags();
+      mirror((i) => {
+        let c = color(i);
+        glow(19, bank, 67, 85, c, 0.4);
+        shine(30, bank + 4, 52, 124, c, power(i));
+        for (let y of [0, H - 82]) {
+          box(0, y, 17, 82, steel(0, 17));
+          for (let j = 0; j < 5; j++)
+            line('#141020', 3, 2, y + 16 * j, 14, y + 16 * j + 8, 2, y + 16 * j + 16);
+          box(16, y, 2, 82, c);
+        }
+        for (let j = 0; j < 5; j++) {
+          let x = 23 + j * 11;
+          poly(ink, x, 0, x + 9, 0, x + 9, 17, x + 5, 23, x, 17);
+          poly(j % 2 ? gold : c, x + 1, 2, x + 8, 2, x + 8, 16, x + 5, 20, x + 1, 16);
+        }
+        let x = phone ? 87 : 139;
+        poly('#120f23', 0, H - 38, x + 28, H - 38, x + 44, H - 10, x + 36, H, 0, H);
+        box(0, H - 36, x + 26, 2, c);
+        for (let j = 0; j < 9; j++) {
+          let w = (x + 22) / 9;
+          box(j * w, H - 33, w - 1, 24, j % 2 ? '#29243d' : '#221b36');
+          box(j * w, H - 10, w - 1, 2, a(c, 0.34 + power(i) * 0.45));
+        }
+        for (let j = 0; j < 3; j++) line(c, 2, x + 8 + j * 6, H - 30, x + 15 + j * 6, H - 15);
+      });
+      for (let i = 0; i < 2; i++) {
+        let x = i ? W - (phone ? 59 : 87) : phone ? 59 : 87;
+        text((i ? 'SARU  ' : 'BW   ') + (i ? right : left), x, H - 15, phone ? 14 : 18, color(i));
+      }
+    }
+    function cable(x, y, X, Y, c) {
+      for (let i = 0; i < 3; i++) {
+        g.beginPath();
+        g.moveTo(x, y);
+        g.bezierCurveTo(x + 70, y + 8 + i * 12, X - 72, Y + 55, X, Y);
+        g.lineWidth = 7 - i * 2.7;
+        g.strokeStyle = [ink, '#443451', c][i];
+        g.stroke();
+      }
+    }
+    function machine(i) {
+      const c = color(phone ? 0 : i),
+        p = power(phone ? 0 : i);
+      let y = H - 24;
+      cable(45, y - 12, phone ? 142 : 186, H - 15, '#926b53');
+      poly('#1e1629', 0, y - 14, 84, y - 14, 99, y, 87, y + 19, 0, y + 19);
+      box(0, y - 11, 85, 27, steel(0, 85));
+      box(2, y - 9, 81, 3, gold);
+      for (let j = 0; j < 11; j++) box(9 + j * 6, y - 2, 3, 13, ink);
+      local(42, y - 20, phone ? 0.77 : 0.82, () => {
+        box(-26, -141, 52, 134, steel(-26, 52));
+        box(-19, -127, 38, 78, '#0b1123');
+        for (let j = 0; j < 10; j++) {
+          let a0 = -120 + j * 7;
+          oval(0, a0, 24, 6, '#492537');
+          oval(0, a0 - 2, 24, 5, '#c17751');
+          oval(0, a0 - 3, 19, 3, '#362036');
+          line(j < (1 - p) * 9 ? '#662c50' : c, 1.8, -18, a0, 0, a0 + 2, 18, a0);
+        }
+        for (let s of [-1, 1]) {
+          box(s * 25 - 2, -131, 5, 83, steel(s * 25 - 2, 5));
+          oval(s * 25, -133, 5, 4, '#e5ac7d');
+        }
+        glow(0, -89, 48, 75, c, p * 0.45);
+        box(-30, -50, 60, 55, steel(-30, 60));
+        box(-25, -45, 50, 27, ink);
+        box(-22, -42, 44, 21, grad(0, -42, 0, -21, '#ef9156', '#ffc479'));
+        for (let j = -5; j <= 5; j++)
+          line(ink, 1, j * 3, -37 + abs(j) * 0.9, j * 3.6, -40 + abs(j) * 1.1);
+        line('#9a2028', 1.7, 0, -22, -12 + 23 * p, -36);
+        for (let j = 0; j < 6; j++) box(-22 + j * 8, -13, 5, 5, j < 5 * p ? c : '#3b1a39');
+        box(-30, -145, 60, 12, steel(-30, 60));
+        oval(0, -146, 30, 7, '#726783');
+        oval(0, -147, 23, 5, ink);
+        oval(0, -148, 16, 3, c);
+        glow(0, -148, 34, 21, c, p);
+        poly(a(c, p * 0.28), -15, -147, 14, -147, -27, -225, -33, -225);
+        neon(c, 1.6, 0, -148, -37, -218, -37, -H * 1.35);
+      });
+      for (let j = 0; j < 3; j++) {
+        g.save();
+        g.translate(9 + j * 12, 0);
+        box(0, 0, 8, 30 - j * 5, steel(0, 8));
+        box(1, 28 - j * 5, 6, 4, phone ? pink : c);
+        g.restore();
+      }
+    }
+    function lantern(x, y, s, c, p) {
+      local(x, y, s, () => {
+        const grey = '#605c76',
+          shade = '#2a2344';
+        for (let j = 0; j < 3; j++) {
+          box(-25 + j * 4, -5 - j * 6, 50 - j * 8, 6, j % 2 ? grey : shade);
+          box(-25 + j * 4, -5 - j * 6, 50 - j * 8, 1, '#9791ac');
+        }
+        poly(shade, -9, -18, -6, -43, 6, -43, 9, -18);
+        poly(grey, -9, -18, -6, -43, -1, -43, -2, -18);
+        box(-16, -47, 32, 5, grey);
+        box(-20, -51, 40, 5, shade);
+        box(-16, -78, 32, 27, ink);
+        box(-13, -76, 26, 23, grad(-13, 0, 13, 0, a(c, 0.46), c, a(c, 0.55)));
+        for (let j = -1; j < 2; j++) box(j * 7 - 1, -77, 1.8, 25, '#2c2145');
+        box(-14, -71, 28, 2, shade);
+        box(-14, -58, 28, 2, shade);
+        poly(shade, -28, -78, -17, -83, -7, -93, 7, -93, 17, -83, 28, -78);
+        poly(grey, -28, -78, -8, -94, 4, -94, -5, -78);
+        poly(snow, -29, -79, -12, -93, -6, -98, 8, -96, 28, -79, 6, -85, -8, -86);
+        oval(0, -95, 6, 6, grey);
+        oval(0, -99, 5, 3, c);
+        oval(0, -100, 2.5, 1.4, '#eee8ff');
+        glow(0, -65, 46, 46, c, 0.32 + p * 0.46);
+        glow(0, -100, 18, 18, c, p * 0.66);
+        line(c, 1, -17, -12, 17, -12);
+      });
+    }
+    function garden(i) {
+      const c = color(phone ? 0 : i),
+        p = power(phone ? 0 : i),
+        far = W * (i ? 0.094 : 0.097),
+        fc = color(phone ? 1 : i),
+        fp = power(phone ? 1 : i);
+      const x = phone ? 24 : 21,
+        y = H - 22,
+        s = phone ? 0.72 : 0.84,
+        tip = y - s * 100;
+      const fx = far + (i ? -1 : 1) * cam * 0.45;
+      const fy = bank + (phone ? 29 : 19);
+      lantern(fx, fy, 0.5, fc, fp);
+      shine(fx, fy + 2, 33, phone ? 116 : 79, fc, fp + 0.25);
+      glow(fx, fy, 71, 55, fc, 0.26 * fp);
+      shine(x + 19, tip - 12, 43, 76, c, p + 0.25);
+      poly(a(c, 0.11 * p), fx - 2, fy - 49, fx + 2, fy - 49, x + 14, tip, x - 12, tip);
+      line(a(c, 0.61 * p), 1, x, tip, fx, fy - 50);
+      const beam = grad(x, tip, 11, 11, c, a(c, 0.18), a(fc, 0.19), fc);
+      g.globalAlpha = 0.32;
+      poly(beam, x - 8, tip, x + 8, tip, 15, 12, 7, 12);
+      g.globalAlpha = 1;
+      line(beam, 1.3, x, tip, 11, 11);
+      lantern(x, y, s, c, p);
+      glow(21, y - 20, 68, 32, c, 0.27 * p);
+      for (let j = 0; j < 5; j++) {
+        let q = (time * 0.42 + j * 0.2) % 1;
+        oval(x + (11 - x) * q, tip - (tip - 12) * q, 1.4, 2.6, a(c, sin(q * pi) * 0.8));
+      }
+      poly('#312644', 0, 0, 43, 0, 22, 10, 12, 21, 0, 40);
+      line('#9e8397', 2, 4, 36, 9, 10, 36, 4);
+      oval(11, 11, 5, 5, fc);
+      glow(11, 11, 23, 23, fc, fp * 0.58);
+    }
+    function noren() {
+      local((phone ? 87 : 115) + cam * 0.45, bank - 38, phone ? 0.88 : 1, () => {
+        box(-42, -2, 84, 3, '#211731');
+        for (let j = -2; j <= 2; j++) {
+          let x = j * 15.3 - 7.5,
+            h = 19 + sin(j + time * 2) * 1.25;
+          box(x, 1, 14.9, h, '#902149');
+          box(x, 3, 14.9, 1, '#da6380');
+          box(x, h - 2, 14.9, 1, gold);
+          if (abs(j) !== 1) continue;
+          line('#ffdeae', 1.8, x + 4, 7, x + 11, 15);
+          oval(x + 5, 9, 3.8, 4.2, '#ffdeae');
+        }
+        logo(0, 11, 0.59, gold);
+      });
+    }
+    function projections(k) {
+      if (!k) return;
+      if (k === 1) minimal();
+      if (k === 2) tournament();
+      if (k === 3)
+        mirror((i) => {
+          shine(95, bank + 4, 58, 87, color(i), power(i));
+          machine(i);
+        });
+      if (k === 4) {
+        noren();
+        mirror(garden);
+      }
+      if (k === 4) {
+        for (let i = 0; i < 2; i++) {
+          let c = color(i),
+            u = 1 - strike ** 0.39;
+          if (i !== side) continue;
+          let progress = i;
+          for (let m = 0; m < 8; m++) {
+            let x = W * (progress ? 1 - u : u) + m * 3;
+            glow(x, bank + 18 + m * 1.4, 48, 7, c, 0.12 * (1 - u));
+          }
+        }
+      }
+      const q = time - goal;
+      if (q >= 0 && q < 1.6) {
+        let u = q / 1.6,
+          c = color(win);
+        glow(win ? W - 20 : 20, bank, W * u * 1.6, 100, c, 0.54 * (1 - u));
+        for (let j = 0; j < 12; j++) {
+          let x = (win ? W : 0) + (win ? -1 : 1) * (W * u * 1.31 - j * 11);
+          box(x, bank + 19 + sin(j * 3) * 14, 24, 1.5, a(c, (1 - u) * 0.55));
+        }
+      }
+    }
+    function rails(k) {
+      if (!k) return;
+      const w = k === 1 ? 0.85 : k === 3 ? 1.9 : 1.15;
+      let f = grad(
+        24,
+        0,
+        776,
+        0,
+        a(cyan, 0.86),
+        a(cyan, 0.25),
+        '#dacaff55',
+        a(pink, 0.25),
+        a(pink, 0.86),
+      );
+      for (let y of [10, 490]) {
+        line(f, w, 9, y, 791, y);
+        line(f, w * 0.5, 22, y === 10 ? 14 : 486, 778, y === 10 ? 14 : 486);
+        for (let j = 0; j < 12; j++) {
+          let x = (time * 69 + j * 73) % 800;
+          box(x, y - 1, 9, 1, a(x < 400 ? cyan : pink, 0.37));
+        }
+      }
+      for (let i = 0; i < 2; i++) {
+        const x = i ? 789 : 11,
+          c = color(i),
+          p = power(i),
+          py = paddle(i);
+        line(a(c, 0.29), 2, x, 24, x, 476);
+        neon(c, w * 1.45, x, py - 48, x, py + 48);
+        for (let d of [-1, 1]) line(a(c, 0.52), 1, x, py + 44 * d, i ? 765 : 35, py + 38 * d);
+        glow(x, py, 46, 87, c, 0.24 * p);
+        glow(x, py, 114, 124, c, strike * (i === side ? 0.29 : 0));
+        if (k !== 4)
+          for (let y = 52; y < 467; y += 13) box(i ? 783 : 14, y, y % 5 ? 2 : 5, 1, a(c, 0.37));
+      }
+    }
+    function paddle(i) {
+      const next = (Math.floor((time + (i ? 0 : 1.28)) / 2.56) + 1) * 2.56 - (i ? 0 : 1.28);
+      const dist = Math.min(next - time, time - (next - 2.56));
+      return Math.max(66, Math.min(434, by(time) + (i ? 1 : -1) * 134 * sin(dist * 1.22)));
+    }
+    function bx(t) {
+      return 56 + 688 * abs(1 - ((t / 1.28) % 2));
+    }
+    function by(t) {
+      return 22 + 456 * abs(((t * 0.74 + 1.106) % 2) - 1);
+    }
+    function game() {
+      for (let j = 0; j < 500; j += 23) box(399, j, 2, 12, '#efdefe50');
+      for (let i = 0; i < 2; i++) {
+        const x = i ? 759 : 41,
+          y = paddle(i),
+          c = color(i);
+        glow(x, y, 35, 100, c, 0.63);
+        g.beginPath();
+        g.roundRect(x - 7, y - 46, 14, 92, 6);
+        g.fillStyle = c;
+        g.fill();
+        box(x - 2, y - 41, 4, 82, '#ffffff8a');
+        glow(i ? 491 : 309, 54, 49, 53, c, 0.36);
+        text(i ? right : left, i ? 491 : 309, 69, 50, c);
+      }
+      if (time - goal < 0.55) return;
+      for (let j = 16; j > 0; j--) {
+        let t = Math.max(0, time - j * 0.006);
+        oval(bx(t), by(t), 8 - j * 0.42, 8 - j * 0.42, a('#fff6de', 0.45 - j * 0.025));
+      }
+      glow(ball.drawX, ball.drawY, 36, 36, '#ffe8a6', 0.81);
+      oval(ball.drawX, ball.drawY, 8, 8, '#fffff6');
+    }
+    const bg = new OnsenBackground(),
+      spectrum = new AudioSpectrum(),
+      base = canvas(800, 500),
+      ctx = base.getContext('2d', { alpha: false });
+    spectrum.update(null);
+    let lean = 0;
+    function advance(dt) {
+      time += dt;
+      beat = (1 - ((time * 1.6) % 1)) ** 4;
+      heat = mode === 2 ? 1 : 0;
+      flash = exp(-(time - goal) * 3);
+      strike = exp(-9 * (time % 1.28));
+      side = 1 - (Math.floor(time / 1.28) % 2);
+      ball.drawX = bx(time);
+      ball.drawY = by(time);
+      lean += ((court ? ball.drawX / 400 - 1 : 0) - lean) * (1 - exp(-3 * dt));
+      cam = sin(time * 0.11) * 12 + lean * 14;
+      bg.advance(dt, beat, heat, court ? ball : null);
+    }
+    const views = choices.map(([tag, title, caption], j) => {
+      let a = document.createElement('article'),
+        c = canvas(800, 500);
+      a.innerHTML = '<h2><b>' + tag + '</b>' + title + '</h2><p>' + caption + '</p>';
+      a.prepend(c);
+      $('main').append(a);
+      c.setAttribute('aria-label', title);
+      c.tabIndex = 0;
+      c.setAttribute('role', 'button');
+      c.onclick = () => choose(focus === j ? -1 : j);
+      c.onkeydown = (e) => {
+        if (e.key === 'Enter') c.click();
+      };
+      return { a, c, j };
+    });
+    function choose(i) {
+      let last = focus;
+      focus = i;
+      document.body.classList.toggle('focus', i >= 0);
+      $('#all').hidden = i < 0;
+      if (i >= 0) {
+        document.body.classList.remove('cards');
+        pressed('#cards', false);
+      }
+      for (let v of views) v.a.classList.toggle('chosen', v.j === i);
+      draw();
+      views[Math.max(i < 0 ? last : i, 0)].a.scrollIntoView({ block: 'center' });
+    }
+    function draw() {
+      bg.render({
+        ctx,
+        spectrum,
+        time,
+        pulse: beat,
+        isRotated: phone,
+        laserIntensity: [1, 0.12, 0.6][mode],
+        climax: heat,
+        celebration: flash,
+      });
+      for (const { c, j } of views) {
+        if (focus >= 0 && focus !== j) continue;
+        let k = original ? 0 : j + 1;
+        g = c.getContext('2d');
+        g.save();
+        underCourt();
+        g.drawImage(base, 0, 0);
+        g.restore();
+        projections(k);
+        box(0, 0, W, H, mode === 0 ? '#07031e0a' : mode === 2 ? '#08052636' : '#06011c49');
+        g.save();
+        underCourt();
+        rails(k);
+        if (court) game();
+        g.restore();
+        for (let y = 0; y < H; y += 3) box(0, y, W, 1, '#09051d29');
+      }
+    }
+    function pressed(q, v) {
+      $(q).setAttribute('aria-pressed', String(v));
+    }
+    function ui() {
+      for (let b of document.querySelectorAll('[data-m]'))
+        b.setAttribute('aria-pressed', String(mode === +b.dataset.m));
+      pressed('#pause', paused);
+      pressed('#court', court);
+      pressed('#phone', phone);
+      pressed('#base', original);
+      $('#base').textContent = original ? 'Вернуть арены' : 'Было';
+      $('#pause').textContent = paused ? 'Запустить' : 'Пауза';
+      draw();
+    }
+    for (let b of document.querySelectorAll('[data-m]'))
+      b.onclick = () => {
+        mode = +b.dataset.m;
+        court = mode !== 0;
+        advance(0);
+        ui();
+      };
+    $('#phone').onclick = () => {
+      phone = !phone;
+      W = phone ? 500 : 800;
+      H = phone ? 800 : 500;
+      bank = phone ? 428 : 295;
+      document.body.classList.toggle('phone', phone);
+      for (let { c } of views) {
+        c.width = W;
+        c.height = H;
+      }
+      ui();
+    };
+    $('#cards').onclick = () => {
+      if (focus >= 0) choose(-1);
+      pressed('#cards', document.body.classList.toggle('cards'));
+    };
+    $('#court').onclick = () => {
+      court = !court;
+      ui();
+    };
+    $('#point').onclick = () => {
+      goal = time;
+      win = side;
+      if (win) right++;
+      else left++;
+      if (Math.max(left, right) > 9) {
+        left = 1 - win;
+        right = win;
+      }
+      bg.onGoal();
+      advance(0);
+      ui();
+    };
+    $('#base').onclick = () => {
+      original = !original;
+      ui();
+    };
+    $('#pause').onclick = () => {
+      paused = !paused;
+      ui();
+    };
+    $('#all').onclick = () => choose(-1);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') choose(-1);
+      if (e.code === 'Space' && e.target === document.body) {
+        e.preventDefault();
+        $('#pause').click();
+      }
+    });
+    await document.fonts.load('800 18px "Tektur Variable"');
+    for (let j = 0; j < 112; j++) advance(1 / 60);
+    ui();
+    let last = 0;
+    function loop(ms) {
+      if (ms - last >= 33) {
+        if (!paused) {
+          advance(Math.min(0.075, (ms - last) / 1000));
+          draw();
+        }
+        last = ms;
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</html>

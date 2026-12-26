@@ -140,11 +140,31 @@ test('plays a match of two from 2 PLAYERS, both steering at once', async ({ page
   await page.keyboard.up('ArrowDown');
 });
 
-test('lists the modes behind PLAY, the story left out of this build', async ({ page }) => {
+test('switches the classic look on and off from the main menu', async ({ page }) => {
+  await page.goto('');
+  await expect(button(page, 'PLAY')).toBeVisible();
+  const toggle = async () => {
+    if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+      for (let i = 0; i < 5; i++) await page.locator('#gameTitle').tap();
+    } else {
+      for (const key of ['Up', 'Up', 'Down', 'Down', 'Left', 'Right', 'Left', 'Right']) {
+        await page.keyboard.press('Arrow' + key);
+      }
+      await page.keyboard.press('KeyB');
+      await page.keyboard.press('KeyA');
+    }
+  };
+  await toggle();
+  await expect(button(page, 'QUICK MATCH')).toBeVisible();
+  await toggle();
+  await expect(button(page, 'PLAY')).toBeVisible();
+});
+
+test('lists the available modes behind PLAY', async ({ page }) => {
   await page.goto('');
 
   await openModes(page);
-  await expect(button(page, 'STORY')).toHaveCount(0);
+  await expect(button(page, 'TUTORIAL')).toBeEnabled();
   await expect(button(page, 'CHALLENGE')).toBeEnabled();
   await expect(button(page, 'QUICK MATCH')).toBeEnabled();
   // Down to BACK, on the court in every orientation (on a portrait phone both are turned)

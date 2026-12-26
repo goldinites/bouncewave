@@ -170,19 +170,7 @@ describe('Game', () => {
     expect(labels()).toEqual(['QUICK MATCH', 'CHALLENGE', 'TUTORIAL', 'BACK']);
   });
 
-  it('leaves the classic look out of a build without it: the Konami code does nothing', () => {
-    for (const code of KONAMI) press(code);
-    expect(labels()).toEqual(['PLAY', '2 PLAYERS', 'STATISTICS', 'SETTINGS']);
-  });
-
-  it('plays the classic look as Pong was, in a build that has it: no Overdrive, no skills', () => {
-    game.dispose();
-    document.body.innerHTML = BODY;
-    game = new Game($<HTMLCanvasElement>('#gameCanvas'), undefined, {
-      classicLook: true,
-      story: false,
-    });
-    game.init();
+  it('switches to the classic look from the main menu without Overdrive or skills', () => {
     const flow = (game as unknown as { flow: MatchFlow }).flow;
     play();
     expect(flow.overdriveCharges[0]).toBe(0);

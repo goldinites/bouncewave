@@ -1,4 +1,4 @@
-# BounceWave — guide for Claude
+# BounceWave — guide for Codex
 
 Synthwave Pong in TypeScript: Canvas 2D rendering, procedural Web Audio music, menus as Preact
 screens, an installable offline PWA. Played at https://goldinites.github.io/bouncewave/.
@@ -8,16 +8,16 @@ screens, an installable offline PWA. Played at https://goldinites.github.io/boun
   work; it holds the stages, each step's scope, its status and the agreed decisions.
 - **Discuss every new decision before building it**: as a professional game designer, say what it
   gives and what it costs, how it fits the game's direction, and recommend one option; then wait
-  for the user's answer (how: `/roadmap-step`, step 1a). Point out objectively bad decisions
+  for the user's answer (see `$roadmap-step`, step 1a). Point out objectively bad decisions
   plainly. Mechanical follow-ups of an agreed decision need no discussion.
 - The docs hold only what is in force — decisions, steps, the current state — not history (that
   is in git and the PRs). Keep them so: when a decision changes, rewrite the place it lives
   instead of appending, and keep the docs free of contradictions.
-- Skills for recurring jobs: `/roadmap-step` (carry out the next step of the plan), `/release`
-  (ship a version to GitHub Pages), `/compose-track` (write a soundtrack track by ear with the
-  user, as `docs/AUDIO.md` "Как делаем трек" describes), `/compose-background` (make a backdrop by
-  eye with the user: sketches in an Artifact to choose from before any code, as
-  `docs/BACKGROUNDS.md` describes).
+- Project skills live in `.agents/skills/`. Use `$roadmap-step` for the next step of the plan
+  and `$release` to ship a version to GitHub Pages. Use `$compose-track` to write a track by ear
+  with the user (see "Как делаем трек" in `docs/AUDIO.md`) and `$compose-background` to show
+  interactive HTML sketches for the user to choose from before implementing a backdrop
+  (see `docs/BACKGROUNDS.md`).
 
 ## Commands
 
@@ -117,8 +117,8 @@ table in `docs/ARCHITECTURE.md`):
 - Commit messages: an imperative subject line describing the change for a player or developer, a
   blank line, then a wrapped body on what was wrong and what changed. End with the
   `Co-Authored-By` line from the session's attribution.
-- Claude's shell has no GitHub credentials and `gh` is not installed: ask the user to push
-  (`! git push -u origin <branch>`), then give the
-  `https://github.com/goldinites/bouncewave/pull/new/<branch>` link with a PR description.
+- For a pull request, push the branch with `git push -u origin <branch>` when authorized.
+  If GitHub access is unavailable, give the user the push command. Provide the PR link
+  (`https://github.com/goldinites/bouncewave/pull/new/<branch>`) and a description in English.
 - A step that needs the work of an unmerged branch is stacked on it and goes into the same PR
   (5.2b rides on 5.6b), rather than waiting for the merge.

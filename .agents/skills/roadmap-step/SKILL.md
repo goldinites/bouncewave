@@ -47,7 +47,7 @@ Never commit to `main`.
 
 ## 3. Implement
 
-- Read the code the step touches before changing it; follow `CLAUDE.md` (layer rules, style,
+- Read the code the step touches before changing it; follow `../../../AGENTS.md` (layer rules, style,
   both languages, reduced motion, both orientations).
 - **Stage 0 steps change no behavior.** Existing tests must pass unchanged. If one has to change,
   stop and explain why to the user first — it usually means behavior changed.
@@ -74,13 +74,11 @@ a yes.
 - **Before committing, reread every doc section the step changed** and take out what the new
   decision replaces: an old number, a rule it overturns, a plan it finished, a line that now
   contradicts another doc. A section should read as if it had always said what it says now.
-- Commit in the repository's style (see `CLAUDE.md` → Git): one or a few commits that each make
+- Commit in the repository's style (see `../../../AGENTS.md` → Git): one or a few commits that each make
   sense on their own.
 
 ## 6. Pull request
 
-- The shell has no GitHub credentials: ask the user to push (`! git push -u origin <branch>`).
-  `gh` is not installed: give the user
-  `https://github.com/goldinites/bouncewave/pull/new/<branch>` and a ready PR description —
-  what changed and why, how it was verified, what is left for later.
+- Follow the Git instructions in `../../../AGENTS.md` for the push and PR link. In the PR
+  description, cover what changed and why, how it was verified and what is left for later.
 - Say which roadmap step comes next and wait for the user's go-ahead before starting it.

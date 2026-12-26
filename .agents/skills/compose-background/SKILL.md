@@ -1,6 +1,6 @@
 ---
 name: compose-background
-description: Make one BounceWave backdrop by eye with the user — an idea and proposals, canvas sketches in an Artifact to choose from, the chosen one developed there until it's done, then the code to the project's performance rules, then its track. Use when the user asks for the next background or to redo one (e.g. "делай сэнто", "следующий фон", "переделай город").
+description: Make one BounceWave backdrop with the user, from a choice of animated Canvas sketches on a local HTML page through implementation, performance checks and its track. Use when the user asks for the next background or to redo one (e.g. "делай сэнто", "следующий фон", "переделай город").
 ---
 
 # Make a background
@@ -14,6 +14,9 @@ the background before the user has picked a sketch.**
 
 ## 1. Idea and proposals
 
+- Keep every backdrop in BounceWave's synthwave style from the first sketch, in every mode.
+  Give each place its own palette, with strong silhouettes, layered lighting, neon accents
+  and motion tied to the music. Check the ball, paddles and score against it in both orientations.
 - In words, before drawing: the place's story and its hero (one memorable thing), the palette
   (breaking the purple-magenta the others share), how it lives with the music and the match
   (beat, spectrum, climax, the win), what it does in portrait. Two or three directions.
@@ -22,7 +25,7 @@ the background before the user has picked a sketch.**
 
 ## 2. Sketches to choose from
 
-- One Artifact page (load `artifact-design` per the Artifact tool), 3–4 variants side by side,
+- Create `docs/backgrounds/<scene>-concept.html` with 3–4 variants side by side,
   each drawn on a canvas at 800×500 with a 500×800 portrait thumbnail. Make them really differ:
   composition, hero, palette — not shades of one picture.
 - Draw them detailed from the first sketch, near the game's quality, never blocks of flat
@@ -32,11 +35,12 @@ the background before the user has picked a sketch.**
 - Every variant animated and switchable: the court on top (paddles, a ball in flight, the net,
   the score) to judge readability; menu / play / climax states; a beat pulse; a card-sized
   preview as a portal would show it. Respect `prefers-reduced-motion` on the page itself.
-- Tell the user what each one is in a line, and ask which (or what to combine).
+- Check the page in a browser and give the user a link to it. Describe each variant in one
+  line and ask which to keep or combine.
 
 ## 3. Develop the chosen one
 
-- Republish the same Artifact file with each iteration: details, motion, the answer to the beat,
+- Update the same HTML file with each iteration: details, motion, the answer to the beat,
   climax and the win's burst, the portrait composition. Say what changed and ask; go on until
   the user says it's done.
 - Keep the sketch's drawing close to how the game will draw it (Canvas 2D, no filters the game
@@ -53,11 +57,11 @@ the background before the user has picked a sketch.**
   `npm run test:perf` within `e2e/frameBudget.ts`. Pictures: `npm run test:visual` fails on the
   changed background — show the user the new pictures (stand and the game with the court) and
   update the baselines with `-- --update-snapshots` only after their yes.
-- All checks (`CLAUDE.md`), the background's row in `docs/BACKGROUNDS.md` "Фоны сейчас", the
+- All checks (`../../../AGENTS.md`), the background's row in `docs/BACKGROUNDS.md` "Фоны сейчас", the
   step's status in `docs/ROADMAP.md`; reread the sections you changed and take out what the new
-  background replaces. Commit (`CLAUDE.md` → Git).
+  background replaces. Commit (`../../../AGENTS.md` → Git).
 
 ## 5. Its track, then the next
 
-- The background's track with `/compose-track` (its own, or the one it keeps — ask), then ask for
+- The background's track with `$compose-track` (its own, or the one it keeps — ask), then ask for
   the next background.

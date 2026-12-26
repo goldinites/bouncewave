@@ -25,16 +25,63 @@ const renderFrame = (background: OnsenBackground, isRotated: boolean, celebratio
 const ball = (drawX: number, drawY: number) => ({ drawX, drawY });
 
 describe('OnsenBackground', () => {
+  it('reuses the resort across beats and rebuilds it when the phone turns', () => {
+    const { ctx, spies } = fakeContext();
+    spies.createLinearGradient.mockReturnValue({ addColorStop: vi.fn() });
+    spies.createRadialGradient.mockReturnValue({ addColorStop: vi.fn() });
+    spies.measureText.mockReturnValue({ width: 90 });
+    const canvases = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(ctx as unknown as RenderingContext);
+    try {
+      const resort = new OnsenBackground();
+      const landscape = renderFrame(resort, false);
+      const sky = landscape.drawImage.mock.calls[0][0] as HTMLCanvasElement;
+      const painted = spies.createLinearGradient.mock.calls.length;
+      expect(painted).toBeGreaterThan(0);
+      resort.advance(1 / 60, 1, 1, ball(720, 180));
+      const next = renderFrame(resort, false, 1);
+      expect(next.drawImage.mock.calls[0][0]).toBe(sky);
+      expect(spies.createLinearGradient).toHaveBeenCalledTimes(painted);
+
+      const portrait = renderFrame(resort, true);
+      expect(portrait.drawImage.mock.calls[0][0]).not.toBe(sky);
+      expect(sky.width).toBe(0);
+      expect(spies.createLinearGradient.mock.calls.length).toBeGreaterThan(painted);
+    } finally {
+      canvases.mockRestore();
+    }
+  });
+
   it('draws the resort, its signs and its bathers in both orientations', () => {
     const background = new OnsenBackground();
 
     for (const isRotated of [false, true]) {
       const spies = renderFrame(background, isRotated);
       expect(spies.quadraticCurveTo).toHaveBeenCalled(); // cedars and the spout's water
-      expect(spies.strokeText).toHaveBeenCalled(); // the neon, drawn straight without a canvas
+      for (const text of ['HOTEL SARU', '猿', 'の', '湯']) {
+        expect(spies.strokeText).toHaveBeenCalledWith(text, 0, 0);
+      }
       expect(spies.ellipse).toHaveBeenCalled(); // the bathers, boulders and ripples
-      expect(spies.rotate).toHaveBeenCalledTimes(isRotated ? 2 : 1); // the stage, the towel
+      expect(spies.rotate.mock.calls.some(([angle]) => angle === Math.PI / 2)).toBe(isRotated);
+      expect(spies.fillText).toHaveBeenCalledWith('KŌSEI', expect.any(Number), expect.any(Number));
+      expect(spies.fillText).toHaveBeenCalledWith('HOTEL SARU', 0, 18);
     }
+  });
+
+  it('drops the small ball into the pool at a goal and resumes the rally', () => {
+    const resort = new OnsenBackground();
+    const balls = () =>
+      renderFrame(resort, false).ellipse.mock.calls.filter(([, , r]) => r === 2.35);
+    const start = balls();
+    expect(start).toHaveLength(1);
+    resort.advance(0.35, 0, 0);
+    expect(balls()[0][0]).toBeGreaterThan(start[0][0]);
+    resort.onGoal();
+    resort.advance(0.7, 0, 0);
+    expect(balls()).toHaveLength(0);
+    resort.advance(1, 0, 0);
+    expect(balls()).toHaveLength(1);
   });
 
   it("follows the ball with the bathers' eyes", () => {
@@ -51,7 +98,7 @@ describe('OnsenBackground', () => {
 
   it('dives the young one on a win and brings it back up, its splash gone', () => {
     const background = new OnsenBackground();
-    // The splash's drops are arcs of radius 2, as are the air conditioners' fans
+    // The splash's drops are arcs of radius 2.
     const drops = () =>
       renderFrame(background, false).arc.mock.calls.filter(([, , r]) => r === 2).length;
     const before = drops();

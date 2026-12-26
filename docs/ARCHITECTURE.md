@@ -1,7 +1,7 @@
 # BounceWave architecture
 
 How the game is put together, which part may depend on which, and how to add things without
-editing the code that is already there. `CLAUDE.md` keeps a short summary; the plan for what
+editing the code that is already there. [AGENTS.md](../AGENTS.md) keeps a short summary; the plan for what
 comes next is in [ROADMAP.md](ROADMAP.md).
 
 ## The big picture
@@ -98,7 +98,7 @@ simulation's randomness is injected, the same seed and inputs replay the same ma
 | How the AI plays                     | `AiController` (reading each ball's shot through the physics, aiming, perfect swings, nerves), `AiForm` (form by score) and `fatigue` (worn by a long rally, `rules.rallyPressure`) |
 
 Points belong to sides and are kept by the match's referee (`flow.scores`). Whatever changes
-mid-match how the match is won or what is in play (a story fight's script) goes to the referee
+mid-match how the match is won or what is in play goes to the referee
 and the schedule, not into `MatchFlow`. The first ball out wins the
 point and ends it for every ball. The demo behind the menus is a match with its own lineup of two
 AIs and one ball.
@@ -128,7 +128,7 @@ the quick match's setup offers it from then on. Draw for both orientations (`isR
 lead ball, null in the dark); one that answers a goal implements `onGoal` (from `Renderer.flareBackdrop`
 on every point). Run
 `npm run test:visual -- --update-snapshots` for its new baselines, and look at them.
-A mode's own background (the challenges', later the story's) is the same, but its id goes to its
+A mode's own background (challenges or tutorial) is the same, but its id goes to its
 mode's list in `EXCLUSIVE_SCENES`, not `SCENES`, and it needs no name: the quick match never
 offers it, nor does random deal it. The session sets the scene its matches are played on
 (`Session.scene`: a challenge's `scene`, `match/challenges.ts`), and the effects ask
@@ -217,8 +217,7 @@ the profile's `tutorial`.
 
 **A game mode.** An entry in `MODES` (`match/modes.ts`), its name in both languages (`modes`
 in `i18n/translations.ts`) and its button color (`MODE_COLORS` in `ui/menus/ModeMenus.ts`).
-The PLAY menu lists it if the build offers it (`FEATURES`, `app/features.ts`: the story is off for
-now), switched off until `isPlayable`; picking it (`ModeMenus.pick`) opens
+The PLAY menu lists the mode, disabled until `isPlayable`. Picking it (`ModeMenus.pick`) opens
 its screen. What plays it is a `Session` (`app/sessions/Session.ts`): it starts its match and
 its restarts (rules, line-up, level) and answers what depends on the mode — its backdrop and
 music, the line over the court, whether it counts in the statistics, whether its winning point
@@ -231,7 +230,7 @@ its actions as props. A section of the menus (`ui/menus/`: main, modes, tutorial
 settings, match) describes it as a `ScreenEntry` (`ui/ScreenStack.ts`), built from the
 `MenuContext` every section shares (texts, settings, the game's actions, the stack, `routes` to
 the other sections' screens): an `id`, a `view()` building its title, subtitle and
-`h(Screen, props)`, and the backdrop it wants. A new section (the story's, the hub's apps) is a
+`h(Screen, props)`, and the backdrop it wants. A new section is a
 class of its own there; `MenuController` keeps the stack, draws its top and is the way in from
 outside the menus (`showChallengeCard`, `showPauseMenu`…). A
 button opens it over the screen on show (`stack.push`), its BACK and Esc step back down
@@ -247,8 +246,8 @@ buttons (skipping the disabled ones and those with `tabIndex` -1) and any other 
 A new kind of player (a replay, a remote player) is a new `PaddleController`.
 
 **A look.** The whole game's presentation, a `Look` (`shared/look.ts`): neon, or the classic
-look `ClassicSwitch` (`easterEgg/`) turns on and off from the main menu only, in a build whose
-`FEATURES` (`app/features.ts`) have it (off for now: ROADMAP 8.2). `Game` follows its
+look `ClassicSwitch` (`easterEgg/`) toggles from the main menu with the Konami code or five
+quick taps on the title on a touch screen. `Game` follows its
 signal and hands the look to the `Renderer` (the classic one draws its own flat `ClassicScene` and
 shows no effects: `renderer.showsEffects`), the `UIManager` (the menus' chrome, `classic.css`) and
 the `AudioEngine` (which music `playMusic` plays), and plays its matches as Pong was: no Overdrive
@@ -301,22 +300,14 @@ shared paddle list grows and shrinks, as the balls do). Layers are in `ModifierR
 developers, `?mods=wind,darkness` and the debug overlay's modifier menu play quick matches with
 them.
 
-**Planned, not there yet** (see the roadmap): story scenes as typed data, without Ink (9.1).
-
 ## Starting up and the builds
 
-`index.ts` waits for `app/boot.ts` (the player's profile; a portal's SDK starts there first, its
-saves coming asynchronously), then builds the `Game`, which takes the profile it is given. The
+`index.ts` waits for `app/boot.ts` to load the local profile, then passes it to `Game`. The
 developer tools (`debug/DebugTools.ts`: the dock, its menus, the sound stand) are a chunk of their
 own, loaded the first time they are asked for (`?debug`, F3, a link to the sound stand); the FPS
 line and the errors it reports are always there. `npm run build` builds for GitHub Pages
-(`/bouncewave/`, installable, offline); `npm run build:portal` builds for a web game portal
-(`dist-portal/`, relative paths, no service worker). Both are the arcade edition. **Planned**
-(ROADMAP 8.2): the edition becomes a build mode (`arcade`, `steam`) that `FEATURES` is derived
-from, so what an edition lacks is dropped at build time, and the Steam edition's modules (the
-story, the career, the classic look) are loaded with `import()` behind its flags, leaving no chunk
-of theirs in the arcade build. Flags are read only at the root (`app/boot.ts`, `Game`, the
-menus); `match/` knows nothing of editions.
+(`/bouncewave/`, installable, offline); `npm run build:portal` builds a standalone bundle
+(`dist-portal/`, relative paths, no service worker).
 
 ## The stands
 

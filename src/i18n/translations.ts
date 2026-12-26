@@ -188,7 +188,7 @@ export const TRANSLATIONS: Record<Language, TranslationSchema> = {
     ready: 'GET READY',
     decider: 'MATCH POINT',
     mode: 'GAME MODE',
-    modes: { story: 'STORY', challenges: 'CHALLENGE', quick: 'QUICK MATCH', tutorial: 'TUTORIAL' },
+    modes: { challenges: 'CHALLENGE', quick: 'QUICK MATCH', tutorial: 'TUTORIAL' },
     tutorial: {
       offerTitle: 'FIRST TIME?',
       offerText: 'Take the tutorial? It’s a minute on the controls and the shots',
@@ -303,7 +303,7 @@ export const TRANSLATIONS: Record<Language, TranslationSchema> = {
       random: 'RANDOM',
       lasers: 'LASERS',
       neonCity: 'NEON CITY',
-      onsen: 'ONSEN',
+      onsen: 'MONKEY LEAGUE',
     },
     d: {
       [DifficultyLevel.EASY]: ['EASY', 'Opponent: calm, to warm up on'],
@@ -374,7 +374,7 @@ export const TRANSLATIONS: Record<Language, TranslationSchema> = {
     ready: 'GET READY',
     decider: 'MATCH POINT',
     mode: 'РЕЖИМ ИГРЫ',
-    modes: { story: 'СЮЖЕТ', challenges: 'ИСПЫТАНИЕ', quick: 'БЫСТРЫЙ МАТЧ', tutorial: 'ОБУЧЕНИЕ' },
+    modes: { challenges: 'ИСПЫТАНИЕ', quick: 'БЫСТРЫЙ МАТЧ', tutorial: 'ОБУЧЕНИЕ' },
     tutorial: {
       offerTitle: 'ВПЕРВЫЕ?',
       offerText: 'Пройти обучение? Это минута на управление и приёмы',
@@ -491,7 +491,7 @@ export const TRANSLATIONS: Record<Language, TranslationSchema> = {
       random: 'СЛУЧАЙНЫЙ',
       lasers: 'ЛАЗЕРНЫЙ',
       neonCity: 'ГОРОД',
-      onsen: 'ОНСЭН',
+      onsen: 'ОБЕЗЬЯНЬЯ ЛИГА',
     },
     d: {
       [DifficultyLevel.EASY]: ['ЛЁГКАЯ', 'Противник: спокойный, чтобы освоиться'],

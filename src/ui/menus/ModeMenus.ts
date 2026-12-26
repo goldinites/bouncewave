@@ -9,7 +9,6 @@ import { ButtonColor } from '@/ui/UIManager';
 
 /** Each mode's button color in the PLAY menu; a new mode needs one. */
 export const MODE_COLORS: Record<ModeId, ButtonColor> = {
-  story: 'pink',
   challenges: 'purple',
   quick: 'cyan',
   tutorial: 'yellow',
@@ -20,10 +19,10 @@ export class ModeMenus {
   constructor(private readonly ctx: MenuContext) {}
 
   /**
-   * The PLAY menu: a button per mode this build offers, those not playable yet switched off.
+   * The PLAY menu: a button per mode, those not playable yet switched off.
    */
   public play(): ScreenEntry {
-    const { i18n, actions, back } = this.ctx;
+    const { i18n, back } = this.ctx;
     return {
       id: 'play',
       scene: null,
@@ -31,7 +30,7 @@ export class ModeMenus {
         title: i18n.t('mode'),
         subtitle: '',
         body: h(PlayMenu, {
-          modes: MODE_IDS.filter((id) => actions.isModeOffered?.(id) ?? true).map((id) => ({
+          modes: MODE_IDS.map((id) => ({
             id,
             name: i18n.getModeName(id),
             color: MODE_COLORS[id],

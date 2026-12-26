@@ -1,38 +1,40 @@
 import { COURT } from '@/match/config';
 import { BackdropBall, Background, BackgroundFrame } from '@/render/backgrounds/Background';
+import {
+  OnsenLeague,
+  RAFT,
+  paintBag,
+  paintBlade,
+  paintRental,
+  paintHall,
+} from '@/render/backgrounds/OnsenLeague';
 import { clamp, mixHexColors, randomRange, TWO_PI } from '@/shared/math';
 
 /*
- * The onsen resort of the 80s at night (7б.1, the concept in docs/backgrounds/onsen-concept.html):
+ * The onsen resort of the 80s at night (7б.1, the night valley):
  * stars, ridges in haze, a gondola cable across the sky, ski-run lights down the slope, chalets
- * among snowy cedars; on the left a concrete 80s hotel with the pink ONSEN sign on its roof and a
- * cyan vertical one on its corner; the hot spring in front, and its macaques watching the ball.
+ * among snowy cedars; on the left Hotel Saru with a neon macaque in its snowy gable and a
+ * cyan vertical one on its corner; the hot spring in front hosts a miniature match.
  *
  * Drawn in planes that drift apart as the view leans toward the ball: the sky, the forest, the
- * bank (hotel, boulders, water), the bathers and the steam, the near rocks. The still planes are
+ * bank (hotel, boulders, water), the bathers and the steam, the cedar decks. The still planes are
  * painted once into canvases of their own, at the layer's resolution, and copied each frame.
  */
 
 // The neon night's colors (the concept's light "B")
 const PAL = {
-  SKY: ['#03041a', '#0d0c34', '#2a1650'],
+  SKY: ['#080b2e', '#32236a', '#af4688', '#ff916d'],
   HORIZON_GLOW: '#7a2a9a',
-  RIDGE_FAR: '#241f4c',
-  RIDGE_NEAR: '#15133a',
-  SNOW_FAR: '#6a6aa8',
-  SNOW_NEAR: '#4c4a86',
-  FOG: '#3a2c6c',
   FOREST: '#0c0c24',
   FOREST_BACK: '#1a1840',
   FOREST_SNOW: '#8e8ec8',
-  FOREST_SNOW_SHADE: '#4e4e86',
   ROCK: '#1e1c3a',
   ROCK_SHADE: '#0c0c1c',
   SNOW: '#9a9ad0',
   SNOW_SHADE: '#50508a',
   SNOW_LIGHT: '#d8c8ff',
   RIM_LIGHT: '#ff6ac0',
-  WATER: ['#20205a', '#0e0e32', '#06061a'],
+  WATER: ['#255277', '#13365a', '#111838', '#090e25'],
   FUR: '#7e7486',
   FUR_DARK: '#4e465a',
   BUILDING: '#14122e',
@@ -41,7 +43,7 @@ const PAL = {
   AMBER: '#ffd890',
   WINDOW_WARM: '#ffc070',
 } as const;
-const FOG_ALPHA = 0.45;
+
 // The glows' reach in the haze: how far a neon light spreads round itself
 const NEON_GLOW = 1.5;
 // The light comes from the sign's side, on the left: the rim light falls on the bathers' left
@@ -69,7 +71,14 @@ const MARGIN = 40;
 const SNOW_FAR = { COUNT: 48, FALL: [0.02, 0.045], SIZE: [0.7, 1.5] } as const; // frames/s, px
 const SNOW_NEAR = { COUNT: 12, FALL: [0.07, 0.13], SIZE: [3, 9] } as const;
 // Fewer, denser puffs: each one fills a large soft disc, the frame's dearest thing to draw
-const STEAM = { COUNT: 18, RISE: 0.09, SWAY: 14, ALPHA: 0.12, HOT_ALPHA: 0.1 } as const; // frames/s, px
+const STEAM = {
+  COUNT: 18,
+  BANK_PUFFS: 23,
+  RISE: 0.09,
+  SWAY: 14,
+  ALPHA: 0.16,
+  HOT_ALPHA: 0.14,
+} as const; // frames/s, px
 const GONDOLAS = { COUNT: 5, SPEED: 0.012 } as const; // cable lengths/s
 const RIPPLES = { COUNT: 8, LIFE: 1.6 } as const; // s
 // A goal startles the bathers and wakes the sleeper; the win makes the young one dive
@@ -78,14 +87,14 @@ const DIVE = { DOWN: 0.35, UP_FROM: 2.1, UP: 0.6, END: 3.2, SPLASH: 1.2 } as con
 const FLASH_FADE = 0.8; // 1/s
 // A beat as the warehouse hears it: the pulse jumping high from low
 const BEAT = { ON: 0.8, OFF: 0.5 } as const;
-const BPM_FALLBACK = 96; // the run's lights chase on their own when no beat comes
+const PISTE = { STEPS: 48, DESCENT: 14, LAMPS: 6 } as const; // samples, seconds, floodlights
 
 const SIGN_FONT = "'Tektur Variable', 'Yu Gothic', 'Hiragino Sans', 'Meiryo', sans-serif";
 const NOREN_FONT = "'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', 'MS Mincho', serif";
-const SIGN_TEXT = 'ONSEN ♨';
-const SIGN_LETTERS = ['オ', 'ン', 'セ', 'ン'] as const;
+const SIGN_TEXT = 'HOTEL SARU';
+const SIGN_LETTERS = ['猿', 'の', '湯'] as const;
 const CURTAINS = ['#ffcf86', '#ffb0c8', '#ffd8a0', '#c8f0e8'] as const;
-const CANS = ['#d94a3a', '#e8b33a', '#3aa36a', '#e8e0c8', '#3a7fd9', '#c84aa8'] as const;
+const SIDES = [-1, 1] as const;
 const WATER_DASH = [6, 4];
 const NO_DASH: number[] = [];
 // The canvases' resolution never goes past this many pixels a game unit, for memory's sake
@@ -102,23 +111,57 @@ interface Bather {
   towel?: boolean;
   lean?: boolean;
   diver?: boolean;
+  player?: boolean;
   snow: number;
   /** Ruffles its fur its own way. */
   seed: number;
 }
 
-const BATHERS_LANDSCAPE: readonly Bather[] = [
-  { x: 0.22, y: 0.79, size: 27, mood: 'calm', baby: true, snow: 0.3, seed: 1.1 },
-  { x: 0.37, y: 0.72, size: 19, mood: 'grumpy', towel: true, snow: 0, seed: 2.7 },
-  { x: 0.63, y: 0.81, size: 28, mood: 'sleep', lean: true, snow: 0.4, seed: 4.2 },
-  { x: 0.86, y: 0.72, size: 20, mood: 'calm', diver: true, snow: 0, seed: 5.9 },
-];
-const BATHERS_PORTRAIT: readonly Bather[] = [
-  { x: 0.28, y: 0.7, size: 24, mood: 'calm', baby: true, snow: 0.3, seed: 1.1 },
-  { x: 0.72, y: 0.66, size: 18, mood: 'grumpy', towel: true, snow: 0, seed: 2.7 },
-  { x: 0.5, y: 0.82, size: 27, mood: 'sleep', lean: true, snow: 0.4, seed: 4.2 },
-  { x: 0.84, y: 0.76, size: 20, mood: 'calm', diver: true, snow: 0, seed: 5.9 },
-];
+function makeBathers(width: number, height: number, portrait: boolean): readonly Bather[] {
+  const scale = portrait ? RAFT.PORTRAIT_SCALE : 1,
+    offset = (RAFT.OFFSET * scale) / width;
+  const y = 1 - (portrait ? RAFT.PORTRAIT_INSET : RAFT.INSET) / height;
+  return [
+    {
+      x: portrait ? 0.195 : 0.218,
+      y: portrait ? 0.688 : 0.733,
+      size: portrait ? 31 : 32,
+      mood: 'calm',
+      baby: true,
+      snow: 0.3,
+      seed: 1.1,
+    },
+    {
+      x: 0.5 - offset,
+      y,
+      size: RAFT.SIZE * scale,
+      mood: 'grumpy',
+      player: true,
+      towel: true,
+      snow: 0,
+      seed: 2.7,
+    },
+    {
+      x: portrait ? 0.71 : 0.756,
+      y: portrait ? 0.749 : 0.725,
+      size: portrait ? 33 : 32,
+      mood: 'sleep',
+      lean: true,
+      snow: 0.4,
+      seed: 4.2,
+    },
+    {
+      x: 0.5 + offset,
+      y,
+      size: RAFT.SIZE * scale,
+      mood: 'calm',
+      player: true,
+      diver: true,
+      snow: 0,
+      seed: 5.9,
+    },
+  ];
+}
 
 interface Cedar {
   x: number;
@@ -161,11 +204,13 @@ interface Plan {
   bank: number;
   hotel: { x: number; y: number; w: number; h: number };
   windows: HotelWindow[];
-  /** Air conditioners on the balconies: x, y. */
-  aircons: number[];
+  floors: { y: number; width: number }[];
+  sideLights: string[];
+  balconyPots: [number, number][];
   roofIcicles: number[];
   pylons: readonly number[];
-  run: [number, number][];
+  run: { x: number; y: number; radius: number }[];
+  lamps: [number, number][];
   stars: { x: number; y: number; alpha: number; size: number }[];
   backCedars: Cedar[];
   frontCedars: Cedar[];
@@ -176,6 +221,7 @@ interface Plan {
   spout: { x: number; y: number };
   boom: { x: number; y: number };
   vend: { x: number; y: number; w: number; h: number };
+  hall: { x: number; y: number; w: number; h: number };
   bathers: readonly Bather[];
   /** Lit windows a glow is laid over, every few of them. */
   glows: [number, number][];
@@ -214,7 +260,6 @@ const ridgeY = (x: number, base: number, amp: number, seed: number) =>
       0.3 * Math.sin(x * 0.017 + seed * 2.3) +
       0.15 * Math.sin(x * 0.041 + seed * 5.1));
 
-const RIDGE_FAR_SEED = 1.3;
 const RIDGE_NEAR_SEED = 4.1;
 const nearRidge = (plan: Plan) => ({
   base: plan.horizon + plan.height * 0.03,
@@ -224,10 +269,10 @@ const nearRidge = (plan: Plan) => ({
 /** The gondola's cable across the sky, sagging a little in the middle. */
 const cableY = (plan: Plan, x: number) => {
   const { height: H, isPortrait: P, planeWidth } = plan;
-  const a = H * 0.07;
-  const b = H * (P ? 0.2 : 0.27);
+  const a = H * 0.012;
+  const b = H * (P ? 0.17 : 0.199);
   const u = (x + 40) / (planeWidth + 80);
-  return a + (b - a) * u + Math.sin(u * Math.PI) * H * 0.04;
+  return a + (b - a) * u + Math.sin(u * Math.PI) * H * 0.021;
 };
 
 function makePlan(isPortrait: boolean): Plan {
@@ -237,12 +282,12 @@ function makePlan(isPortrait: boolean): Plan {
   const W = width;
   const H = height;
   const planeWidth = W + MARGIN * 2;
-  const horizon = H * (P ? 0.32 : 0.4);
-  const forestBase = H * (P ? 0.52 : 0.6);
-  const bank = H * (P ? 0.56 : 0.64);
+  const horizon = H * (P ? 0.27 : 0.32);
+  const forestBase = H * (P ? 0.475 : 0.54);
+  const bank = H * (P ? 0.535 : 0.59);
   const at = (share: number) => MARGIN + share * W;
   const hotelSize = P ? { w: 210, h: 220 } : { w: 236, h: 176 };
-  const hotel = { x: at(P ? 0.04 : 0.025), y: bank - hotelSize.h + 6, ...hotelSize };
+  const hotel = { x: at(P ? -0.008 : -0.01), y: bank - hotelSize.h + 6, ...hotelSize };
 
   const plan: Plan = {
     width,
@@ -254,8 +299,11 @@ function makePlan(isPortrait: boolean): Plan {
     bank,
     hotel,
     windows: [],
-    aircons: [],
+    floors: [],
+    sideLights: [],
+    balconyPots: [],
     roofIcicles: [],
+    lamps: [],
     pylons: P ? [at(0.62), at(0.95)] : [at(0.6), at(0.9)],
     run: [],
     stars: [],
@@ -266,13 +314,14 @@ function makePlan(isPortrait: boolean): Plan {
     waterStones: [],
     door: { x: hotel.x + hotel.w * 0.42, w: hotel.w * 0.2 },
     spout: { x: at(P ? 0.8 : 0.78), y: bank - 20 },
-    boom: { x: at(P ? 0.12 : 0.08), y: H - (P ? 44 : 40) },
-    vend: { x: at(1) - (P ? 26 : 34), y: 0, w: P ? 50 : 56, h: P ? 100 : 104 },
-    bathers: P ? BATHERS_PORTRAIT : BATHERS_LANDSCAPE,
+    boom: { x: at(P ? 0.15 : 0.098), y: H - (P ? 44 : 40) },
+    vend: { x: at(1) - (P ? 72 : 79), y: 0, w: P ? 38 : 45, h: P ? 84 : 88 },
+    bathers: makeBathers(W, H, P),
+    hall: { x: hotel.x + 6, y: bank - (P ? 139 : 107), w: P ? 157 : 175, h: P ? 32 : 27 },
     glows: [],
     signCell: P ? 22 : 24,
   };
-  plan.vend.y = H - plan.vend.h + 6;
+  plan.vend.y = H - plan.vend.h - 31;
 
   for (let i = 0; i < 180; i++) {
     plan.stars.push({
@@ -283,13 +332,20 @@ function makePlan(isPortrait: boolean): Plan {
     });
   }
 
-  // The ski run down the near ridge, its lights lit as it is drawn
+  // The piste fans out below the upper station. Lamps and skiers share the same centreline.
   const near = nearRidge(plan);
-  const runTop = ridgeY(at(P ? 0.62 : 0.68), near.base, near.amp, RIDGE_NEAR_SEED) + 6;
-  for (let k = 0; k <= 22; k++) {
-    const u = k / 22;
-    const x = at(P ? 0.55 : 0.62) + Math.sin(u * 7) * W * 0.04 + u * W * (P ? 0.25 : 0.22);
-    plan.run.push([x, runTop + u * (forestBase - near.base + near.amp * 0.4)]);
+  const summit = at(P ? 0.68 : 0.66);
+  const runTop = ridgeY(summit, near.base, near.amp, RIDGE_NEAR_SEED) + 4;
+  for (let i = 0; i <= PISTE.STEPS; i++) {
+    const u = i / PISTE.STEPS;
+    const x = summit + W * (u * (P ? 0.09 : 0.12) + Math.sin(u * 7) * 0.041);
+    const y = runTop + u * (forestBase - runTop - 12);
+    const radius = 7 + u * 24;
+    plan.run.push({ x, y, radius });
+    if (i % (PISTE.STEPS / PISTE.LAMPS) === 0 && i < PISTE.STEPS) {
+      const side = i < 16 || i >= 32 ? -1 : 1;
+      plan.lamps.push([x + side * (radius + 2), y - 7 - 10 * u]);
+    }
   }
 
   for (let x = -10; x < planeWidth + 20; x += 16 + Math.random() * 18) {
@@ -313,18 +369,23 @@ function makePlan(isPortrait: boolean): Plan {
   }
 
   // The hotel's floors: windows lit behind curtains of every color, a TV's blue, dark rooms
-  const floors = P ? 7 : 5;
+  const floors = P ? 4 : 3;
+  const floorH = (bank - 36 - hotel.y - 27) / floors;
+  // Keep the original room grid as the lighting plan. Other scenes share the same random
+  // stream. The last rows now light the side of the stepped wing and its lobby.
+  const rows = P ? 7 : 5;
   const cols = P ? 6 : 8;
-  const floorH = (hotel.h - 40) / floors;
-  const colW = (hotel.w - 16) / cols;
-  for (let f = 0; f < floors; f++) {
-    const fy = hotel.y + 14 + f * floorH;
+  for (let f = 0; f < rows; f++) {
+    const fy = hotel.y + 27 + f * floorH;
+    const width = hotel.w * (0.72 + (0.28 * f) / (floors - 1));
+    if (f < floors) plan.floors.push({ y: fy, width });
+    const colW = (width - 10) / cols;
     for (let c = 0; c < cols; c++) {
       const r = Math.random();
       const win: HotelWindow = {
-        x: hotel.x + 8 + c * colW,
+        x: hotel.x + 6 + c * colW,
         y: fy + 3,
-        w: colW - 6,
+        w: colW - (f === 0 ? 2 : 6),
         h: floorH - 9,
         kind: r > 0.45 ? 'lit' : r > 0.38 ? 'tv' : 'dark',
         curtain: CURTAINS[0],
@@ -334,14 +395,25 @@ function makePlan(isPortrait: boolean): Plan {
         win.curtain = CURTAINS[Math.floor(Math.random() * CURTAINS.length)];
         const who = Math.random();
         win.who = who > 0.86 ? 'guest' : who > 0.8 ? 'monkey' : 'none';
-        if (plan.windows.filter((w) => w.kind === 'lit').length % 5 === 0) {
+        if (f < floors && plan.windows.filter((w) => w.kind === 'lit').length % 5 === 0) {
           plan.glows.push([win.x + win.w / 2, win.y + win.h / 2]);
         }
       }
-      plan.windows.push(win);
+      if (f >= floors)
+        plan.sideLights.push(
+          win.kind === 'lit' ? win.curtain : win.kind === 'tv' ? '#65bfd8' : '#50466b',
+        );
+      else {
+        if (f === 0) win.kind = 'lit';
+        plan.windows.push(win);
+      }
     }
-    if (f < floors - 1 && Math.random() > 0.4) {
-      plan.aircons.push(hotel.x + 10 + Math.random() * (hotel.w - 30), fy + floorH - 4);
+    if (f < rows - 1 && Math.random() > 0.4) {
+      const floor = plan.floors[f % floors];
+      plan.balconyPots.push([
+        hotel.x + 10 + Math.random() * (floor.width - 20),
+        floor.y + floorH - 9,
+      ]);
     }
   }
   for (let ix = hotel.x; ix < hotel.x + hotel.w; ix += 4 + Math.random() * 5) {
@@ -377,6 +449,13 @@ function makePlan(isPortrait: boolean): Plan {
   for (const [fx, fy, rw, rh] of stones)
     plan.waterStones.push(boulder(at(fx), H * fy, rw, rh, false));
 
+  // Move the entire snow cap with the sleeping guest, including its world-space icicles.
+  const rock = plan.waterStones[0],
+    sleeper = plan.bathers[2];
+  const shift = at(sleeper.x) + sleeper.size * 1.85 - rock.x;
+  rock.x += shift;
+  rock.y = H * sleeper.y + sleeper.size * 0.79;
+  for (let i = 0; i < rock.icicles.length; i += 2) rock.icicles[i] += shift;
   return plan;
 }
 
@@ -394,58 +473,203 @@ const rgba = (hex: string, alpha: number) => {
   return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 };
 
-/** Sky, stars, the horizon's glow, both ridges with their snow, the run, the pylons and cable. */
-function paintSky(g: CanvasRenderingContext2D, plan: Plan): void {
-  const { planeWidth: LW, height: H, horizon, forestBase } = plan;
-  g.fillStyle = vgrad(g, 0, forestBase, PAL.SKY);
-  g.fillRect(0, 0, LW, forestBase);
-  g.fillStyle = '#e8e0ff';
-  for (const star of plan.stars) {
-    g.globalAlpha = star.alpha;
-    g.fillRect(star.x, star.y, star.size, star.size);
-  }
-  g.globalAlpha = 1;
-  const glow = g.createRadialGradient(LW * 0.6, horizon, 10, LW * 0.6, horizon, LW * 0.6);
-  glow.addColorStop(0, rgba(PAL.HORIZON_GLOW, 0.45));
-  glow.addColorStop(1, rgba(PAL.HORIZON_GLOW, 0));
-  g.fillStyle = glow;
-  g.fillRect(0, 0, LW, forestBase);
+type Brush = CanvasRenderingContext2D;
 
-  const ridge = (base: number, amp: number, color: string, snow: string, seed: number) => {
-    g.fillStyle = color;
-    g.beginPath();
-    g.moveTo(0, forestBase);
-    for (let x = 0; x <= LW; x += 4) g.lineTo(x, ridgeY(x, base, amp, seed));
-    g.lineTo(LW, forestBase);
-    g.closePath();
-    g.fill();
-    // Snow down from the crest to a ragged line
-    g.fillStyle = snow;
-    g.beginPath();
-    for (let x = 0; x <= LW; x += 4) g.lineTo(x, ridgeY(x, base, amp, seed));
-    for (let x = LW; x >= 0; x -= 6) {
-      const line = base - amp * 0.3 + Math.sin(x * 0.2) * 4 + Math.sin(x * 0.07) * 6;
-      g.lineTo(x, Math.max(ridgeY(x, base, amp, seed), line));
-    }
-    g.closePath();
-    g.fill();
-    g.fillStyle = vgrad(g, base - amp * 0.2, base + amp, [
-      rgba(PAL.FOG, 0),
-      rgba(PAL.FOG, FOG_ALPHA * 1.2),
-    ]);
-    g.fillRect(0, base - amp * 0.2, LW, amp * 1.6);
-  };
-  ridge(horizon - H * 0.07, H * 0.13, PAL.RIDGE_FAR, PAL.SNOW_FAR, RIDGE_FAR_SEED);
-  const near = nearRidge(plan);
-  ridge(near.base, near.amp, PAL.RIDGE_NEAR, PAL.SNOW_NEAR, RIDGE_NEAR_SEED);
+// A repeatable grain for the cached scenery, independent of the order the planes are repainted.
+function grain(index: number) {
+  const n = Math.sin(index * 78.233 + 2.71) * 43758.5453;
+  return n - Math.floor(n);
+}
 
-  // The run: a pale band down the near ridge (its lights are lit live)
-  g.strokeStyle = rgba(PAL.SNOW_FAR, 0.5);
-  g.lineWidth = 9;
-  g.lineJoin = 'round';
+function facet(g: Brush, color: string, ...points: number[]) {
+  g.fillStyle = color;
   g.beginPath();
-  plan.run.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-  g.stroke();
+  for (let i = 0; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
+  g.closePath();
+  g.fill();
+}
+
+// Elliptical pools of light, baked into the plane once.
+function halo(
+  g: Brush,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  color: string,
+  strength: number,
+) {
+  g.save();
+  g.translate(x, y);
+  g.scale(w, h);
+  const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  grad.addColorStop(0, rgba(color, strength));
+  grad.addColorStop(0.42, rgba(color, strength * 0.46));
+  grad.addColorStop(1, rgba(color, 0));
+  g.fillStyle = grad;
+  g.fillRect(-1, -1, 2, 2);
+  g.restore();
+}
+
+// The west faces pick up the last rose light. Broken spurs on the shadow side
+// make the snow line readable even at the scale of the portrait background.
+function paintAlps(g: Brush, plan: Plan) {
+  const { height: H, planeWidth: w, forestBase: base } = plan;
+  const peaks = [
+    [0, 0.29],
+    [0.1, 0.23],
+    [0.25, 0.354],
+    [0.38, 0.26],
+    [0.46, 0.32],
+    [0.55, 0.215],
+    [0.58, 0.23],
+    [0.66, 0.15],
+    [0.74, 0.254],
+    [0.79, 0.215],
+    [0.86, 0.31],
+    [0.94, 0.18],
+    [1, 0.253],
+  ];
+  const scale = plan.isPortrait ? 0.92 : 1;
+  for (let i = 0; i < peaks.length - 1; i++) {
+    const [u, a] = peaks[i],
+      [v, b] = peaks[i + 1];
+    const left = u * w,
+      right = v * w,
+      top = a * H * scale,
+      bottom = b * H * scale;
+    const sun = a > b;
+    const foot = left + (sun ? -1 : 1) * H * 0.092;
+    // Clip the snow and shadows to one continuous skyline.
+    g.save();
+    g.beginPath();
+    g.moveTo(left, base);
+    for (let k = 0; k <= 32; k++) {
+      const t = k / 32;
+      const slope = t * t * (3 - 2 * t);
+      g.lineTo(left + (right - left) * t, top + (bottom - top) * (0.32 * t + 0.68 * slope));
+    }
+    g.lineTo(right, base);
+    g.clip();
+    g.fillStyle = sun ? '#7165a3' : '#322f6b';
+    g.fill();
+    for (let k = 0; k < 7; k++) {
+      const n = i * 7 + k;
+      const t = (k + 0.5) / 7;
+      const x = left + (right - left) * t;
+      const y = top + (bottom - top) * t;
+      const d = (0.028 + grain(n + 12) * 0.078) * H;
+      const span = (right - left) / 7;
+      facet(
+        g,
+        sun ? '#a490cb' : '#655fa6',
+        x - span,
+        y - 0.04 * H,
+        x + span,
+        y - 0.04 * H,
+        x + (sun ? -1 : 1) * d * 0.39,
+        y + d,
+      );
+    }
+    if (sun)
+      facet(g, '#ffa0b485', left, top, right, bottom - H * 0.03, right, bottom + 3, left, top + 4);
+    facet(g, '#25245976', left, top + 3, right, bottom + H * 0.08, foot, base);
+    g.restore();
+  }
+  g.fillStyle = vgrad(g, H * 0.16, base, ['#462e8100', '#382c73a8', '#282457']);
+  g.fillRect(0, H * 0.16, w, base - H * 0.16);
+}
+
+function paintSky(g: Brush, plan: Plan): void {
+  const { planeWidth: LW, height: H, horizon, forestBase } = plan;
+  g.fillStyle = vgrad(g, 0, horizon, PAL.SKY);
+  g.fillRect(0, 0, LW, forestBase);
+  halo(g, LW * 0.56, horizon * 0.91, LW * 0.52, H * 0.27, PAL.HORIZON_GLOW, 0.62);
+  for (const star of plan.stars) {
+    g.fillStyle = rgba('#cfefff', star.alpha);
+    g.fillRect(star.x, star.y, star.size, star.size);
+    if (star.size > 1) halo(g, star.x, star.y, 6, 6, '#82cfff', 0.34);
+  }
+  for (let i = 0; i < 26; i++) {
+    const x = grain(i) * LW,
+      y = (0.14 + grain(i + 20) * 0.17) * H;
+    halo(g, x, y, 40 + grain(i + 3) * 135, 1 + grain(i + 17) * 4, '#ffb1b8', 0.22);
+  }
+  paintAlps(g, plan);
+  const near = nearRidge(plan);
+  g.fillStyle = vgrad(g, H * 0.26, forestBase, ['#1d224b', '#3f397b', '#735281']);
+  g.beginPath();
+  g.moveTo(0, forestBase);
+  for (let x = 0; x <= LW; x += 2) g.lineTo(x, ridgeY(x, near.base, near.amp, RIDGE_NEAR_SEED));
+  g.lineTo(LW, forestBase);
+  g.fill();
+  g.fillStyle = vgrad(g, forestBase - H * 0.18, forestBase, ['#39356900', '#3f397c', '#24274f']);
+  g.fillRect(0, forestBase - H * 0.18, LW, H * 0.18);
+  // Windows along the switchbacks of a small village in the valley.
+  for (let i = 0; i < 115; i++) {
+    const x = LW * (0.32 + 0.55 * grain(i));
+    const y = forestBase - H * (0.07 + 0.07 * grain(i + 17)) + 11 * Math.sin(x * 0.035);
+    const h = 3 + grain(i + 7) * 8;
+    halo(g, x, y + 4, h * 2.6, h * 0.82, '#33315d', 0.9);
+    g.fillStyle = '#383460';
+    g.fillRect(x, y - h, h * 1.1, h + 4);
+    g.fillStyle = '#756998';
+    g.fillRect(x - 1, y - h, h * 1.1 + 2, 1.3);
+    g.fillStyle = i % 3 ? '#eda66f' : '#e5779a';
+    g.fillRect(x + 1, y - h * 0.7, 2, 1.3);
+    g.fillRect(x + h * 0.7, y - 2, 1.4, 1.4);
+    if (i % 3 === 0) halo(g, x, y, 13, 7, '#ff973e', 0.38);
+  }
+  g.fillStyle = vgrad(g, forestBase - H * 0.145, forestBase, [
+    '#43397600',
+    '#5c508292',
+    '#51477d',
+    '#312758',
+  ]);
+  g.fillRect(0, forestBase - H * 0.145, LW, H * 0.145);
+  // Snow banks, paired ski tracks and pools of light break up the groomed snow.
+  const band = (l: number, r: number, color: string, tracks = false) => {
+    g.beginPath();
+    for (const side of SIDES) {
+      for (let j = 0; j < plan.run.length; j++) {
+        const i = side === 1 ? j : plan.run.length - 1 - j;
+        const { x, y, radius } = plan.run[i];
+        const turn = tracks ? 0.36 * Math.sin(i * 0.39) : 0;
+        g.lineTo(x + ((side === 1 ? l : r) + turn) * radius, y);
+      }
+    }
+    g.fillStyle = color;
+    g.fill();
+  };
+  band(-1.14, 1.12, '#444474');
+  band(-1, 1, '#7375a4');
+  band(-1, -0.83, '#9998b8');
+  band(0.73, 1, '#626498');
+  band(0, 0.04, '#9598c2', true);
+  band(0.12, 0.16, '#9296b9', true);
+  const top = plan.run[0];
+  g.fillStyle = '#252038';
+  g.fillRect(top.x - 8, top.y - 7, 16, 8);
+  facet(g, '#988cab', top.x - 11, top.y - 7, top.x, top.y - 13, top.x + 11, top.y - 7);
+  g.fillStyle = '#d59663';
+  g.fillRect(top.x - 5, top.y - 5, 4, 3);
+  g.fillRect(top.x + 2, top.y - 5, 4, 3);
+  for (let i = 3; i < plan.run.length; i += 3) {
+    const b = plan.run[i];
+    const x = b.x + (i % 2 ? -1 : 1) * (b.radius + 6 + grain(i) * 9);
+    const h = 5 + grain(i + 1) * 11;
+    facet(g, '#26264b', x - h * 0.23, b.y, x, b.y - h, x + h * 0.23, b.y);
+    facet(g, '#595881', x - h * 0.23, b.y, x, b.y - h, x, b.y - 4);
+  }
+  for (const [i, [x, y]] of plan.lamps.entries()) {
+    const base = plan.run[(i * PISTE.STEPS) / PISTE.LAMPS];
+    const dx = Math.sign(base.x - x);
+    g.fillStyle = '#242342';
+    g.fillRect(x - 0.8, y, 1.6, base.y - y + 1);
+    g.fillRect(x - 3, y - 2, 6, 3);
+    facet(g, '#ffdea633', x - 2, y, x + 2, y, base.x + 7, base.y + 3, base.x - 7, base.y + 3);
+    halo(g, x + dx * base.radius * 0.8, base.y, base.radius, 5, '#ffdda0', 0.48);
+  }
 
   // The pylons, lattice steel, and the cable's two wires
   g.strokeStyle = '#120f26';
@@ -453,7 +677,7 @@ function paintSky(g: CanvasRenderingContext2D, plan: Plan): void {
   g.lineWidth = 2;
   for (const px of plan.pylons) {
     const top = cableY(plan, px) - 4;
-    const foot = ridgeY(px, near.base, near.amp, RIDGE_NEAR_SEED) + 10;
+    const foot = ridgeY(px, near.base, near.amp, RIDGE_NEAR_SEED) + 5;
     g.beginPath();
     g.moveTo(px - 6, foot);
     g.lineTo(px - 2, top);
@@ -465,6 +689,10 @@ function paintSky(g: CanvasRenderingContext2D, plan: Plan): void {
     }
     g.stroke();
     g.fillRect(px - 12, top - 2, 24, 4);
+    g.fillStyle = '#25214a';
+    g.fillRect(px - 9, foot - 6, 18, 6);
+    halo(g, px, foot, 41, 9, '#292450', 0.85);
+    halo(g, px, foot, 29, 12, '#42376d', 0.94);
   }
   g.strokeStyle = '#0e0c20';
   g.lineWidth = 1.4;
@@ -475,71 +703,135 @@ function paintSky(g: CanvasRenderingContext2D, plan: Plan): void {
   }
 }
 
-/** A cedar's layered, drooping tiers: narrow and uneven, not a christmas tree. */
-function paintCedar(
-  g: CanvasRenderingContext2D,
-  x: number,
-  base: number,
-  h: number,
-  body: string,
-  snow: string,
-  shade: string,
-): void {
-  g.fillStyle = mixHexColors(body, '#000000', 0.2);
-  g.fillRect(x - h * 0.012, base - h * 0.15, h * 0.024, h * 0.15);
-  const tiers = 9;
-  for (let k = 0; k < tiers; k++) {
-    const ty = base - h * (0.12 + (k / tiers) * 0.86);
-    const tw = (h * 0.15 * (1 - k / tiers) + h * 0.025) * (0.85 + ((k * 7) % 3) * 0.12);
-    const th = h * 0.11;
-    const lean = (((k * 13) % 5) - 2) * h * 0.006;
-    g.fillStyle = body;
-    g.beginPath();
-    g.moveTo(x - tw + lean, ty + th * 0.45);
-    g.quadraticCurveTo(x - tw * 0.3, ty - th * 0.3, x, ty - th * 0.6);
-    g.quadraticCurveTo(x + tw * 0.3, ty - th * 0.3, x + tw + lean, ty + th * 0.45);
-    g.quadraticCurveTo(x, ty + th * 0.05, x - tw + lean, ty + th * 0.45);
-    g.fill();
-    g.fillStyle = shade;
-    g.beginPath();
-    g.moveTo(x - tw * 0.8 + lean, ty + th * 0.15);
-    g.quadraticCurveTo(x - tw * 0.25, ty - th * 0.3, x, ty - th * 0.52);
-    g.quadraticCurveTo(x + tw * 0.2, ty - th * 0.32, x + tw * 0.6, ty + th * 0.1);
-    g.quadraticCurveTo(x, ty - th * 0.15, x - tw * 0.8 + lean, ty + th * 0.15);
-    g.fill();
-    g.fillStyle = snow;
-    g.beginPath();
-    g.moveTo(x - tw * 0.7 + lean, ty + th * 0.02);
-    g.quadraticCurveTo(x - tw * 0.25, ty - th * 0.38, x - tw * 0.02, ty - th * 0.5);
-    g.quadraticCurveTo(x + tw * 0.1, ty - th * 0.3, x + tw * 0.4, ty - th * 0.05);
-    g.quadraticCurveTo(x, ty - th * 0.25, x - tw * 0.7 + lean, ty + th * 0.02);
-    g.fill();
+// The last snow sits on the windward edges of the sprays. Trees open out
+// towards the pass, leaving the village and the bottom of the run in view.
+function paintCedar(g: Brush, x: number, base: number, h: number, near: boolean) {
+  const width = h * (0.17 + grain(x) * 0.09);
+  const ink = near ? PAL.FOREST : PAL.FOREST_BACK;
+  const shade = near ? '#333667' : '#494478';
+  const snow = near ? '#7378a8' : '#635d94';
+  g.fillStyle = ink;
+  g.fillRect(x - 0.6, base - h, 1.2, h);
+  for (let k = 0; k < 12; k++) {
+    const f = (k + 1) / 12;
+    const y = base - h + f * h * 0.86;
+    for (const side of SIDES) {
+      const seed = x + side * k;
+      const dx = side * width * (0.12 + 0.88 * f) * (0.74 + 0.4 * grain(seed));
+      const dy = h * (0.034 + grain(seed * 7) * 0.055);
+      const tip = x + dx;
+      facet(
+        g,
+        ink,
+        x - side,
+        y - h * 0.1,
+        tip,
+        y + dy,
+        x + dx * 0.6,
+        y + dy * 0.82,
+        tip + side,
+        y + dy + h * 0.026,
+        x - side,
+        y + h * 0.09,
+      );
+      facet(
+        g,
+        shade,
+        x,
+        y - h * 0.075,
+        tip,
+        y + dy,
+        x + dx * 0.48,
+        y + dy * 0.55,
+        x,
+        y + 0.012 * h,
+      );
+      if (grain(seed + 33) > 0.24)
+        facet(
+          g,
+          snow,
+          x,
+          y - h * 0.075,
+          tip,
+          y + dy,
+          x + dx * 0.36,
+          y - h * 0.008,
+          x,
+          y - h * 0.046,
+        );
+    }
   }
 }
 
-/** Snowy cedars in two rows, the chalets between them, fog at their feet. */
-function paintForest(g: CanvasRenderingContext2D, plan: Plan): void {
+function paintForest(g: Brush, plan: Plan): void {
   const { planeWidth: LW, height: H, forestBase, bank } = plan;
-  const backSnow = mixHexColors(PAL.FOREST_SNOW, PAL.FOG, 0.45);
-  const backShade = mixHexColors(PAL.FOREST_SNOW_SHADE, PAL.FOG, 0.45);
+  // A continuous spur carries the chalets. Its far lip disappears into mist.
+  facet(
+    g,
+    '#343467',
+    0,
+    forestBase - 5,
+    LW * 0.47,
+    forestBase - 2,
+    LW * 0.63,
+    forestBase - 15,
+    LW * 0.77,
+    forestBase - 9,
+    LW * 0.96,
+    forestBase - H * 0.12,
+    LW,
+    forestBase - H * 0.15,
+    LW,
+    bank,
+    0,
+    bank,
+  );
+  g.fillStyle = vgrad(g, forestBase - 20, bank, ['#332d6800', '#514d85', '#211e47']);
+  g.fillRect(0, forestBase - 20, LW, bank - forestBase + 20);
   for (const cedar of plan.backCedars) {
-    paintCedar(
-      g,
-      cedar.x,
-      forestBase - H * 0.01,
-      cedar.height,
-      PAL.FOREST_BACK,
-      backSnow,
-      backShade,
-    );
+    const u = (cedar.x - MARGIN) / plan.width;
+    const rise = Math.min(1, Math.abs(u - 0.545) * 2.4);
+    paintCedar(g, cedar.x, forestBase + 9, cedar.height * (0.3 + 0.66 * rise * rise), false);
   }
-  g.fillStyle = vgrad(g, forestBase - H * 0.12, forestBase, [
-    rgba(PAL.FOG, 0),
-    rgba(PAL.FOG, FOG_ALPHA),
-  ]);
-  g.fillRect(0, forestBase - H * 0.12, LW, H * 0.12);
+  for (let i = 0; i < 42; i++) {
+    const x = grain(i + 50) * LW;
+    const h = (0.034 + grain(i) * 0.054) * H;
+    paintCedar(g, x, forestBase + 6, h, false);
+  }
+  halo(g, LW * 0.54, forestBase - 10, LW * 0.36, 35, '#9b79ca', 0.33);
 
+  // A darker stand of cedars frames the holiday lights beyond.
+  for (const u of [0.428, 0.455, 0.472, 0.65, 0.745, 0.84, 0.948]) {
+    const x = X(plan, u);
+    paintCedar(g, x, bank - 8, H * (0.085 + grain(x) * 0.105), true);
+  }
   for (const { x, base, w, h } of plan.chalets) {
+    facet(
+      g,
+      '#393668',
+      x - w * 1.7,
+      base + 25,
+      x - w * 0.6,
+      base - 3,
+      x + w * 0.53,
+      base - 2,
+      x + w,
+      base + 23,
+    );
+    facet(
+      g,
+      '#7978a2',
+      x - w * 1.7,
+      base + 20,
+      x - w * 0.6,
+      base - 3,
+      x + w * 0.53,
+      base - 2,
+      x + w * 0.8,
+      base + 6,
+      x - w * 0.58,
+      base + 5,
+    );
     g.fillStyle = '#2a1e1a';
     g.fillRect(x - w / 2, base - h * 0.55, w, h * 0.55);
     g.fillStyle = PAL.WINDOW_WARM;
@@ -570,26 +862,24 @@ function paintForest(g: CanvasRenderingContext2D, plan: Plan): void {
     g.fillStyle = PAL.FOREST_SNOW;
     g.fillRect(x + w * 0.24, base - h * 1.22, 7, 2);
   }
-
   for (const cedar of plan.frontCedars) {
-    paintCedar(
-      g,
-      cedar.x,
-      forestBase + H * 0.012,
-      cedar.height,
-      PAL.FOREST,
-      PAL.FOREST_SNOW,
-      PAL.FOREST_SNOW_SHADE,
-    );
+    const u = (cedar.x - MARGIN) / plan.width;
+    if (u > 0.39 && u < 0.93) continue;
+    paintCedar(g, cedar.x, bank, cedar.height * (u < 0.4 ? 0.57 : 1.04), true);
   }
-  g.fillStyle = vgrad(g, forestBase - H * 0.05, bank, [
-    rgba(PAL.FOG, 0),
-    rgba(PAL.FOG, FOG_ALPHA * 0.8),
-    rgba(PAL.FOG, 0.2),
-  ]);
-  g.fillRect(0, forestBase - H * 0.05, LW, bank - forestBase + H * 0.05);
+  for (const u of [0.32, 0.36, 0.91, 0.965, 1.02]) {
+    paintCedar(g, X(plan, u), bank, H * (u < 0.4 ? 0.18 : u === 0.91 ? 0.17 : 0.31), true);
+  }
+  for (const cabin of plan.chalets) {
+    halo(g, cabin.x, cabin.base + 2, 29, 8, '#ffc471', 0.46);
+    halo(g, cabin.x, cabin.base - 7, 18, 18, '#ff9944', 0.51);
+  }
+  for (let k = 0; k < 22; k++) {
+    const x = LW * (0.4 + grain(k) * 0.6);
+    paintCedar(g, x, bank - 3, 13 + grain(k + 90) * 26, true);
+  }
+  halo(g, LW * 0.54, bank, LW * 0.52, 34, '#4c7caf', 0.65);
 }
-
 /** A boulder with its snow cap, a highlight on the lit side and icicles under the cap. */
 function paintBoulder(g: CanvasRenderingContext2D, b: Boulder): void {
   const { x, y, rw, rh } = b;
@@ -603,6 +893,33 @@ function paintBoulder(g: CanvasRenderingContext2D, b: Boulder): void {
   g.bezierCurveTo(x + rw * 0.5, y - rh, x + rw, y - rh * 0.5, x + rw, y + rh * 0.3);
   g.closePath();
   g.fill();
+  facet(
+    g,
+    '#383555',
+    x - rw,
+    y + rh * 0.26,
+    x - rw * 0.76,
+    y - rh * 0.59,
+    x - rw * 0.19,
+    y - rh * 0.78,
+    x - rw * 0.43,
+    y + rh * 0.21,
+  );
+  facet(
+    g,
+    '#252341',
+    x - rw * 0.36,
+    y + rh * 0.2,
+    x - rw * 0.1,
+    y - rh * 0.87,
+    x + rw * 0.54,
+    y - rh * 0.74,
+    x + rw * 0.78,
+    y - rh * 0.5,
+    x + rw * 0.02,
+    y - rh * 0.36,
+  );
+  halo(g, x - rw * 0.5, y - rh * 0.28, rw * 0.56, rh * 0.65, x < 280 ? '#fd6c9e' : '#55baca', 0.21);
   g.fillStyle = PAL.SNOW_SHADE;
   g.beginPath();
   g.ellipse(x, y - rh * 0.78, rw * 0.78, rh * 0.32, 0, Math.PI, TWO_PI);
@@ -639,17 +956,24 @@ function paintIcicles(g: CanvasRenderingContext2D, icicles: readonly number[], y
   g.globalAlpha = 1;
 }
 
-/** The hotel and its sign's steel frame, the boulders, the bamboo spout and the water. */
-function paintBank(g: CanvasRenderingContext2D, plan: Plan): void {
-  const { planeWidth: LW, height: H, bank, hotel, door, spout } = plan;
-  const { x: hx, y: hy, w: hw, h: hh } = plan.hotel;
-  // Concrete, lit a little on its left, in shadow on its right
-  g.fillStyle = PAL.BUILDING;
-  g.fillRect(hx, hy, hw, hh);
-  g.fillStyle = mixHexColors(PAL.BUILDING, '#ffffff', 0.06);
-  g.fillRect(hx, hy, 6, hh);
-  g.fillStyle = mixHexColors(PAL.BUILDING, '#000000', 0.3);
-  g.fillRect(hx + hw - 8, hy, 8, hh);
+// The gable frames Saru's face above the dining room. Each lower balcony reaches
+// further into the valley, leaving room for the bath sign on the last corner.
+function paintHotel(g: Brush, plan: Plan) {
+  const { hotel, bank, door } = plan;
+  const { x: hx, y: hy, w: hw } = hotel;
+  const corner = hx + hw;
+  let sideLight = 0;
+  for (const { y, width } of plan.floors) {
+    const edge = hx + width;
+    g.fillStyle = vgrad(g, y, y + 36, ['#291930', '#643544']);
+    g.fillRect(hx, y, width, bank - y);
+    facet(g, '#2a2344', edge, y, edge + 34, y + 10, edge + 34, bank, edge, bank);
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = mixHexColors('#302345', plan.sideLights[sideLight++], 0.47);
+      g.fillRect(edge + 3 + i * 8, y + 7 + i * 2, 5, 16);
+    }
+    facet(g, '#827fa4', edge - 2, y - 5, edge + 35, y + 6, edge + 35, y + 11, edge - 2, y);
+  }
 
   const ledge = mixHexColors(PAL.BUILDING, '#ffffff', 0.18);
   for (const win of plan.windows) {
@@ -690,43 +1014,166 @@ function paintBank(g: CanvasRenderingContext2D, plan: Plan): void {
     g.fillRect(x - 1, y + h, w + 2, 1.5);
   }
 
-  // Balconies: a slab and railings along every floor but the top
-  const floors = plan.isPortrait ? 7 : 5;
-  const floorH = (hh - 40) / floors;
-  for (let f = 0; f < floors; f++) {
-    const fy = hy + 14 + f * floorH;
-    g.fillStyle = mixHexColors(PAL.BUILDING, '#ffffff', 0.12);
-    g.fillRect(hx + 4, fy + floorH - 3, hw - 8, 2);
-    if (f === floors - 1) continue;
-    const ry = fy + floorH - 4;
-    g.fillStyle = mixHexColors(PAL.BUILDING, '#ffffff', 0.2);
-    g.fillRect(hx + 2, ry, hw - 4, 2);
-    g.fillStyle = mixHexColors(PAL.BUILDING, '#ffffff', 0.1);
-    for (let rx = hx + 4; rx < hx + hw - 4; rx += 4) g.fillRect(rx, ry - 6, 1, 6);
-    g.fillRect(hx + 2, ry - 7, hw - 4, 1);
+  for (let i = 0; i < plan.floors.length; i++) {
+    const { y, width } = plan.floors[i];
+    const bottom = plan.floors[i + 1]?.y ?? bank - 36;
+    // Pendant lamps and silhouettes at the long bar distinguish the restaurant from the rooms.
+    if (i === 0) {
+      for (let x = hx + 18; x < hx + width; x += 34) {
+        g.fillStyle = '#48243c';
+        g.fillRect(x, y, 1, 6);
+        facet(g, '#682f44', x - 5, y + 9, x, y + 4, x + 5, y + 9);
+        g.fillStyle = '#ffda8a';
+        g.fillRect(x - 4, y + 9, 8, 1.5);
+        halo(g, x, y + 11, 17, 15, '#ff943d', 0.6);
+      }
+      g.fillStyle = '#623442';
+      g.fillRect(hx, bottom - 16, width, 3);
+    }
+    g.fillStyle = '#2d1b32';
+    for (let x = hx; x < hx + width; x += 6) g.fillRect(x, bottom - 12, 1, 10);
+    g.fillRect(hx, bottom - 13, width, 2);
+    g.fillRect(hx, bottom - 5, width + 8, 8);
+    g.fillStyle = '#e98477';
+    g.fillRect(hx, bottom - 4, width, 1);
+    const reach = width + 12;
+    facet(
+      g,
+      '#6c668d',
+      hx,
+      bottom - 7,
+      hx + reach - 42,
+      bottom - 10,
+      hx + reach,
+      bottom - 5,
+      hx + reach,
+      bottom - 2,
+      hx,
+      bottom - 3,
+    );
+    facet(
+      g,
+      '#b2adce',
+      hx,
+      bottom - 7,
+      hx + reach - 42,
+      bottom - 11,
+      hx + reach,
+      bottom - 6,
+      hx + reach - 41,
+      bottom - 8,
+      hx,
+      bottom - 5,
+    );
+    for (let x = 8; x < reach; x += 11)
+      facet(
+        g,
+        '#b1aac9',
+        hx + x,
+        bottom - 4,
+        hx + x + 2,
+        bottom - 4,
+        hx + x + 1,
+        bottom + grain(x) * 6,
+      );
   }
-  g.strokeStyle = '#4a4e58';
-  g.lineWidth = 1;
-  for (let i = 0; i < plan.aircons.length; i += 2) {
-    const ax = plan.aircons[i];
-    const ry = plan.aircons[i + 1];
-    g.fillStyle = '#8a8e9a';
-    g.fillRect(ax, ry - 6, 10, 6);
+  for (const [x, y] of plan.balconyPots) {
+    g.fillStyle = '#622e40';
+    g.fillRect(x - 4, y - 4, 8, 4);
+    facet(g, '#1d2c40', x - 5, y - 4, x, y - 14, x + 5, y - 4);
+    facet(g, '#9393ba', x - 4, y - 7, x, y - 14, x + 1, y - 9);
+  }
+  paintIcicles(g, plan.roofIcicles, bank - 38);
+  const cx = hx + hw * 0.39;
+  const peak = hy - 55,
+    eave = hy + 26,
+    span = hw * 0.47;
+  facet(g, '#452137', cx - span, eave, cx, peak, cx + span, eave);
+  for (let i = -16; i <= 16; i++) {
+    const x = cx + (i * span) / 17;
+    const h = (eave - peak) * (1 - Math.abs(i) / 17);
+    g.fillStyle = i % 4 ? '#301932' : '#753a48';
+    g.fillRect(x, eave - h, 2, h);
+  }
+  for (const side of SIDES) {
+    const edge = cx + span * side;
+    facet(g, '#23152e', cx, peak - 2, edge, eave - 2, edge, eave + 7, cx, peak + 7);
+    facet(g, '#76698e', cx, peak - 5, edge, eave - 6, edge, eave, cx, peak);
+    facet(g, '#bbb2d3', cx, peak - 6, edge, eave - 6, edge, eave - 3, cx, peak - 2);
+    for (let i = 0; i < 17; i++) {
+      const u = i / 17;
+      const x = cx + span * side * u;
+      const y = peak + (eave - peak) * u - 5;
+      facet(g, '#c7c0da', x, y - 2 - grain(i) * 2, x + side * 9, y + 6, x, y + 1);
+    }
+    facet(g, '#d5787c', cx, peak + 7, edge, eave + 7, edge, eave + 8, cx, peak + 8);
+  }
+  g.fillStyle = '#21162d';
+  g.fillRect(cx - span + 10, eave - 24, span * 2 - 20, 25);
+  g.fillStyle = '#9a5564';
+  g.fillRect(cx - span + 10, eave, span * 2 - 20, 1);
+  for (const side of SIDES) {
+    for (let i = 0; i < 5; i++) {
+      g.fillStyle = i % 2 ? '#77334f' : '#51203c';
+      g.fillRect(cx + side * (hw * 0.29 + i * 5) - 1, eave - 23, 3, 22);
+    }
+  }
+  halo(g, cx, eave - 18, span, 45, PAL.PINK, 0.42);
+  g.save();
+  g.translate(cx, hy - 13);
+  const disc = (x: number, y: number, r: number, color: string) => {
+    g.fillStyle = color;
     g.beginPath();
-    g.arc(ax + 5, ry - 3, 2, 0, TWO_PI);
-    g.stroke();
-  }
-
-  // The water tank on the roof
-  const tank = hx + hw - 40;
-  g.fillStyle = '#2a2640';
-  g.fillRect(tank + 2, hy - 12, 2, 12);
-  g.fillRect(tank + 18, hy - 12, 2, 12);
-  g.fillRect(tank, hy - 26, 22, 14);
-  g.fillStyle = PAL.SNOW;
+    g.arc(x, y, r, 0, TWO_PI);
+    g.fill();
+  };
+  for (const side of SIDES) disc(side * 16, 0, 5, PAL.PINK);
+  disc(0, 0, 17, '#ff76aa');
+  disc(0, 0, 15, '#301936');
+  for (const side of SIDES) disc(side * 6, -1, 7, '#ff94a9');
+  disc(0, 4, 8, '#ff94a9');
+  disc(0, 2, 1.5, '#301936');
+  g.strokeStyle = '#301936';
+  g.lineWidth = 1.5;
   g.beginPath();
-  g.ellipse(tank + 11, hy - 26, 12, 3, 0, Math.PI, TWO_PI);
-  g.fill();
+  g.arc(0, 4, 4, 0.35, Math.PI - 0.35);
+  g.stroke();
+  g.strokeStyle = '#ff98c1';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(14, 9);
+  g.lineTo(24, 12);
+  g.lineTo(30, 7);
+  g.stroke();
+  paintBlade(g, 28, 2, 0.86, 0.44, '#6aa4ff');
+  disc(24, 11, 4, '#ffc4c0');
+  g.rotate(-0.15);
+  g.fillStyle = PAL.CYAN;
+  g.fillRect(-9, -18, 18, 5);
+  g.fillStyle = '#b9e8ef';
+  g.fillRect(-7, -20, 14, 3);
+  g.restore();
+  g.fillStyle = '#33193c';
+  g.fillRect(hx, bank - 34, hw, 36);
+  for (let x = hx + 2; x < corner; x += 11) {
+    const glow =
+      plan.sideLights[
+        sideLight + Math.floor(((x - hx) / hw) * (plan.sideLights.length - sideLight))
+      ];
+    g.fillStyle = vgrad(g, bank - 31, bank, [
+      mixHexColors('#ffc878', glow, 0.28),
+      '#e26b44',
+      '#672e49',
+    ]);
+    g.fillRect(x, bank - 31, 9, 28);
+    g.fillStyle = '#6d3041';
+    g.fillRect(x, bank - 25, 10, 1);
+  }
+  halo(g, hx + hw * 0.5, bank - 12, hw * 0.76, 40, '#ff7b32', 0.47);
+  for (const near of [-1, 1]) {
+    const x = door.x + door.w * 0.5 + near * (door.w * 0.5 + 9);
+    lantern(g, x, bank - 19, 4);
+  }
 
   // The entrance: a warm lobby under a red noren with ゆ on it, a snowy canopy
   g.fillStyle = PAL.WINDOW_WARM;
@@ -744,35 +1191,134 @@ function paintBank(g: CanvasRenderingContext2D, plan: Plan): void {
   g.fillStyle = PAL.SNOW;
   g.fillRect(door.x - 15, bank - 38, door.w + 30, 2);
 
-  // Snow on the roof, icicles under it, and the sign's steel frame above
-  g.beginPath();
-  g.ellipse(hx + hw / 2, hy + 1, hw * 0.54, 7, 0, Math.PI, TWO_PI);
-  g.fill();
-  paintIcicles(g, plan.roofIcicles, hy + 1);
-  const signY = hy - (plan.isPortrait ? 42 : 40);
-  g.strokeStyle = '#100c20';
-  g.lineWidth = 2;
-  g.beginPath();
-  for (let sx = hx + 14; sx < hx + hw - 10; sx += 18) {
-    g.moveTo(sx, hy);
-    g.lineTo(sx + 9, signY + 6);
-    g.lineTo(sx + 18, hy);
-  }
-  g.moveTo(hx + 10, signY + 6);
-  g.lineTo(hx + hw - 10, signY + 6);
-  g.stroke();
-  // The vertical sign's dark box on the corner, its brackets
+  halo(g, corner + 10, hy + 85, 45, 91, '#06c7ed', 0.42);
   const vx = hotel.x + hotel.w + 2;
-  const vy = hotel.y + 18;
+  const vy = hotel.y + 62;
   const cell = plan.signCell;
   g.fillStyle = '#120e24';
-  g.fillRect(vx - 2, vy - 4, cell + 4, cell * 4 + 8);
+  g.fillRect(vx - 2, vy - 4, cell + 4, cell * SIGN_LETTERS.length + 8);
   g.fillStyle = '#2a2448';
   g.fillRect(vx - 6, vy + 4, 4, 3);
-  g.fillRect(vx - 6, vy + cell * 3, 4, 3);
+  g.fillRect(vx - 6, vy + cell * SIGN_LETTERS.length - 6, 4, 3);
+  g.fillStyle = '#519baf';
+  g.fillRect(vx - 2, vy - 4, 1, cell * SIGN_LETTERS.length + 8);
+}
 
-  for (const b of plan.boulders) paintBoulder(g, b);
+function lantern(g: Brush, x: number, y: number, r: number) {
+  halo(g, x, y, 6 * r, 6 * r, '#ff6437', 0.65);
+  g.fillStyle = '#140d27';
+  g.fillRect(x - r * 0.9, y - r * 1.72, r * 1.8, r * 0.52);
+  g.fillRect(x - r * 0.8, y + r * 1.2, r * 1.6, r * 0.4);
+  g.fillStyle = '#401b2c';
+  g.fillRect(x - r * 0.55, y - r * 1.6, r * 1.1, r * 3.2);
+  g.fillStyle = vgrad(g, y - r * 1.45, y + r * 1.45, [
+    '#b03246',
+    '#ffae52',
+    '#ffb14f',
+    '#f57939',
+    '#972541',
+  ]);
+  g.beginPath();
+  g.ellipse(x, y, r, r * 1.38, 0, 0, TWO_PI);
+  g.fill();
+  g.fillStyle = '#8c342770';
+  for (let i = -2; i <= 2; i++) g.fillRect(x - r * 0.9, y + r * i * 0.42, r * 1.8, 0.7);
+}
 
+function paintBank(g: Brush, plan: Plan) {
+  const { height: H, bank, planeWidth: LW, spout, hotel } = plan;
+  paintHotel(g, plan);
+  paintHall(g, plan.hall.x, plan.hall.y, plan.hall.w, plan.hall.h);
+  g.fillStyle = vgrad(g, bank - 10, H, PAL.WATER);
+  g.fillRect(0, bank - 4, LW, H - bank + 4);
+  const sx = hotel.x + hotel.w * 0.5;
+  halo(g, sx, bank + 24, hotel.w * 0.75, 135, '#fe4677', 0.44);
+  halo(g, sx + hotel.w * 0.53, bank + 60, 55, 147, '#14baba', 0.4);
+  halo(g, LW * 0.82, bank + 46, 130, 130, '#04ccd5', 0.34);
+  // Mostly horizontal brush marks, narrower in the distance. Leave some dark
+  // gaps between the lights so the moving reflections have room to breathe.
+  for (let i = 0; i < 660; i++) {
+    const x = grain(i + 4) * LW;
+    const d = grain(i + 681);
+    const y = bank + d * (H - bank);
+    const glow = Math.exp(-(((x - sx) / 100) ** 2));
+    g.fillStyle = rgba(
+      i % 3 === 0 ? '#091232' : glow > 0.45 ? (i % 2 ? '#ff8b67' : '#fc4eab') : '#66e6eb',
+      (0.05 + grain(i + 3) * 0.21) * (1 - d * 0.75),
+    );
+    g.fillRect(x, y, 2 + grain(i + 233) * (10 + 32 * d), 0.5 + grain(i + 707) * 1.1);
+  }
+  // An inlet cut into the far shore. The two banks enclose the bathers.
+  const shore = (u: number) =>
+    bank - 4 + Math.pow(Math.abs(u - 0.5) * 2, 3) * H * 0.102 + Math.sin(u * 19) * 3;
+  g.fillStyle = '#141531';
+  g.beginPath();
+  g.moveTo(0, bank - 6);
+  for (let x = 0; x <= LW; x += 2) g.lineTo(x, shore((x - MARGIN) / plan.width));
+  g.lineTo(LW, bank - 6);
+  g.fill();
+  for (let k = 0; k < 36; k++) {
+    const u = k / 35;
+    const x = X(plan, u);
+    const y = shore(u);
+    const width = plan.width / 35;
+    const high = 4 + grain(k) * 10;
+    facet(
+      g,
+      '#262143',
+      x - width,
+      y + 1,
+      x - width * 0.55,
+      y - high,
+      x + width * 0.67,
+      y - high * 0.67,
+      x + width,
+      y + 1,
+    );
+    facet(
+      g,
+      '#9589be',
+      x - width,
+      y - 3,
+      x - width * 0.55,
+      y - high - 3,
+      x + width * 0.55,
+      y - high * 0.8,
+      x + width,
+      y - 2,
+      x,
+      y - high * 0.56,
+    );
+    halo(g, x, y + 1, width, 3, '#50e5ff', 0.27);
+  }
+  for (let i = 0; i < plan.boulders.length; i++) {
+    const rock = plan.boulders[i];
+    const u = (rock.x - MARGIN) / plan.width;
+    const curve = Math.pow(Math.abs(u - 0.5) * 2, 3);
+    const y = shore(u);
+    paintBoulder(g, { ...rock, y, rh: rock.rh * (0.64 + 0.57 * curve) });
+  }
+  // The ledges advance towards the viewer on both sides of the inlet.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const u = 0.5 + side * (0.49 - i * 0.023);
+      const x = X(plan, u);
+      const y = shore(u) + i * 2;
+      const h = 14 + grain(i + side) * 19;
+      paintBoulder(g, { x, y, rw: 18 + grain(x) * 20, rh: h, icicles: [], drift: false });
+      halo(g, x, y + h * 0.32, 26, 4, '#67ddea', 0.37);
+    }
+  }
+  for (const u of [0.097, 0.35, 0.72, 0.906]) {
+    const x = X(plan, u);
+    const y = shore(u) - 9;
+    const r = u < 0.1 || u > 0.9 ? 6 : 4;
+    g.fillStyle = '#24152d';
+    g.fillRect(x - 2, y - r * 4, 4, r * 5 + 6);
+    lantern(g, x, y - r * 3, r);
+    halo(g, x, y + 1, r * 5, r * 1.65, '#fe9146', 0.55);
+    halo(g, x, y + r * 5, r * 2, r * 6, '#ff9450', 0.46);
+  }
   // The bamboo spout on its prop
   g.lineCap = 'round';
   g.strokeStyle = '#6e8a3a';
@@ -795,12 +1341,6 @@ function paintBank(g: CanvasRenderingContext2D, plan: Plan): void {
   g.stroke();
   g.lineCap = 'butt';
 
-  g.fillStyle = vgrad(g, bank, H, PAL.WATER);
-  g.fillRect(0, bank + 6, LW, H - bank);
-  g.fillStyle = PAL.SNOW_LIGHT;
-  g.globalAlpha = 0.3;
-  g.fillRect(0, bank + 6, LW, 1.5);
-  g.globalAlpha = 1;
   for (const b of plan.waterStones) {
     paintBoulder(g, b);
     g.strokeStyle = PAL.SNOW_LIGHT;
@@ -813,28 +1353,54 @@ function paintBank(g: CanvasRenderingContext2D, plan: Plan): void {
   }
 }
 
-/** The near plane: corner rocks, the boombox on the left one, the vending machine on the right. */
-function paintFront(g: CanvasRenderingContext2D, plan: Plan): void {
-  const { height: H, isPortrait: P, boom, vend } = plan;
-  const rockSnowShade = mixHexColors(PAL.SNOW_SHADE, '#000000', 0.35);
-  const rockSnow = mixHexColors(PAL.SNOW, '#000000', 0.2);
-  const cornerRock = (cx: number, cy: number, rw: number, rh: number) => {
-    g.fillStyle = '#0d0c18';
-    g.beginPath();
-    g.ellipse(cx, cy, rw, rh, 0, Math.PI, TWO_PI);
-    g.fill();
-    g.fillStyle = rockSnowShade;
-    g.beginPath();
-    g.ellipse(cx, cy - rh * 0.82, rw * 0.82, rh * 0.26, 0, Math.PI, TWO_PI);
-    g.fill();
-    g.fillStyle = rockSnow;
-    g.beginPath();
-    g.ellipse(cx - 6, cy - rh * 0.86, rw * 0.75, rh * 0.22, 0, Math.PI, TWO_PI);
-    g.fill();
-  };
-
+// Wet cedar planks in the near corners, only a sliver of deck in the playing lane.
+function paintFront(g: Brush, plan: Plan) {
+  const { height: H, planeWidth: w, boom, vend } = plan;
+  for (const side of SIDES) {
+    g.save();
+    g.translate(side === 1 ? 0 : w, H);
+    g.scale(side, 1);
+    const reach = side === 1 ? boom.x + 69 : w - vend.x + 27;
+    for (let i = 0; i < 5; i++) {
+      const end = reach + i * 19;
+      const y = -37 + i * 9;
+      facet(g, '#0c0d23', 0, y, end, y, end + 20, y + 10, 0, y + 10);
+      facet(g, i % 2 ? '#35213e' : '#271d37', 0, y, end, y, end + 14, y + 7, 0, y + 7);
+      g.fillStyle = side === 1 ? '#bd668b' : '#547593';
+      g.fillRect(0, y, end, 0.9);
+      for (let j = 0; j < 20; j++) {
+        g.fillStyle = j % 3 ? '#1f102388' : '#ba85ae44';
+        g.fillRect(grain(j + i * 5) * (end - 30), y + 1 + grain(i + j * 4) * 6, grain(j) * 32, 0.7);
+      }
+    }
+    halo(g, reach - 47, -31, 75, 28, side === 1 ? '#ff5588' : '#1fdaff', 0.27);
+    g.restore();
+  }
+  // A pair of snow-covered ledges between the wood and the water.
+  for (const x of [boom.x + 84, vend.x - 29]) {
+    const sign = x < w / 2 ? 1 : -1;
+    paintBoulder(g, { x, y: H - 19, rw: 32, rh: 23, icicles: [], drift: false });
+    paintBoulder(g, { x: x + sign * 32, y: H - 4, rw: 33, rh: 16, icicles: [], drift: false });
+    halo(g, x, H - 32, 32, 14, sign > 0 ? '#ef679e' : '#87dfff', 0.36);
+  }
+  // Wooden wash bucket, with a folded hand towel over the rim.
+  const bx = boom.x + 53;
+  const by = H - 41;
+  facet(g, '#b57650', bx - 13, by - 1, bx + 13, by - 1, bx + 10, by + 14, bx - 11, by + 14);
+  for (let i = -10; i < 12; i += 4) {
+    g.fillStyle = '#774538';
+    g.fillRect(bx + i, by, 1, 13);
+  }
+  g.fillStyle = '#42233b';
+  g.beginPath();
+  g.ellipse(bx, by, 13, 3, 0, 0, TWO_PI);
+  g.fill();
+  g.fillRect(bx - 12, by + 10, 24, 1.5);
+  g.fillStyle = '#a5a4ce';
+  g.fillRect(bx - 6, by - 3, 10, 12);
+  g.fillStyle = '#66578c';
+  g.fillRect(bx - 6, by + 5, 10, 1.5);
   // A cassette boombox: handle, deck with a tape in it, two speakers (their cones thump live)
-  cornerRock(boom.x + 10, H + 14, P ? 90 : 110, P ? 50 : 48);
   g.fillStyle = '#2a2a34';
   g.fillRect(boom.x - 34, boom.y - 22, 68, 30);
   g.fillStyle = '#4a4a58';
@@ -858,7 +1424,7 @@ function paintFront(g: CanvasRenderingContext2D, plan: Plan): void {
   g.fill();
   g.strokeStyle = '#6a6a78';
   g.lineWidth = 1.5;
-  for (const side of [-1, 1]) {
+  for (const side of SIDES) {
     g.fillStyle = '#18181e';
     g.beginPath();
     g.arc(boom.x + side * 22, boom.y - 7, 10, 0, TWO_PI);
@@ -870,28 +1436,37 @@ function paintFront(g: CanvasRenderingContext2D, plan: Plan): void {
   g.ellipse(boom.x, boom.y - 23, 30, 3, 0, Math.PI, TWO_PI);
   g.fill();
 
-  // The vending machine: its lit window of cans, the slot, snow on top
-  cornerRock(MARGIN + plan.width + 10, H + 16, P ? 80 : 120, 40);
-  g.fillStyle = '#d0d4dc';
+  g.fillStyle = '#ff5685';
+  g.fillRect(boom.x - 27, boom.y - 21, 54, 1);
+  // A returnable glass bottle of milk beside the wash bucket.
+  const milk = boom.x - 43;
+  g.fillStyle = '#b9cac8';
+  g.beginPath();
+  g.roundRect(milk - 4, H - 47, 8, 15, 2);
+  g.fill();
+  g.fillRect(milk - 2, H - 51, 4, 5);
+  g.fillStyle = '#e65359';
+  g.fillRect(milk - 3, H - 52, 6, 2);
+  g.fillRect(milk - 4, H - 43, 8, 6);
+  paintBag(g, MARGIN + (plan.isPortrait ? 123 : 145), H - 28, plan.isPortrait ? 0.76 : 0.93);
+  // The rental kiosk sits on the same deck as the sports bag.
+  facet(
+    g,
+    '#243154',
+    vend.x,
+    vend.y,
+    vend.x - 11,
+    vend.y + 7,
+    vend.x - 11,
+    vend.y + vend.h - 2,
+    vend.x,
+    vend.y + vend.h,
+  );
+  g.fillStyle = '#668ab1';
   g.fillRect(vend.x, vend.y, vend.w, vend.h);
-  g.fillStyle = '#e8ecf2';
+  g.fillStyle = '#9decff';
   g.fillRect(vend.x, vend.y, vend.w, 3);
-  g.fillStyle = '#1c4a8a';
-  g.fillRect(vend.x + 4, vend.y + 8, vend.w - 8, vend.h * 0.5);
-  for (let r = 0; r < 4; r++) {
-    for (let c = 0; c < 6; c++) {
-      const x = vend.x + 7 + c * ((vend.w - 14) / 6);
-      const y = vend.y + 12 + r * (vend.h * 0.12);
-      g.fillStyle = CANS[(r * 2 + c) % CANS.length];
-      g.fillRect(x, y, 4, 8);
-      g.fillStyle = '#ff4040';
-      g.fillRect(x + 1, y + 9, 2, 1.5);
-    }
-  }
-  g.fillStyle = '#2a2e36';
-  g.fillRect(vend.x + 6, vend.y + vend.h * 0.66, vend.w - 12, 8);
-  g.fillStyle = '#14161c';
-  g.fillRect(vend.x + 6, vend.y + vend.h - 22, vend.w - 12, 12);
+  paintRental(g, vend.x, vend.y, vend.w, plan.isPortrait);
   g.fillStyle = mixHexColors(PAL.SNOW, '#000000', 0.1);
   g.beginPath();
   g.ellipse(vend.x + vend.w / 2, vend.y, vend.w * 0.55, 5, 0, Math.PI, TWO_PI);
@@ -900,8 +1475,8 @@ function paintFront(g: CanvasRenderingContext2D, plan: Plan): void {
 
 const PLANES = {
   sky: { paint: paintSky, rows: (p: Plan) => [0, p.forestBase] },
-  forest: { paint: paintForest, rows: (p: Plan) => [p.horizon - p.height * 0.12, p.bank] },
-  bank: { paint: paintBank, rows: (p: Plan) => [p.hotel.y - 60, p.height] },
+  forest: { paint: paintForest, rows: (p: Plan) => [p.height * 0.095, p.bank] },
+  bank: { paint: paintBank, rows: (p: Plan) => [p.hotel.y - 62, p.height] },
   front: { paint: paintFront, rows: (p: Plan) => [p.vend.y - 8, p.height] },
 } as const;
 type PlaneId = keyof typeof PLANES;
@@ -982,6 +1557,18 @@ function paintMacaque(
   g.beginPath();
   g.ellipse(0, 0.95, 1.35, 0.62, 0, Math.PI, TWO_PI);
   g.fill();
+  // Backlit ears stay behind the tufts when the face turns.
+  for (const side of SIDES) {
+    g.fillStyle = side < 0 ? '#d1849a' : '#91748b';
+    g.beginPath();
+    g.ellipse(side * 0.99, 0.03, 0.19, 0.23, 0, 0, TWO_PI);
+    g.fill();
+    g.fillStyle = '#804656';
+    g.beginPath();
+    g.ellipse(side * 1.022, 0.03, 0.1, 0.132, 0, 0, TWO_PI);
+    g.fill();
+  }
+  g.fillStyle = PAL.FUR;
   // A flatter crown, cheeks flaring into sideburns below the eyes, a tufted edge
   g.beginPath();
   for (let i = 0; i <= 64; i++) {
@@ -1003,7 +1590,7 @@ function paintMacaque(
   g.lineWidth = Math.max(hair, 0.06);
   g.globalAlpha = 0.5;
   g.beginPath();
-  for (const side of [-1, 1]) {
+  for (const side of SIDES) {
     for (let k = 0; k < 3; k++) {
       const bx = side * 0.86;
       const by = 0.05 + k * 0.14;
@@ -1037,6 +1624,10 @@ function paintMacaque(
   }
   g.stroke();
 
+  g.save();
+  g.translate(pose.lookX * 0.14, pose.lookY * 0.05);
+  g.scale(pose.mood === 'grumpy' ? 0.94 : 1, pose.mood === 'sleep' ? 0.9 : 1);
+
   g.fillStyle = face;
   g.beginPath();
   g.moveTo(0, 0.7);
@@ -1050,7 +1641,7 @@ function paintMacaque(
   g.strokeStyle = 'rgba(80, 24, 32, 0.7)';
   g.lineWidth = Math.max(hair, 0.07);
   g.beginPath();
-  for (const side of [-1, 1]) {
+  for (const side of SIDES) {
     if (mood === 'grumpy') {
       g.moveTo(side * 0.42, -0.24);
       g.lineTo(side * 0.1, -0.14);
@@ -1067,7 +1658,7 @@ function paintMacaque(
   }
   g.stroke();
 
-  for (const side of [-1, 1]) {
+  for (const side of SIDES) {
     const ex = side * 0.26;
     const ey = -0.04;
     if (mood === 'sleep' && !isStartled) {
@@ -1095,6 +1686,10 @@ function paintMacaque(
     g.fill();
   }
 
+  g.fillStyle = '#ffae9670';
+  g.beginPath();
+  g.ellipse(0, 0.334, 0.298, 0.234, 0, 0, TWO_PI);
+  g.fill();
   g.fillStyle = '#6a2028';
   g.beginPath();
   g.arc(-0.06, 0.22, 0.035, 0, TWO_PI);
@@ -1117,6 +1712,14 @@ function paintMacaque(
     g.arc(0, 0.3, 0.14, Math.PI * 0.25, Math.PI * 0.75);
     g.stroke();
   }
+  g.restore();
+  g.strokeStyle = '#7ed6ed';
+  g.globalAlpha = 0.54;
+  g.lineWidth = 0.06;
+  g.beginPath();
+  g.arc(0, 0, 1.01, -0.75, 0.28);
+  g.stroke();
+  g.globalAlpha = 1;
 
   // A folded towel on the head, as every bather in an onsen wears it
   if (pose.towel) {
@@ -1214,8 +1817,10 @@ export class OnsenBackground implements Background {
   private readonly look = { x: COURT.WIDTH / 2, y: COURT.HEIGHT / 2 };
   private lean = 0;
 
-  private readonly cache = new Map<string, CachedPlane | null>();
-  private cacheKey = '';
+  private readonly league = new OnsenLeague();
+  private readonly cache = new Map<PlaneId, CachedPlane | null>();
+  private cachedScale = -1;
+  private cachedPortrait = false;
   private readonly glows = {
     amber: this.newGlow('255, 176, 84', 0.9),
     pink: this.newGlow('255, 79, 168', 0.9),
@@ -1233,6 +1838,7 @@ export class OnsenBackground implements Background {
   }
 
   public triggerDrop(): void {
+    this.league.drop();
     this.startle = 1;
     this.wake = STARTLE.WAKE;
     this.dive = 0;
@@ -1241,12 +1847,14 @@ export class OnsenBackground implements Background {
 
   /** A goal: the bathers flinch, the sleeper wakes, the baby ducks behind its mother. */
   public onGoal(): void {
+    this.league.drop();
     this.startle = 1;
     this.wake = STARTLE.WAKE;
   }
 
   public advance(dt: number, pulse: number, heat: number, ball: BackdropBall = null): void {
     this.clock += dt;
+    this.league.advance(dt, this.dive >= 0);
     if (pulse > BEAT.ON && this.lastPulse <= BEAT.OFF) this.onBeat();
     this.lastPulse = pulse;
 
@@ -1298,7 +1906,7 @@ export class OnsenBackground implements Background {
   private onBeat(): void {
     this.beat++;
     if (this.beat % 2 === 0) this.addRipple(-1);
-    this.addRipple(this.beat % BATHERS_LANDSCAPE.length);
+    this.addRipple(this.beat % this.plans[0].bathers.length);
   }
 
   /** Starts a ring in the oldest slot; where it spreads, each orientation says as it draws. */
@@ -1327,22 +1935,38 @@ export class OnsenBackground implements Background {
     const { width: W, height: H, bank, hotel, door, boom, vend, planeWidth: LW } = plan;
     // The view drifts slowly and leans toward the ball; nearer planes move more
     const cam = Math.sin(time * VIEW.DRIFT_RATE) * VIEW.DRIFT + this.lean * VIEW.LEAN;
-    const off = (depth: number) => -MARGIN + cam * depth;
     // The ball, eased, in this orientation's frame (the stage turns a quarter for a phone upright)
     const ballX = isRotated ? this.look.y : this.look.x;
     const ballY = isRotated ? COURT.WIDTH - this.look.x : this.look.y;
 
-    const sky = off(DEPTH.SKY);
+    const sky = -MARGIN + cam * DEPTH.SKY;
     this.drawPlane(ctx, 'sky', plan, sky);
-    // The run's lights chasing down the slope, a step on every beat
-    const phase = this.beat * 2 + Math.floor((((this.clock * BPM_FALLBACK) / 60) % 1) * 2);
-    ctx.fillStyle = PAL.AMBER;
-    for (let i = 0; i < plan.run.length; i++) {
-      const [x, y] = plan.run[i];
-      const isOn = (((i - phase) % 6) + 6) % 6 === 0;
-      ctx.globalAlpha = isOn ? 0.9 : 0.32;
-      ctx.fillRect(sky + x - 1, y - 1, 2.4, 2.4);
-      if (isOn) this.stamp(ctx, this.glows.amber, sky + x, y, 9 * NEON_GLOW, 0.5, true);
+    for (const [x, y] of plan.lamps) {
+      ctx.fillStyle = PAL.AMBER;
+      ctx.globalAlpha = 0.7 + pulse * 0.25;
+      ctx.fillRect(sky + x - 2, y - 1, 4, 1.6);
+      this.stamp(ctx, this.glows.amber, sky + x, y, 10, 0.28 + pulse * 0.2, true);
+    }
+    ctx.globalAlpha = 1;
+    // Keep the skiers on the snow even when the camera leans on a fast return.
+    for (let i = 0; i < 3; i++) {
+      const u = (this.clock / PISTE.DESCENT + i / 3) % 1;
+      const n = u * PISTE.STEPS;
+      const j = Math.floor(n),
+        a = plan.run[j],
+        d = plan.run[j + 1];
+      const turn = u * 15 + i;
+      const x = sky + a.x + (d.x - a.x) * (n - j) + Math.sin(turn) * a.radius * 0.55;
+      const y = a.y + (d.y - a.y) * (n - j);
+      const lean = Math.cos(turn) * 1.6;
+      const size = 0.66 + u * 0.63;
+      ctx.globalAlpha = Math.min(1, u * 22, (1 - u) * 8);
+      ctx.fillStyle = '#28213d';
+      ctx.fillRect(x - 3, y, 6, 1);
+      ctx.fillRect(x - 1, y - size * 3, 2, size * 3);
+      ctx.fillRect(x + lean - 1, y - size * 7, 2, 2);
+      ctx.fillStyle = i === 1 ? '#48bfdd' : '#ec668b';
+      ctx.fillRect(x + lean * 0.5 - 1.6, y - size * 5, 3.2, size * 3);
     }
     ctx.globalAlpha = 1;
     // Pylons' warning lights blinking in turn, gondolas gliding with neon windows
@@ -1379,7 +2003,7 @@ export class OnsenBackground implements Background {
       this.stamp(ctx, glow, x, y + 17, 18 * NEON_GLOW, 0.35 + pulse * 0.15, true);
     }
 
-    const forest = off(DEPTH.FOREST);
+    const forest = -MARGIN + cam * DEPTH.FOREST;
     this.drawPlane(ctx, 'forest', plan, forest);
     // The chalets' warm windows and the smoke from their chimneys
     for (const c of plan.chalets) {
@@ -1406,27 +2030,43 @@ export class OnsenBackground implements Background {
     }
     ctx.globalAlpha = 1;
 
-    const b = off(DEPTH.BANK);
+    const b = -MARGIN + cam * DEPTH.BANK;
     this.drawPlane(ctx, 'bank', plan, b);
     for (const [x, y] of plan.glows)
       this.stamp(ctx, this.glows.amber, b + x, y, 14, 0.18 * lights, true);
-    // The big neon: ONSEN ♨ in pink on the roof, オンセン in cyan down the corner, a letter at a time
-    const signX = b + hotel.x + hotel.w / 2;
-    const signY = hotel.y - (plan.isPortrait ? 24 : 22);
+    const hall = plan.hall;
+    this.league.hall(ctx, b + hall.x, hall.y, hall.w, hall.h, this.clock);
+    const signX = b + hotel.x + hotel.w * 0.39;
+    const signY = hotel.y + 14;
+    ctx.fillStyle = PAL.CYAN;
+    ctx.beginPath();
+    ctx.arc(signX + 21, hotel.y - 26 - 4 * Math.abs(Math.sin(this.clock * 2)), 1.9, 0, TWO_PI);
+    ctx.fill();
+    ctx.strokeStyle = '#301936';
+    ctx.lineWidth = 1.7;
+    for (const side of SIDES) {
+      ctx.beginPath();
+      const open = heat > 0.65 || (side === 1 && this.clock % 7 > 6.56);
+      ctx.arc(signX + side * 6, hotel.y - 13, open ? 1.5 : 2.8, open ? 0 : Math.PI, TWO_PI);
+      if (open) {
+        ctx.fillStyle = '#301936';
+        ctx.fill();
+      } else ctx.stroke();
+    }
     this.neonText(
       ctx,
       0,
       SIGN_TEXT,
       signX,
       signY,
-      plan.isPortrait ? 26 : 30,
+      plan.isPortrait ? 17 : 19,
       PAL.PINK,
       this.glows.pink,
       neon,
       scale,
     );
     const vx = b + hotel.x + hotel.w + 2;
-    const vy = hotel.y + 18;
+    const vy = hotel.y + 62;
     const cell = plan.signCell;
     for (let k = 0; k < SIGN_LETTERS.length; k++) {
       const a = neon * (k === this.beat % SIGN_LETTERS.length ? 1 : 0.8);
@@ -1455,11 +2095,57 @@ export class OnsenBackground implements Background {
       ctx.globalAlpha = 1;
       if (isOn) this.stamp(ctx, this.glows.amber, x, bank - 32, 7, 0.6, true);
     }
-    const bathers = off(DEPTH.BATHERS);
+    const bathers = -MARGIN + cam * DEPTH.BATHERS;
     this.renderWater(ctx, plan, b, bathers, time, neon, lights);
+    // A low cloud rolls along the shore. Colour comes from the two signs.
+    for (let i = 0; i < STEAM.BANK_PUFFS; i++) {
+      const u = (i + 0.5) / STEAM.BANK_PUFFS;
+      const x = b + X(plan, u) + Math.sin(time * 0.49 + i * 1.7) * 16;
+      const y =
+        bank + 22 + Math.sin(time * 0.73 + i) * 7 + H * 0.09 * Math.pow(Math.abs(u - 0.5) * 2, 3);
+      const hue = u < 0.29 ? this.glows.pink : u > 0.7 ? this.glows.cyan : this.glows.steam;
+      const w = 62 + 17 * Math.cos(i * 13 + time * 0.56);
+      this.stamp(
+        ctx,
+        hue,
+        x,
+        y,
+        w,
+        (0.23 + 0.08 * heat + 0.06 * pulse) * (0.5 + Math.abs(u - 0.5)),
+        true,
+        0.39,
+      );
+      this.stamp(ctx, this.glows.steam, x + 9, y - 14, w * 0.83, 0.21, false, 0.23);
+      if (i % 3 === 0) {
+        // Narrow wisps peel off the fog bank before dispersing above it.
+        for (let j = 0; j < 7; j++) {
+          const phase = (time * 0.21 + i * 0.23 + j * 0.037) % 1;
+          const dx = Math.sin(phase * 8 + i) * 9 + phase * 14;
+          this.stamp(
+            ctx,
+            this.glows.steam,
+            x + dx,
+            y - phase * 74,
+            6 + phase * 19,
+            0.145 * (1 - phase),
+            false,
+            1.52,
+          );
+        }
+      }
+    }
     this.renderBathers(ctx, plan, bathers, time, pulse, neon, ballX, ballY);
+    this.league.draw(
+      ctx,
+      bathers + MARGIN + W / 2,
+      H * plan.bathers[1].y,
+      isRotated ? RAFT.PORTRAIT_SCALE : 1,
+      this.clock,
+      this.dive >= 0,
+      lights,
+    );
     // Steam over the water, thinner over the court's middle, pink near the sign
-    const steam = off(DEPTH.STEAM);
+    const steam = -MARGIN + cam * DEPTH.STEAM;
     const steamScale = plan.isPortrait ? 0.85 : 1;
     for (const p of this.steam) {
       const x = steam + p.x * LW + Math.sin(time * 0.5 + p.phase) * STEAM.SWAY;
@@ -1475,11 +2161,11 @@ export class OnsenBackground implements Background {
     }
 
     // The near plane: the boombox thumping to the music, the vending machine's light
-    const front = off(DEPTH.FRONT);
+    const front = -MARGIN + cam * DEPTH.FRONT;
     this.drawPlane(ctx, 'front', plan, front);
     ctx.fillStyle = '#3a3a46';
     ctx.beginPath();
-    for (const side of [-1, 1]) {
+    for (const side of SIDES) {
       const cx = front + boom.x + side * 22;
       ctx.moveTo(cx + 6 + pulse * 1.8, boom.y - 7);
       ctx.arc(cx, boom.y - 7, 6 + pulse * 1.8, 0, TWO_PI);
@@ -1487,7 +2173,7 @@ export class OnsenBackground implements Background {
     ctx.fill();
     ctx.fillStyle = '#0c0c12';
     ctx.beginPath();
-    for (const side of [-1, 1]) {
+    for (const side of SIDES) {
       const cx = front + boom.x + side * 22;
       ctx.moveTo(cx + 2.2, boom.y - 7);
       ctx.arc(cx, boom.y - 7, 2.2, 0, TWO_PI);
@@ -1508,7 +2194,7 @@ export class OnsenBackground implements Background {
       0.22 + lights * 0.1,
       true,
     );
-    const flakes = off(DEPTH.FLAKES);
+    const flakes = -MARGIN + cam * DEPTH.FLAKES;
     for (const f of this.snowNear) {
       const x = flakes + f.x * LW + Math.sin(time * 1.1 + f.x * 9) * 10;
       this.stamp(ctx, this.glows.flake, x, f.y * H, f.size, 0.5, false);
@@ -1523,11 +2209,9 @@ export class OnsenBackground implements Background {
     }
     // The heat warms the whole night pink
     if (heat > 0.01) {
-      ctx.globalCompositeOperation = 'soft-light';
-      ctx.globalAlpha = heat * 0.3;
-      ctx.fillStyle = '#ff6a8a';
+      ctx.globalAlpha = heat * 0.108;
+      ctx.fillStyle = '#d43072';
       ctx.fillRect(0, 0, W, H);
-      ctx.globalCompositeOperation = 'source-over';
     }
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -1543,31 +2227,33 @@ export class OnsenBackground implements Background {
     neon: number,
     lights: number,
   ): void {
-    const { width: W, height: H, bank, horizon, hotel, door, spout, planeWidth: LW } = plan;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, bank + 7, W, H - bank - 7);
-    ctx.clip();
-    const cached = this.cache.get(`bank|${plan.isPortrait}`);
+    const { height: H, bank, horizon, hotel, door, spout } = plan;
+    // Only the hotel casts a tall reflection. Crop each strip to the inlet
+    // instead of masking a full-width copy of the shore on every frame.
+    const cached = this.cache.get('bank');
     if (cached) {
-      ctx.globalAlpha = 0.12;
-      const slices = 12;
-      const sliceH = ((bank - horizon + 20) * 0.7) / slices;
+      const slices = 16;
+      const sliceH = (bank - horizon + 20) / slices;
+      const scale = cached.scale;
+      const rows = Math.round(sliceH * scale);
+      const right = Math.round((hotel.x + hotel.w + 98) * scale);
       for (let i = 0; i < slices; i++) {
-        const from = bank - (i + 1) * sliceH;
         const to = bank + 7 + i * sliceH * 0.9;
+        const inset = Math.max(0, 1 - Math.cbrt((to - bank) / (H * 0.102)));
+        const left = Math.round((MARGIN + plan.width * inset * 0.5) * scale);
         const wobble = Math.sin(time * 1.4 + i * 0.8) * (1 + i * 0.35);
-        const s = cached.scale;
+        const from = Math.round((bank - cached.top) * scale) - (i + 1) * rows;
+        ctx.globalAlpha = 0.19 - i * 0.006;
         ctx.drawImage(
           cached.canvas,
-          0,
-          (from - cached.top) * s,
-          LW * s,
-          sliceH * s,
-          b + wobble,
-          to,
-          LW,
-          sliceH * 0.9,
+          left,
+          from,
+          right - left,
+          rows,
+          Math.round((b + wobble) * scale + left) / scale,
+          Math.round(to * scale) / scale,
+          (right - left) / scale,
+          rows / scale,
         );
       }
       ctx.globalAlpha = 1;
@@ -1584,7 +2270,6 @@ export class OnsenBackground implements Background {
       time,
     );
     this.streak(ctx, plan, b + door.x + door.w / 2, PAL.WINDOW_WARM, 0.3 * lights, 16, time);
-    ctx.restore();
 
     ctx.strokeStyle = PAL.SNOW_LIGHT;
     ctx.lineWidth = 1;
@@ -1625,9 +2310,13 @@ export class OnsenBackground implements Background {
   ): void {
     const { bank, height: H } = plan;
     ctx.fillStyle = color;
-    for (let y = bank + 10; y < H; y += 4) {
+    const start = bank + (color === PAL.CYAN ? 10 : 24);
+    for (let y = start; y < H; y += 4) {
       const k = (y - bank) / (H - bank);
-      const w = width * (0.6 + k) * (0.6 + 0.4 * Math.sin(y * 0.5 + time * 3));
+      const w =
+        width *
+        (0.6 + k) *
+        (0.52 + 0.37 * Math.sin(y * 0.5 + time * 3) + 0.11 * Math.sin(y * 11.4));
       ctx.globalAlpha = alpha * (1 - k * 0.7);
       ctx.fillRect(x - w / 2 + Math.sin(y * 0.3 + time * 2) * 3, y, w, 1.6);
     }
@@ -1660,6 +2349,25 @@ export class OnsenBackground implements Background {
       }
       const mood: Mood = m.mood === 'sleep' && this.wake > 0 ? 'calm' : m.mood;
 
+      // The reflection breaks up as it approaches the viewer and disappears on a dive.
+      const surface = clamp((waterLine - my) / s, 0, 1);
+      for (let k = 0; k < 8; k++) {
+        ctx.fillStyle = k === 3 || k === 4 ? '#ef878e' : '#13142e';
+        ctx.globalAlpha = surface * (1 - k / 9) * (k === 3 || k === 4 ? 0.21 : 0.62);
+        const width = s * (1.3 - 0.08 * k);
+        ctx.beginPath();
+        ctx.ellipse(
+          mx + Math.sin(k * 2 + time * 3) * k * 0.5,
+          waterLine + s * k * 0.114,
+          width,
+          s * 0.062,
+          0,
+          0,
+          TWO_PI,
+        );
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, W, waterLine);
@@ -1694,8 +2402,8 @@ export class OnsenBackground implements Background {
         m.snow,
         !!m.towel,
         m.seed,
-        ballX,
-        ballY,
+        m.player ? offset + MARGIN + plan.width / 2 + this.league.ballX : ballX,
+        m.player ? my - 6 : ballY,
       );
       // Arms: fur from the shoulders to the water, hands at the end
       const shoulder = my + s * 0.75;
@@ -1705,7 +2413,7 @@ export class OnsenBackground implements Background {
       } else if (m.lean) {
         this.arm(ctx, s, mx + s * 0.9, shoulder, mx + s * 1.7, shoulder - s * 0.25);
         this.arm(ctx, s, mx + s * 0.6, shoulder + s * 0.1, mx + s * 1.45, shoulder - s * 0.05);
-      } else if (!m.diver || this.dive < 0) {
+      } else if (!m.player) {
         this.arm(ctx, s, mx - s * 0.85, shoulder, mx - s * 0.3, waterLine - s * 0.12);
         this.arm(ctx, s, mx + s * 0.85, shoulder, mx + s * 0.3, waterLine - s * 0.12);
       }
@@ -1785,7 +2493,7 @@ export class OnsenBackground implements Background {
     pose.seed = seed;
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(s, s);
+    ctx.scale(s * (1 - 0.055 * Math.abs(pose.lookX)), s * (mood === 'sleep' ? 0.93 : 1));
     paintMacaque(ctx, face, pose, s);
     ctx.restore();
   }
@@ -1833,15 +2541,16 @@ export class OnsenBackground implements Background {
    * canvases' memory back at once (iOS caps it).
    */
   private prepareCache(isRotated: boolean, scale: number): void {
-    const key = `${isRotated}|${scale}`;
-    if (key === this.cacheKey) return;
-    this.cacheKey = key;
+    if (this.cachedScale === scale && this.cachedPortrait === isRotated) return;
+    this.cachedScale = scale;
+    this.cachedPortrait = isRotated;
     for (const plane of this.cache.values()) {
       if (!plane) continue;
       plane.canvas.width = 0;
       plane.canvas.height = 0;
     }
     this.cache.clear();
+    this.league.prepare(scale, newCanvas);
     const plan = this.plans[isRotated ? 1 : 0];
     for (const id of PLANE_IDS) {
       const [from, bottom] = PLANES[id].rows(plan);
@@ -1851,19 +2560,19 @@ export class OnsenBackground implements Background {
       const canvas = newCanvas(plan.planeWidth * scale, height * scale);
       const g = canvas?.getContext('2d');
       if (!canvas || !g) {
-        this.cache.set(`${id}|${isRotated}`, null);
+        this.cache.set(id, null);
         continue;
       }
       g.scale(scale, scale);
       g.translate(0, -top);
       PLANES[id].paint(g, plan);
-      this.cache.set(`${id}|${isRotated}`, { canvas, top, height, scale });
+      this.cache.set(id, { canvas, top, height, scale });
     }
   }
 
   /** A still plane at its offset: its canvas, or painted straight where it has none. */
   private drawPlane(ctx: CanvasRenderingContext2D, id: PlaneId, plan: Plan, x: number): void {
-    const cached = this.cache.get(`${id}|${plan.isPortrait}`);
+    const cached = this.cache.get(id);
     if (cached) {
       // On whole pixels of its canvas, so the copy is a plain one, never filtered
       const { scale } = cached;
@@ -1886,17 +2595,18 @@ export class OnsenBackground implements Background {
     r: number,
     alpha: number,
     isAdditive: boolean,
+    aspect = 1,
   ): void {
     if (alpha <= 0.005 || r <= 0) return;
     if (!glow.canvas && !glow.gradient) this.paintGlow(ctx, glow);
     if (isAdditive) ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = Math.min(1, alpha);
     if (glow.canvas) {
-      ctx.drawImage(glow.canvas, x - r, y - r, r * 2, r * 2);
+      ctx.drawImage(glow.canvas, x - r, y - r * aspect, r * 2, r * 2 * aspect);
     } else if (glow.gradient) {
       ctx.save();
       ctx.translate(x, y);
-      ctx.scale(r, r);
+      ctx.scale(r, r * aspect);
       ctx.fillStyle = glow.gradient;
       ctx.beginPath();
       ctx.arc(0, 0, 1, 0, TWO_PI);
@@ -1956,7 +2666,13 @@ export class OnsenBackground implements Background {
       const w = sign.canvas.width / scale;
       const h = sign.canvas.height / scale;
       ctx.globalAlpha = a;
-      ctx.drawImage(sign.canvas, x - w / 2, y - h / 2, w, h);
+      ctx.drawImage(
+        sign.canvas,
+        Math.round((x - w / 2) * scale) / scale,
+        Math.round((y - h / 2) * scale) / scale,
+        w,
+        h,
+      );
       ctx.globalAlpha = 1;
     } else {
       ctx.save();
@@ -2003,10 +2719,10 @@ export class OnsenBackground implements Background {
     g.lineJoin = 'round';
     g.strokeStyle = color;
     g.globalAlpha = 0.22 * alpha;
-    g.lineWidth = size * 0.3;
+    g.lineWidth = size * 0.21;
     g.strokeText(text, 0, 0);
     g.globalAlpha = 0.6 * alpha;
-    g.lineWidth = size * 0.1;
+    g.lineWidth = size * 0.055;
     g.strokeText(text, 0, 0);
     g.globalAlpha = alpha;
     g.fillStyle = mixHexColors(color, '#ffffff', 0.5);

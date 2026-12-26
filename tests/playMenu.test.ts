@@ -53,7 +53,7 @@ describe('the PLAY menu and the setup, as screens', () => {
     render(
       h(PlayMenu, {
         modes: [
-          { id: 'story', name: 'STORY', color: 'pink', isPlayable: false },
+          { id: 'tutorial', name: 'TUTORIAL', color: 'pink', isPlayable: false },
           { id: 'quick', name: 'QUICK MATCH', color: 'cyan', isPlayable: true },
         ],
         backLabel: 'BACK',
@@ -62,10 +62,10 @@ describe('the PLAY menu and the setup, as screens', () => {
       }),
     );
 
-    const story = screen.getByRole('button', { name: 'STORY' }) as HTMLButtonElement;
-    expect(story.disabled).toBe(true);
-    expect(story.className).toBe('game-button game-button--pink');
-    fireEvent.click(story);
+    const tutorial = screen.getByRole('button', { name: 'TUTORIAL' }) as HTMLButtonElement;
+    expect(tutorial.disabled).toBe(true);
+    expect(tutorial.className).toBe('game-button game-button--pink');
+    fireEvent.click(tutorial);
     fireEvent.click(screen.getByRole('button', { name: 'QUICK MATCH' }));
     expect(onPick.mock.calls).toEqual([['quick']]);
   });
@@ -213,20 +213,20 @@ describe('the PLAY menu and the setup, in the menus', () => {
     };
   };
 
-  it('opens from PLAY: the story switched off, the quick match, the challenges and the tutorial on', () => {
+  it('opens from PLAY: quick match, challenges and tutorial', () => {
     const { menu, screenButtons, labels, title } = setup('ru');
     menu.showMainMenu();
     screenButtons()[0].click();
 
     expect(title()).toBe('РЕЖИМ ИГРЫ');
-    expect(labels()).toEqual(['СЮЖЕТ', 'БЫСТРЫЙ МАТЧ', 'ИСПЫТАНИЕ', 'ОБУЧЕНИЕ', 'НАЗАД']);
-    expect(screenButtons().map((b) => b.disabled)).toEqual([true, false, false, false, false]);
+    expect(labels()).toEqual(['БЫСТРЫЙ МАТЧ', 'ИСПЫТАНИЕ', 'ОБУЧЕНИЕ', 'НАЗАД']);
+    expect(screenButtons().map((b) => b.disabled)).toEqual([false, false, false, false]);
   });
 
   it('sets up the quick match: background, difficulty and points, as last chosen', () => {
     const { menu, screenButtons, arrows, labels, title, subtitle, store } = setup();
     menu.showPlayMenu();
-    screenButtons()[1].click(); // quick match
+    screenButtons()[0].click(); // quick match
 
     expect(title()).toBe('QUICK MATCH');
     expect(subtitle()).toBe('Opponent: calm, to warm up on');
@@ -275,7 +275,11 @@ describe('the PLAY menu and the setup, in the menus', () => {
 
     arrows('Previous')[0].click();
     arrows('Previous')[2].click();
-    expect(labels().slice(0, 3)).toEqual(['BACKGROUND: ONSEN', 'DIFFICULTY: EASY', 'POINTS: 3']);
+    expect(labels().slice(0, 3)).toEqual([
+      'BACKGROUND: MONKEY LEAGUE',
+      'DIFFICULTY: EASY',
+      'POINTS: 3',
+    ]);
     arrows('Next')[0].click();
     arrows('Previous')[1].click(); // below the easiest, round to the hardest
     expect(store.current).toMatchObject({ matchBackground: 'random', matchPoints: 3 });
@@ -339,31 +343,26 @@ describe('the PLAY menu and the setup, in the menus', () => {
     expect(menu.goBack()).toBe(false);
   });
 
-  it('walks the keyboard past the modes that are switched off', () => {
+  it('cycles keyboard focus through the available modes and back', () => {
     const { menu, screenButtons, press } = setup();
     menu.showMainMenu();
 
     screenButtons()[0].focus();
     screenButtons()[0].click(); // play
-    expect(document.activeElement).toBe(screenButtons()[1]); // quick match, the first on
-
-    press('ArrowDown');
-    expect(document.activeElement).toBe(screenButtons()[2]); // challenges
-    press('ArrowDown');
-    expect(document.activeElement).toBe(screenButtons()[3]); // tutorial
-    press('ArrowDown');
-    expect(document.activeElement).toBe(screenButtons()[4]); // back
-    press('ArrowDown');
-    expect(document.activeElement).toBe(screenButtons()[1]);
+    expect(document.activeElement).toBe(screenButtons()[0]); // quick match
+    for (const index of [1, 2, 3, 0]) {
+      press('ArrowDown');
+      expect(document.activeElement).toBe(screenButtons()[index]);
+    }
     press('Home');
-    expect(document.activeElement).toBe(screenButtons()[1]);
+    expect(document.activeElement).toBe(screenButtons()[0]);
   });
 
   it('keeps the focus on a choice as it steps, and moves it on between screens', () => {
     const { menu, screenButtons, keyButtons, arrows, labels, press } = setup();
     menu.showPlayMenu();
-    screenButtons()[1].focus();
-    screenButtons()[1].click(); // quick match
+    screenButtons()[0].focus();
+    screenButtons()[0].click(); // quick match
     expect(document.activeElement).toBe(keyButtons()[0]);
 
     press('ArrowDown');
@@ -375,11 +374,10 @@ describe('the PLAY menu and the setup, in the menus', () => {
     expect(document.activeElement).toBe(keyButtons()[1]);
     arrows('Next')[1].click(); // its arrow leaves the focus on the value
     expect(document.activeElement).toBe(keyButtons()[1]);
-
     press('End');
     keyButtons()[4].click(); // back to the PLAY menu
-    expect(document.activeElement).toBe(screenButtons()[1]);
-    screenButtons()[4].click(); // back to the main menu
+    expect(document.activeElement).toBe(screenButtons()[0]);
+    screenButtons()[3].click(); // back to the main menu
     expect(document.activeElement).toBe(screenButtons()[0]);
   });
 });

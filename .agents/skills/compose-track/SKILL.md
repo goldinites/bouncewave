@@ -60,4 +60,4 @@ and a choice, never with a finished track written blind.
   how it was chosen.
 - Before committing, reread the doc sections you changed and take out what the new track
   replaces (the previous track of the backdrop, a rule it overturned, sketches named as pending).
-- Run all checks (`CLAUDE.md`), commit (`CLAUDE.md` → Git), and ask for the next one.
+- Run all checks (`../../../AGENTS.md`), commit (`../../../AGENTS.md` → Git), and ask for the next one.
