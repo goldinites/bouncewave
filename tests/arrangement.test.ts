@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Arrangement } from '@/music/Arrangement';
 import { Conductor } from '@/music/Conductor';
 import { Instruments } from '@/music/Instruments';
@@ -13,7 +13,10 @@ const OSCILLATORS_PER_BAR = 120;
 
 describe('Arrangement', () => {
   it('plays every section of every song within the voice budget', () => {
-    const { ctx, calls } = fakeAudioContext();
+    let started = 0;
+    const { ctx } = fakeAudioContext(0, (method) => {
+      if (method === 'createOscillator') started++;
+    });
     const graph = new MusicGraph(ctx);
     const arrangement = new Arrangement(new Instruments(graph), graph);
 
@@ -21,7 +24,7 @@ describe('Arrangement', () => {
       song.sections.forEach((section) => {
         const conductor = new Conductor(SONGS, songIndex, section.tier as Tier);
         for (let bar = 0; bar < section.bars; bar++) {
-          const before = calls.filter((c) => c.method === 'createOscillator').length;
+          started = 0;
           for (let stepInBar = 0; stepInBar < STEPS_PER_BAR; stepInBar++) {
             if (stepInBar === 8) conductor.plan(conductor.section.tier);
             arrangement.playStep({
@@ -39,7 +42,6 @@ describe('Arrangement', () => {
             });
           }
           conductor.advance();
-          const started = calls.filter((c) => c.method === 'createOscillator').length - before;
           expect(started, `${song.title} ${section.name}`).toBeLessThanOrEqual(OSCILLATORS_PER_BAR);
         }
       });
@@ -167,9 +169,12 @@ describe('Arrangement', () => {
     expect(notesIn(3)).toBeGreaterThan(0);
   });
 
-  it('plays nothing of the layers the listening stand silences', () => {
-    const notesWith = (muted: MusicLayer[]) => {
-      const { ctx, calls } = fakeAudioContext();
+  describe('listening stand mutes', () => {
+    const notesWith = (muted: readonly MusicLayer[]) => {
+      let notes = 0;
+      const { ctx } = fakeAudioContext(0, (method) => {
+        if (method === 'createOscillator' || method === 'createBufferSource') notes++;
+      });
       const graph = new MusicGraph(ctx);
       const arrangement = new Arrangement(new Instruments(graph), graph, new Set(muted));
       // Every song, so every layer is in it somewhere (a band's song has no swells, for one)
@@ -194,15 +199,21 @@ describe('Arrangement', () => {
           arrangement.playDrop(0, section.chords[0], step);
         }
       }
-      return calls.filter((c) => /^create(Oscillator|BufferSource)$/.test(c.method)).length;
+      return notes;
     };
 
-    const all = notesWith([]);
-    expect(notesWith([...MUSIC_LAYERS])).toBe(0);
-    for (const layer of MUSIC_LAYERS) {
-      const without = notesWith([layer]);
-      expect(without, layer).toBeLessThan(all);
-    }
+    let all: number;
+    beforeAll(() => {
+      all = notesWith([]);
+    });
+
+    it('plays nothing with every layer muted', () => {
+      expect(notesWith(MUSIC_LAYERS)).toBe(0);
+    });
+
+    it.each(MUSIC_LAYERS)('plays fewer voices without %s', (layer) => {
+      expect(notesWith([layer])).toBeLessThan(all);
+    });
   });
   describe('in the match', () => {
     const song = compileSong({
