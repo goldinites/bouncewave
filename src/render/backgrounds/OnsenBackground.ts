@@ -1,4 +1,5 @@
 import { BackdropBall, Background, BackgroundFrame } from '@/scenes/Background';
+import { FallingParticles } from '@/scenes/FallingParticles';
 import { Mist } from '@/scenes/Mist';
 import { GlowSprite, halo, rgba, SceneLighting } from '@/scenes/SceneLighting';
 import { newCanvas, SceneLayers, SceneLayout, sceneLayout } from '@/scenes/SceneLayers';
@@ -10,7 +11,7 @@ import {
   paintRental,
   paintHall,
 } from '@/render/backgrounds/OnsenLeague';
-import { clamp, mixHexColors, randomRange, TWO_PI } from '@/shared/math';
+import { clamp, mixHexColors, TWO_PI } from '@/shared/math';
 
 /*
  * The onsen resort of the 80s at night (7.1, the night valley):
@@ -71,8 +72,29 @@ const VIEW = { DRIFT: 12, DRIFT_RATE: 0.11, LEAN: 14, EASE: 3 } as const; // px,
 const MARGIN = 40;
 const PORTRAIT_ALPS = { SCALE: 1.2, SUMMIT: 0.66, OFFSET_Y: 20 } as const; // scale, width fraction, px
 
-const SNOW_FAR = { COUNT: 48, FALL: [0.02, 0.045], SIZE: [0.7, 1.5] } as const; // frames/s, px
-const SNOW_NEAR = { COUNT: 12, FALL: [0.07, 0.13], SIZE: [3, 9] } as const;
+const SNOW_FAR = {
+  count: 48,
+  fall: [0.02, 0.045],
+  size: [0.7, 1.5],
+  wind: 0,
+  heatGain: 0,
+  top: -0.02,
+  bottom: 1,
+  shift: 0,
+  sway: { amplitude: 4, rate: 0.8, phase: 20 },
+} as const;
+const SNOW_NEAR = {
+  count: 12,
+  fall: [0.07, 0.13],
+  size: [3, 9],
+  wind: -0.006,
+  heatGain: 0.4,
+  top: -0.05,
+  bottom: 1.05,
+  // A golden-ratio offset avoids repeating the same paths across the foreground.
+  shift: 0.618,
+  sway: { amplitude: 10, rate: 1.1, phase: 9 },
+} as const;
 const STEAM = {
   count: 18,
   rise: 0.09, // fraction of the vertical span per second
@@ -224,13 +246,6 @@ interface Plan extends SceneLayout {
   glows: [number, number][];
   /** The vertical sign's top and its letters' cell, px. */
   signCell: number;
-}
-
-interface Flake {
-  x: number;
-  y: number;
-  fall: number;
-  size: number;
 }
 
 /** A ring spreading on the water: from the spout (-1) or round a bather (its index). */
@@ -1681,13 +1696,6 @@ const FUR_LIGHT = mixHexColors(PAL.FUR, '#ffffff', 0.12);
 const FUR_STRAND = mixHexColors(PAL.FUR, '#ffffff', 0.1);
 const FUR_SHADE = mixHexColors(PAL.FUR, '#000000', 0.18);
 
-const newFlake = (fall: readonly [number, number], size: readonly [number, number]): Flake => ({
-  x: Math.random(),
-  y: Math.random(),
-  fall: randomRange(fall[0], fall[1]),
-  size: randomRange(size[0], size[1]),
-});
-
 /**
  * The onsen resort of the 80s at night: the hotel's neon over a steaming spring, macaques in it
  * watching the ball, a gondola across the stars.
@@ -1721,17 +1729,17 @@ export class OnsenBackground implements Background {
   /** Count simulated particles, including faint ones that may skip a draw call. */
   protected get particleCounts() {
     return {
-      forest: this.snowFar.length,
-      flakes: this.snowNear.length,
+      forest: this.snowFar.count,
+      flakes: this.snowNear.count,
       steam: this.mist.steamCount,
       fog: this.mist.fogCount,
     };
   }
-  private readonly snowFar = Array.from({ length: SNOW_FAR.COUNT }, () =>
-    newFlake(SNOW_FAR.FALL, SNOW_FAR.SIZE),
+  private readonly snowFar = new FallingParticles(SNOW_FAR, (ctx, x, y, size) =>
+    ctx.fillRect(x, y, size, size),
   );
-  private readonly snowNear = Array.from({ length: SNOW_NEAR.COUNT }, () =>
-    newFlake(SNOW_NEAR.FALL, SNOW_NEAR.SIZE),
+  private readonly snowNear = new FallingParticles(SNOW_NEAR, (ctx, x, y, size) =>
+    this.lighting.stamp(ctx, this.glows.flake, x, y, size, 0.5, false),
   );
   private readonly lighting = new SceneLighting((size) => `800 ${size}px ${SIGN_FONT}`, NEON_GLOW);
   private readonly mist = new Mist<GlowSprite>({
@@ -1802,20 +1810,8 @@ export class OnsenBackground implements Background {
     if (pulse > BEAT.ON && this.lastPulse <= BEAT.OFF) this.onBeat();
     this.lastPulse = pulse;
 
-    for (const f of this.snowFar) {
-      f.y += f.fall * dt;
-      if (f.y > 1) f.y -= 1.02;
-    }
-    for (const f of this.snowNear) {
-      f.y += f.fall * dt * (1 + heat * 0.4);
-      f.x -= dt * 0.006;
-      if (f.y > 1.05) {
-        f.y -= 1.1;
-        // A new place across, golden-ratio apart, so no randomness is needed after creation
-        f.x = (f.x + 0.618) % 1;
-      }
-      if (f.x < 0) f.x += 1;
-    }
+    this.snowFar.advance(dt, heat);
+    this.snowNear.advance(dt, heat);
     this.mist.advance(dt, heat);
     this.advanceClock(dt, ball, heat);
   }
@@ -1928,8 +1924,6 @@ export class OnsenBackground implements Background {
   }
 
   private animateForest({ ctx, time, lights }: ResortFrame, plan: Plan, forest: number): void {
-    const { planeWidth: LW, height: H } = plan;
-
     // The chalets' warm windows and the smoke from their chimneys
     for (const c of plan.chalets) {
       this.lighting.stamp(
@@ -1957,10 +1951,7 @@ export class OnsenBackground implements Background {
     }
     ctx.fillStyle = PAL.FOREST_SNOW;
     ctx.globalAlpha = 0.6;
-    for (const f of this.snowFar) {
-      const x = forest + f.x * LW + Math.sin(time * 0.8 + f.x * 20) * 4;
-      ctx.fillRect(x, f.y * H, f.size, f.size);
-    }
+    this.snowFar.render(ctx, plan, forest, time);
     ctx.globalAlpha = 1;
   }
 
@@ -2130,12 +2121,7 @@ export class OnsenBackground implements Background {
   }
 
   private animateFlakes({ ctx, time }: ResortFrame, plan: Plan, flakes: number): void {
-    const { planeWidth: LW, height: H } = plan;
-
-    for (const f of this.snowNear) {
-      const x = flakes + f.x * LW + Math.sin(time * 1.1 + f.x * 9) * 10;
-      this.lighting.stamp(ctx, this.glows.flake, x, f.y * H, f.size, 0.5, false);
-    }
+    this.snowNear.render(ctx, plan, flakes, time);
   }
 
   private animateTint({ ctx, heat }: ResortFrame, plan: Plan): void {
