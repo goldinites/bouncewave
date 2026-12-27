@@ -1,63 +1,76 @@
 ---
 name: compose-track
-description: Compose one BounceWave soundtrack track by ear with the user — process-built base sketches to choose from, melodies over the chosen base, lead sounds auditioned on the stand, then the full track built from the choices, levelled and checked. Use when the user asks for the next track or to redo one (e.g. "делай мемфис", "следующий трек", "переделай трек меню").
+description: Создание трека BounceWave вместе с пользователем на слух. Предложи варианты основы, мелодии и тембры на стенде, собери трек по выбору пользователя, выровняй громкость и проверь результат. Применяй для нового трека или переделки существующего («делай мемфис», «следующий трек», «переделай трек меню»).
 ---
 
-# Compose a track
+# Создание трека
 
-The full method and its reasons are in `docs/AUDIO.md`, "Как делаем трек"; the track list
-(backdrop, genre, tempo, references) is in its "Саундтрек" table. Read both first. The user
-can't describe what's wrong in words: every step ends with something to listen to on the stand
-and a choice, never with a finished track written blind.
+Сначала прочитай в `docs/AUDIO.md` раздел «Как делаем трек» с объяснением метода
+и таблицу «Саундтрек» с фонами, жанрами, темпами и ориентирами. Пользователю бывает
+трудно описать словами, что именно звучит плохо. На каждом этапе дай ему послушать
+варианты на стенде и сделать выбор. Не собирай весь трек вслепую.
 
-## 1. Bases to choose from
+## 1. Варианты основы
 
-- 3–4 sketches in `src/audio/music/songs.ts`, `sketch: true`, each with a `hook` (groove) and a
-  `hot` (high, `drop: true`) section over the same 8-bar progression. No melody yet.
-- Build each on a process, not a tune: `cycle`, `additive`, `euclid` from
-  `src/audio/music/compose.ts`, written lines (`bassLine`, `arpLine`), a `sweep`. Make them
-  contrast: key or mode, tempo, rhythm, the reference each follows.
-- Keep the lines' notes in their instruments' ranges (`tests/songs.test.ts` checks it).
-- Level them: `npm run render -- <ids>`, set `level` as its report says, render again.
-- Tell the user what each is and its reference, and ask which one (or two) to keep.
+- Подготовь в `src/audio/music/songs.ts` три или четыре эскиза с `sketch: true`.
+  В каждом нужны части `hook` (`groove`) и `hot` (`high`, `drop: true`)
+  на одной восьмитактовой последовательности аккордов. Мелодию пока не добавляй.
+- Строй основу из ритмических и гармонических процессов. Используй `cycle`,
+  `additive` и `euclid` из `src/audio/music/compose.ts`, выписанные партии
+  `bassLine` и `arpLine`, плавное изменение параметра `sweep`. Разведи варианты
+  по тональности или ладу, темпу, ритму и музыкальному ориентиру.
+- Удерживай ноты в диапазонах инструментов. Это проверяет `tests/songs.test.ts`.
+- Выровняй громкость. Запусти `npm run render -- <ids>`, выставь `level` по отчёту
+  и повтори рендер.
+- Объясни, чем отличается каждый вариант и на что он ориентирован. Спроси, какую
+  одну или две основы оставить.
 
-## 2. Melodies over the chosen base
+## 2. Мелодии на выбранной основе
 
-- Drop the unchosen bases. Write 3–4 melodies as constants over the chosen progression, each as
-  its own sketch with the base: a motif with its own rhythm, a 4-bar question and its answer, an
-  arch peaking in bar 5–6, strong-beat notes resolving by step. Give the track a melodic gesture
-  and a register no other track has (`docs/AUDIO.md`, step 2) — not a pickup run climbing into a
-  long note, which every 5.6a melody leaned on. Keep the melody clear of the arpeggio's
-  register, above it or below it. Lead `brass`, no glide.
-- `npm test` must pass: the strong-beat rule, the E3–D6 register (under C4, check the render: the pads and the phone), the ranges.
-- Ask which melodies, and on which lead sound: give stand links with `&lead=<voice>` (voices in
-  `src/audio/music/score.ts`, `LeadVoice`) to hear one melody on several.
+- Удали отвергнутые основы. На выбранную последовательность аккордов напиши три
+  или четыре мелодии в виде констант. Каждую покажи отдельным эскизом вместе с основой.
+  Нужны мотив с собственным ритмом, четырёхтактовый вопрос и ответ, дуга с вершиной
+  в пятом или шестом такте и поступенное разрешение нот на сильных долях.
+- Подбери узнаваемое мелодическое движение и отдельный регистр (шаг 2 в `docs/AUDIO.md`).
+  Избегай повторяющегося приёма из 5.6а — восходящего затакта к длинной ноте.
+  Веди мелодию выше или ниже регистра арпеджио. Для эскиза используй `brass`
+  без скольжения между нотами.
+- Проверь `npm test`. Должны соблюдаться правило сильных долей, регистр E3–D6
+  и диапазоны инструментов. Для нот ниже C4 проверь по рендеру, как они сочетаются
+  с подкладом и слышны ли на телефоне.
+- Предложи выбрать мелодии и тембры ведущей партии. Дай ссылки на стенд с
+  `&lead=<voice>`, чтобы одну мелодию можно было послушать в нескольких тембрах.
+  Список см. в `LeadVoice` в `src/audio/music/score.ts`.
 
-## 3. The full track
+## 3. Полный трек
 
-- Build it from the choices (`docs/AUDIO.md`, step 4): first the track's story with its
-  backdrop, then a frame of its own — form and part lengths, tempo, intro, beat, kit, the way up
-  to its peak, `transitions` — that no other track shares (a test checks). Instruments enter one
-  by one (`enter`) and answer each other; the melodies in the verses on their chosen leads, the
-  hook saved for the chorus, a bridge from another melody or the motif developed. `transpose`
-  moves material into one key.
-- Replace the backdrop's previous track (same `scene`); remove the sketches and their unused
-  constants.
-- Keep it from sounding like another track (`docs/AUDIO.md`, "Разнообразие"): one shared thing —
-  a voice, a frame, a tempo, a kit — is fine; what blurs two tracks is the melody and the
-  chorus's sound together with the rest. The test "the tracks stay apart" adds up what a pair
-  shares; the chorus's whole sound only the ear hears, so compare the sketches with the other
-  tracks on the stand from the bases and melodies on, not only once the track is built.
-- Render it (`npm run render -- <id>`, `docs/AUDIO.md` "Рендер") and look before the user
-  listens: level it to −25 dB as the report says; fix what the pictures and numbers show — mud
-  or an empty band in the spectrogram, the melody and the arpeggio sharing a register (white on
-  `lead-arp.png`), a paddle hit not heard over the loudest part, a phone losing the bass, a
-  stretch of more than 16 bars without a change of texture. Tell the user what you fixed; taste
-  stays theirs. Then watch it on the stand walk its form and reach its chorus on a full climax.
-- Write the track into `docs/AUDIO.md` as it now is: its row in the soundtrack table and in
-  "Треки сейчас" (key, melodic gesture and register, beat and kit, room, `pump`, `grit`), so the
-  next track can avoid them; the track's state in `docs/ROADMAP.md`'s "Где сейчас", not a log of
-  how it was chosen.
-- Before committing, reread the doc sections you changed and take out what the new track
-  replaces (the previous track of the backdrop, a rule it overturned, sketches named as pending).
-- Run all checks (`../../../AGENTS.md`), commit (`../../../AGENTS.md` → Git), and ask for the next one.
+- Собери трек из выбранных вариантов по шагу 4 в `docs/AUDIO.md`. Сначала определи,
+  какую историю рассказывают музыка и фон. Затем задай форму, длину частей, темп,
+  вступление, ритм, набор ударных, путь к пику и переходы `transitions`.
+  Уникальность сочетания проверяет тест.
+- Вводи инструменты по одному через `enter`. Пусть партии отвечают друг другу.
+  В куплетах используй выбранные мелодии и тембры. Главный мотив прибереги для припева.
+  В связке развей мотив или используй другую мелодию. Для приведения материала
+  к одной тональности служит `transpose`.
+- Замени предыдущий трек фона, сохранив `scene`. Удали эскизы и неиспользуемые константы.
+- Сверься с разделом «Разнообразие» в `docs/AUDIO.md`. Один общий тембр, каркас,
+  темп или набор ударных допустим. Если совпадают ещё и мелодия со звучанием припева,
+  треки сливаются. Тест `the tracks stay apart` подсчитывает общие черты каждой пары.
+  Звучание припева целиком оценивается на слух. Сравнивай с другими треками на стенде
+  уже при выборе основы и мелодии.
+- До прослушивания пользователем запусти `npm run render -- <id>` и изучи отчёт
+  (раздел «Рендер» в `docs/AUDIO.md`). Выровняй громкость до −25 дБ по отчёту.
+  Проверь мутные и пустые области спектрограммы, пересечение регистров мелодии
+  и арпеджио (белые участки в `lead-arp.png`), слышимость удара ракетки в самой громкой
+  части и баса на телефоне. Не оставляй больше 16 тактов без смены фактуры.
+  Исправь обнаруженные проблемы и расскажи о правках. Вкусовые решения оставь
+  пользователю. На стенде проверь прохождение всей формы и выход в припев
+  при полном накале.
+- Обнови таблицу саундтрека и раздел «Треки сейчас» в `docs/AUDIO.md`.
+  Зафиксируй тональность, мелодическое движение и регистр, ритм, ударные, помещение,
+  `pump` и `grit`, чтобы следующий трек отличался. В `docs/ROADMAP.md` обнови
+  статус соответствующего шага без истории выбора.
+- Перед коммитом перечитай изменённые разделы. Удали сведения о заменённом треке,
+  отменённых правилах и уже выбранных эскизах, которые ещё значатся ожидающими выбора.
+- Выполни все проверки из `../../../AGENTS.md`, сделай коммит по разделу «Git»
+  того же файла и спроси пользователя о следующем треке.

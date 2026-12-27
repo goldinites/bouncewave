@@ -1,130 +1,150 @@
-# BounceWave — guide for Codex
+# BounceWave — руководство для Codex
 
-Synthwave Pong in TypeScript: Canvas 2D rendering, procedural Web Audio music, menus as Preact
-screens, an installable offline PWA. Played at https://goldinites.github.io/bouncewave/.
+Синтвейв-понг на TypeScript. Графика на Canvas 2D, процедурная музыка на Web Audio,
+меню на Preact. Игру можно установить как PWA и запускать без интернета.
+[Играть в браузере](https://goldinites.github.io/bouncewave/).
 
-- The user writes in Russian: answer in Russian. Code, comments, commits and PRs are in English.
-- **The development plan is [docs/ROADMAP.md](docs/ROADMAP.md).** Read it before any roadmap
-  work; it holds the stages, each step's scope, its status and the agreed decisions.
-- Before a major stage, review the architecture against its scope and the open risks in
-  [docs/TECH_DEBT.md](docs/TECH_DEBT.md). Discuss fixes separately.
-- **Discuss every new decision before building it**: as a professional game designer, say what it
-  gives and what it costs, how it fits the game's direction, and recommend one option; then wait
-  for the user's answer (see `$roadmap-step`, step 1a). Point out objectively bad decisions
-  plainly. Mechanical follow-ups of an agreed decision need no discussion.
-- The docs hold only what is in force — decisions, steps, the current state — not history (that
-  is in git and the PRs). Keep them so: when a decision changes, rewrite the place it lives
-  instead of appending, and keep the docs free of contradictions.
-- Project skills live in `.agents/skills/`. Use `$roadmap-step` for the next step of the plan
-  and `$release` to ship a version to GitHub Pages. Use `$compose-track` to write a track by ear
-  with the user (see "Как делаем трек" in `docs/AUDIO.md`) and `$compose-background` to show
-  interactive HTML sketches for the user to choose from before implementing a backdrop
-  (see `docs/BACKGROUNDS.md`).
+- Отвечай пользователю и веди документацию на русском. Код, комментарии в коде,
+  сообщения коммитов и тексты запросов на слияние (PR) пиши на английском.
+- **Перед работой по плану прочитай [план развития](docs/ROADMAP.md).** В нём указаны
+  этапы, состав и статус каждого шага, а также принятые решения.
+- Перед крупным этапом оцени, подходит ли архитектура для предстоящих задач.
+  Сверься со [списком технических рисков](docs/TECH_DEBT.md). Исправления обсуждай отдельно.
+- **Каждое новое решение обсуждай до реализации.** Как геймдизайнер объясни пользу и цену
+  решения, его связь с направлением игры, порекомендуй один вариант и дождись ответа
+  пользователя (шаг 1а в `$roadmap-step`). Прямо указывай на объективно плохие решения.
+  Технические следствия уже согласованных решений повторно обсуждать не нужно.
+- В документах оставляй только действующие решения, шаги и текущее состояние.
+  Историю хранят Git и PR. При изменении решения перепиши соответствующий раздел
+  и устрани противоречия в других документах.
+- Инструкции проекта находятся в `.agents/skills/`. Для следующего шага плана используй
+  `$roadmap-step`, для выпуска версии на GitHub Pages — `$release`. Треки создавай
+  вместе с пользователем на слух по `$compose-track` (раздел «Как делаем трек» в
+  [руководстве по звуку](docs/AUDIO.md)). Перед реализацией фона покажи интерактивные
+  HTML-эскизы на выбор по `$compose-background` (см. [руководство по фонам](docs/BACKGROUNDS.md)).
 
-## Commands
+## Команды
 
 ```sh
-npm run dev           # http://localhost:3000/bouncewave/ (base path is /bouncewave/)
-npm test              # vitest, happy-dom
-npx tsc --noEmit -p . # types (npm run build also builds)
-npm run build:portal  # the build for a web game portal: dist-portal/, relative paths, no service worker
-npm run size          # after a build: the first load and the whole build vs their budget (CI runs it too)
-npm run lint
-npm run format:check  # prettier, Markdown included; npm run format fixes
-npm run test:e2e      # Playwright smoke: desktop, phone portrait and landscape (CI runs it too)
-npm run test:perf     # every background's frame time vs e2e/frameBudget.ts (CI runs it too)
-npm run test:visual   # every background vs its saved picture in e2e/__screenshots__ (local only)
-npm run sim           # balance report, AI against AI: levels, rallies, skills, challenges (local only)
-npm run render -- <song-id> ...    # a song rendered silently into renders/<id>/: pictures and a report (local only)
-npm run render:impact -- <scene>   # hits filmed frame by frame into renders/impact/<scene>/ (local only)
-npm run video -- <id>              # a video of e2e/video/videos.ts filmed into renders/video/<id>/ (local only)
+npm run dev           # Локальный сервер http://localhost:3000/bouncewave/ с базовым путём /bouncewave/
+npm test              # Модульные тесты Vitest в happy-dom
+npx tsc --noEmit -p . # Проверка типов. npm run build заодно собирает игру
+npm run build:portal  # Сборка для игрового портала в dist-portal/, относительные пути, без сервис-воркера
+npm run size          # После сборки сверяет первую загрузку и всю сборку с бюджетами, в том числе в CI
+npm run lint          # Проверка кода через ESLint
+npm run format:check  # Проверка Prettier, включая Markdown. npm run format исправляет форматирование
+npm run test:e2e      # Основные сценарии Playwright на компьютере и телефоне в обеих ориентациях, также в CI
+npm run test:perf     # Время кадра каждого фона относительно e2e/frameBudget.ts, также в CI
+npm run test:visual   # Сравнение фонов с эталонами в e2e/__screenshots__, только локально
+npm run sim           # Локальный отчёт о балансе игры ИИ против ИИ, уровнях, розыгрышах, навыках и испытаниях
+npm run render -- <song-id> ...    # Локальный рендер трека без воспроизведения, графики и отчёт в renders/<id>/
+npm run render:impact -- <scene>   # Покадровая съёмка ударов в renders/impact/<scene>/, только локально
+npm run video -- <id>              # Локальная запись ролика из e2e/video/videos.ts в renders/video/<id>/
 ```
 
-All four checks (tests, types, lint, format), the smoke and the frame budget must pass before a
-commit; CI runs them and the build size, and blocks the deploy otherwise. Run `test:perf` after anything that can make
-a frame heavier (a background, a layer, an effect, the simulation); raise a budget only for a
-reason, in the commit that needs it. Run `npm run sim` (a few minutes; `SIM_MATCHES=120` for finer numbers) after anything that
-changes the balance — a level, a skill, a challenge — and quote its tables. Run `test:visual` after anything that can change what a
-background draws; its baselines are Windows renders of `e2e/stand` (seeded randomness, fixed
-time). Update them with `npm run test:visual -- --update-snapshots` only for an intended change,
-after showing the user the new pictures. In the browser: `?debug` or F3 shows the debug dock (the FPS line,
-then a tab each for backgrounds, skills, modifiers and the sound stand); `?bg=<scene>` pins a background (scene ids in `src/shared/scenes.ts`);
-`?challenge=<id>` makes every match that challenge (ids in `src/match/challenges.ts`), its last
-verdict shown in the debug overlay; `?skills=arc,analyzer,reflex` gives the player those skills in every
-match against the CPU, `?cpuSkills=` the CPU (ids in `src/match/skills/Skill.ts`); the debug
-overlay has switches for both and counts their uses; `?mods=wind,darkness` plays quick matches with
-those modifiers (ids in `src/match/modifiers/Modifier.ts`), also switched in the debug overlay;
-`?song=neon-cathedral&part=chorus&mute=drums` holds the music to a song, its part and layers
-(`part=whole-form` plays the whole form in order, peaks included; `&lead=sax`, `&bass=bassSlap`,
-`&pad=strings`, `&kit=japan` swap the lead, bass, pad and kit on any song (the wider palette,
-`src/audio/music/palette.ts`); the debug overlay's sound stand, which also plays every action sound; song ids are titles in kebab case);
-`?tutorial=perfect` starts the tutorial at that step (ids in `src/match/tutorial.ts`).
+Перед коммитом должны пройти тесты, проверка типов, линтер, форматирование,
+основные браузерные сценарии и проверка бюджета кадра. CI дополнительно проверяет
+размер сборки. При ошибке публикация блокируется.
 
-## Architecture
+- Запускай `test:perf` после изменений, которые могут увеличить время кадра
+  (фон, слой, эффект, симуляция). Повышай бюджет только с обоснованием и в том же
+  коммите, который требует повышения.
+- После изменения баланса уровня, навыка или испытания запускай `npm run sim` и приводи
+  таблицы из отчёта. Симуляция занимает несколько минут. Для более точной оценки
+  задай `SIM_MATCHES=120`.
+- После изменений отрисовки фона запускай `test:visual`. Эталоны сняты в Windows
+  на стенде `e2e/stand` с заданными зерном и временем. Обновляй их командой
+  `npm run test:visual -- --update-snapshots` только при намеренном изменении,
+  после показа новых кадров пользователю и его согласия.
 
-**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** has the layers, what may import what, one frame
-step by step, the match's building blocks, how to add each kind of thing (background, song,
-setting, paddle, rules, lineup, mode, screen, skill, modifier, a listener to the match), the
-builds and the stands in `e2e/`. Read it before adding a feature.
+## Отладка в браузере
 
-For background work, read [docs/SCENE_ENGINE.md](docs/SCENE_ENGINE.md). Scene factories
-are lazy. Only the visible scene advances. Release cached canvases on eviction and keep
-logical state. Add a layout seed in `e2e/stand/stand.ts` for each new scene.
+`?debug` или F3 открывает панель отладки. В ней есть счётчик кадров в секунду и
+вкладки фонов, навыков, модификаторов и звукового стенда.
 
-`src/app/Game.ts` is the composition root and the frame loop; what is played is a `Session`
-(`app/sessions/`), which `Game` holds without asking which mode it is. `src/match/` is the game itself
-(rules, simulation, AI); `fx/`, `render/`, `audio/`, `ui/` present it; `input/` feeds it;
-`settings/`, `i18n/` serve everything; `profile/` saves what outlasts a visit (versioned, with
-migrations); `shared/` imports nothing from the project.
+- `?bg=<scene>` закрепляет фон. Идентификаторы сцен см. в `src/shared/scenes.ts`.
+- `?challenge=<id>` запускает выбранное испытание в каждом матче. Идентификаторы
+  см. в `src/match/challenges.ts`. Панель показывает последний результат.
+- `?skills=arc,analyzer,reflex` выдаёт навыки игроку в каждом матче против ИИ,
+  `?cpuSkills=` — противнику. Идентификаторы см. в `src/match/skills/Skill.ts`.
+  На панели можно менять навыки обеих сторон и смотреть число применений.
+- `?mods=wind,darkness` включает модификаторы в быстрых матчах. Они доступны и
+  на панели. Идентификаторы см. в `src/match/modifiers/Modifier.ts`.
+- `?song=neon-cathedral&part=chorus&mute=drums` закрепляет трек и часть, отключает
+  ударные. Идентификатор трека — название в нижнем регистре с дефисами.
+  `part=whole-form` воспроизводит все части по порядку, включая пики.
+  `&lead=sax`, `&bass=bassSlap`, `&pad=strings` и `&kit=japan` заменяют ведущий
+  инструмент, бас, подклад и набор ударных на любом треке. Палитра задана в
+  `src/audio/music/palette.ts`. На звуковом стенде также можно послушать каждый звук действия.
+- `?tutorial=perfect` начинает обучение с указанного шага. Идентификаторы см. в `src/match/tutorial.ts`.
 
-Rules that keep it clean (`tests/architecture.test.ts` checks every layer's imports against the
-table in `docs/ARCHITECTURE.md`):
+## Архитектура
 
-- `match/` imports only `match/` and `shared/`; `shared/` imports nothing from the project.
-- The match reports through `MatchEvent`s on `Game`'s `matchEvents` (`shared/EventBus.ts`);
-  whatever reacts to it subscribes itself (`listenTo(events)`) and never changes the outcome. A
-  listener that throws is reported; the rest still hear the event.
-- The match runs in fixed steps of 1/240 s (`app/FixedStep.ts`) with injected randomness, so a
-  seed and inputs replay it; presentation may use `Math.random`. Draw `ball.drawX/drawY` and
-  `paddle.drawY` (between the last two steps), never `x`/`y`.
-- A match is `MatchRules` (`flow.rules`: winning score, Overdrive, balls) played by a `Lineup`
-  (a `PaddleController` and an Overdrive flag per paddle). Never read `WINNING_SCORE`, never
-  branch on "paddle 0 is the player": ask the rules and the lineup.
-- Paddles are a list, each with a `side` and a `PaddleSpec` (`paddle.spec`: size, perfect zone,
-  power, steer, speed); read sizes from the spec, never the global `PADDLE`. Points belong to the
-  side (`flow.scores`). Balls are a list (`flow.balls`); the first ball out ends the point; the
-  camera and the drama follow `flow.leadBall`.
-- Everything with listeners or timers has `dispose()`; DOM listeners go through an
-  `AbortController`.
-- Every new string exists in both languages; every new screen effect honours
-  `prefers-reduced-motion`; everything works on a phone in either orientation (`isRotated`: the
-  stage is turned in CSS on a portrait phone).
-- Every paddle that charges Overdrive draws its meter (`flow.overdriveCharges`): a person's,
-  and in a quick match the CPU's at Hard and Insane (`rules.cpuOverdrive`); the classic look has
-  no Overdrive and no skills at all. In a match of two
-  (the session's `isTwoPlayers`, `flow.isTwoPlayer`) the end names the winner and is always a win;
-  otherwise outside the match the left side is still taken to be the player (whose win the
-  finale and menus show).
+Перед добавлением функции прочитай [описание архитектуры](docs/ARCHITECTURE.md).
+В нём разобраны зависимости слоёв, ход кадра, устройство матча, расширение игры,
+сборки и стенды в `e2e/`.
 
-## Code style
+Для работы над фонами прочитай [план движка сцен](docs/SCENE_ENGINE.md).
+Создавай сцены по мере необходимости. На каждом кадре обновляй только видимую сцену.
+При вытеснении освобождай холсты, сохраняя состояние сцены. Для каждой новой сцены
+задай зерно композиции в `e2e/stand/stand.ts`.
 
-- Comments say why, in full sentences, as densely as the surrounding code; tuning constants are
-  grouped in `UPPER_SNAKE` objects with units in comments.
-- `@/` alias for imports; `private readonly` where possible; no default exports.
-- Tests live in `tests/*.test.ts`; canvas and audio fakes are in `tests/helpers/`.
-- Tests depend on neither their order (`npx vitest run --sequence.shuffle`) nor randomness
-  (seeded where there is any); a timing check in the browser judges by the best of a few takes,
-  as a CI runner's timers come late on their own now and then.
+`src/app/Game.ts` собирает компоненты и управляет циклом кадров. `Game` хранит
+`Session` из `app/sessions/` и работает с ней без проверки конкретного режима.
+В `src/match/` находятся правила, симуляция и ИИ. Слои `fx/`, `render/`, `audio/`
+и `ui/` отвечают за представление игры, `input/` — за ввод, `settings/` и `i18n/` —
+за настройки и перевод. В `profile/` хранятся данные между запусками с версиями и миграциями.
+
+`tests/architecture.test.ts` проверяет импорты по таблице слоёв в `docs/ARCHITECTURE.md`.
+Соблюдай следующие правила.
+
+- `match/` импортирует только из `match/` и `shared/`. У `shared/` нет зависимостей внутри проекта.
+- Матч передаёт события `MatchEvent` через `matchEvents` в `Game` (`shared/EventBus.ts`).
+  Получатель сам подписывается через `listenTo(events)` и не меняет исход матча.
+  Если один обработчик выдаёт ошибку, она попадает в отчёт, а остальные получают событие.
+- Симуляция идёт с шагом 1/240 с (`app/FixedStep.ts`). Источник случайности передаётся
+  извне, поэтому зерно и ввод позволяют повторить матч. Для отображения допустим
+  `Math.random`. Рисуй по `ball.drawX`, `ball.drawY` и `paddle.drawY`, интерполированным
+  между двумя последними шагами. Не используй для этого `x` и `y`.
+- Правила `MatchRules` доступны через `flow.rules` и задают счёт до победы, Overdrive
+  и мячи. Состав `Lineup` задаёт `PaddleController` и доступность Overdrive для каждой
+  ракетки. Не читай `WINNING_SCORE` и не считай ракетку с индексом 0 ракеткой игрока.
+- У каждой ракетки в списке есть `side` и `PaddleSpec`. Размеры, идеальную зону,
+  силу, доворот и скорость бери из `paddle.spec`. Не используй глобальный `PADDLE`
+  для размеров. Очки принадлежат стороне (`flow.scores`). Из списка `flow.balls`
+  первый вылетевший мяч завершает розыгрыш. Камера и эффекты следуют за `flow.leadBall`.
+- У каждого объекта с подписками или таймерами должен быть `dispose()`.
+  Подключай обработчики DOM через `AbortController`.
+- Добавляй строки интерфейса на обоих языках. Учитывай `prefers-reduced-motion` в новых
+  экранных эффектах. Проверяй обе ориентации телефона. В портрете при `isRotated`
+  игровое поле поворачивается средствами CSS.
+- Показывай шкалу каждой ракетки, которая заряжает Overdrive (`flow.overdriveCharges`).
+  Это ракетки людей, а в быстром матче на «Сложной» и «Безумии» ещё и ракетка ИИ
+  (`rules.cpuOverdrive`). В классическом облике нет Overdrive и навыков.
+- В игре вдвоём (`isTwoPlayers` у сессии, `flow.isTwoPlayer`) финал всегда победный
+  и называет победителя. В остальных режимах финал и меню считают игроком левую сторону.
+
+## Стиль кода
+
+- В комментариях полными предложениями объясняй причины решений. Сохраняй плотность
+  комментариев окружающего кода. Настроечные константы группируй в объекты
+  `UPPER_SNAKE`, единицы измерения указывай в комментариях.
+- Для импортов используй псевдоним `@/`. По возможности используй `private readonly`.
+  Не экспортируй значения по умолчанию.
+- Тесты находятся в `tests/*.test.ts`, имитации Canvas и звука — в `tests/helpers/`.
+- Тесты должны проходить в любом порядке (`npx vitest run --sequence.shuffle`).
+  Фиксируй зерно случайности. В браузерных проверках времени бери лучший результат
+  нескольких попыток, поскольку таймеры в CI иногда запаздывают.
 
 ## Git
 
-- Work on a branch (`feature/…`, `fix/…`, `ci/…`, `chore/…`, `foundation/…`), never on `main`;
-  `main` changes only through merged pull requests.
-- Commit messages: an imperative subject line describing the change for a player or developer, a
-  blank line, then a wrapped body on what was wrong and what changed. End with the
-  `Co-Authored-By` line from the session's attribution.
-- For a pull request, push the branch with `git push -u origin <branch>` when authorized.
-  If GitHub access is unavailable, give the user the push command. Provide the PR link
-  (`https://github.com/goldinites/bouncewave/pull/new/<branch>`) and a description in English.
-- A step that needs the work of an unmerged branch is stacked on it and goes into the same PR
-  (5.2b rides on 5.6b), rather than waiting for the merge.
+- Работай в отдельной ветке (`feature/…`, `fix/…`, `ci/…`, `chore/…`, `foundation/…`).
+  Изменения попадают в `main` только через слияние PR.
+- Начни сообщение коммита с заголовка в повелительном наклонении, описывающего изменение
+  для игрока или разработчика. После пустой строки объясни проблему и решение, разбив
+  текст на строки. Заверши строкой `Co-Authored-By` с данными соавтора текущего сеанса.
+- С разрешения пользователя отправь ветку командой `git push -u origin <branch>`.
+  Если GitHub недоступен, передай пользователю команду отправки. Дай ссылку
+  `https://github.com/goldinites/bouncewave/pull/new/<branch>` и описание PR на английском.
+- Если шаг зависит от ещё не слитой ветки, продолжай работу поверх неё в том же PR,
+  не дожидаясь слияния (например, 5.2b поверх 5.6b).
