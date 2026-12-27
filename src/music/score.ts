@@ -5,11 +5,11 @@ import {
   DrumPatternName,
   GlitchPatternName,
   StabPatternName,
-} from '@/audio/music/patterns';
-import { KitName } from '@/audio/music/kits';
-import { RoomName } from '@/audio/music/rooms';
-import { Chord, parseChord, parseNote } from '@/audio/music/theory';
-import { FxHitId } from '@/audio/samples/percussion';
+} from '@/music/patterns';
+import { KitName } from '@/music/kits';
+import { RoomName } from '@/music/rooms';
+import { Chord, parseChord, parseNote } from '@/music/theory';
+import { FxHitId } from '@/music/samples/percussion';
 import { SceneId } from '@/shared/scenes';
 
 /** A place in the game with music of its own, whatever the backdrop: the menus, the tutorial. */
@@ -62,7 +62,7 @@ export type LeadVoice =
   | 'pluck'
   | 'koto'
   | 'flute'
-  // Auditioned on the stand (audio/samples/leads.ts): soft, brass, hard-sync and PWM leads
+  // Auditioned on the stand (music/samples/leads.ts): soft, brass, hard-sync and PWM leads
   | 'soft'
   | 'brass'
   | 'sync'
@@ -89,7 +89,7 @@ export type LeadVoice =
   | 'chip'
   | 'crush';
 
-/** The rendered basses (audio/samples/pitched.ts); a plain oscillator type plays live. */
+/** The rendered basses (music/samples/pitched.ts); a plain oscillator type plays live. */
 export type BassVoice = 'bassSaw' | 'bassReese' | 'bassFm' | 'bass808' | 'bassSlap' | 'bassGrowl';
 
 /** The pad's sound: the synth's own, a string section, or swelling backwards. */
@@ -144,7 +144,7 @@ export interface SectionDef {
   /** What plays the stabs in this section; brass if left out. */
   stabsVoice?: StabVoice;
   /**
-   * One-shot sounds struck on a pattern, on the fx layer (audio/samples/percussion.ts, FX_HITS):
+   * One-shot sounds struck on a pattern, on the fx layer (music/samples/percussion.ts, FX_HITS):
    * a character a sixteenth, the pattern repeating through the section — `X` accented, `x`
    * normal, `o` soft, `.` silent.
    */
@@ -243,7 +243,7 @@ export interface SongDef {
    * the game.
    */
   sketch?: boolean;
-  /** The song's drums (audio/music/kits.ts); synthwave if left out. */
+  /** The song's drums (music/kits.ts); synthwave if left out. */
   kit?: KitName;
   /**
    * dB the song is turned up or down by, so the songs sound equally loud: read off the listening
@@ -257,7 +257,7 @@ export interface SongDef {
    * left out.
    */
   transitions?: TransitionStyle;
-  /** The space the song plays in (audio/music/rooms.ts); the plate if left out. */
+  /** The space the song plays in (music/rooms.ts); the plate if left out. */
   room?: RoomName;
   /**
    * How deep the bass and pads dip under the kick, as a share of the full sidechain: 1 for the

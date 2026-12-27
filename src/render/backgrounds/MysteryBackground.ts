@@ -1,5 +1,5 @@
 import { COURT } from '@/match/config';
-import { BackgroundFrame } from '@/render/backgrounds/Background';
+import { BackgroundFrame } from '@/scenes/Background';
 import { COLORS } from '@/shared/palette';
 import { TWO_PI } from '@/shared/math';
 

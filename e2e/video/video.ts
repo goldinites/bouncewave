@@ -46,7 +46,7 @@ const FORMATS = {
 const TITLE = { SIZE: { vertical: 92, wide: 84 }, GLOW: 28, FADE: 0.08 } as const;
 
 type MatchEvent = import('@/match/MatchFlow').MatchEvent;
-type MusicState = import('@/audio/music/intensity').MusicState;
+type MusicState = import('@/music/intensity').MusicState;
 type RenderFrame = import('@/render/scene').RenderFrame;
 type Shot = import('./videos').Shot;
 type Video = import('./videos').Video;
@@ -74,13 +74,13 @@ const { Renderer } = await import('@/render/Renderer');
 const { gameFont } = await import('@/shared/fonts');
 const { COLORS } = await import('@/shared/palette');
 const { Mixer } = await import('@/audio/Mixer');
-const { MusicEngine } = await import('@/audio/music/MusicEngine');
-const { soundsFor } = await import('@/audio/music/palette');
-const { STEPS_PER_BAR } = await import('@/audio/music/score');
-const { SONGS } = await import('@/audio/music/songs');
+const { MusicEngine } = await import('@/music/MusicEngine');
+const { soundsFor } = await import('@/music/palette');
+const { STEPS_PER_BAR } = await import('@/music/score');
+const { SONGS } = await import('@/audio/songs');
 const { ACTION_PITCHED, ACTION_SAMPLES } = await import('@/audio/samples/actions');
-const { SampleBank } = await import('@/audio/samples/SampleBank');
-const { TRANSITION_SAMPLES } = await import('@/audio/samples/transitions');
+const { SampleBank } = await import('@/synthesis/SampleBank');
+const { TRANSITION_SAMPLES } = await import('@/music/samples/transitions');
 const { SoundEffects } = await import('@/audio/sfx/SoundEffects');
 const { ScriptedController } = await import('../shared/ScriptedController');
 const { VIDEOS, wide } = await import('./videos');
@@ -448,7 +448,7 @@ async function renderAudio(): Promise<string> {
   // The game's audio is written for a live context; an offline one has all it uses
   const ac = context as unknown as AudioContext;
   const mixer = new Mixer(ac);
-  const music = new MusicEngine();
+  const music = new MusicEngine(SONGS);
   music.audition(song.id);
   music.init(ac, mixer.music, bank, 'manual');
   // The room is built off a timer, out of the scheduler's tick

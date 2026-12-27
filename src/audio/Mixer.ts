@@ -1,4 +1,4 @@
-import { createSoftClipper, dbToGain, gainToDb } from '@/audio/curves';
+import { createSoftClipper, dbToGain, gainToDb } from '@/synthesis/curves';
 import { clamp } from '@/shared/math';
 
 // The master's safety: a fast compressor catches peaks, a soft clipper rounds off what slips past

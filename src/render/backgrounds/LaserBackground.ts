@@ -1,5 +1,5 @@
 import { COURT } from '@/match/config';
-import { Background, BackgroundFrame } from '@/render/backgrounds/Background';
+import { Background, BackgroundFrame } from '@/scenes/Background';
 import { mixHexColors } from '@/shared/math';
 import { COLORS } from '@/shared/palette';
 

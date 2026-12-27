@@ -4,7 +4,7 @@
  * report. Pure, so the unit tests check it (tests/trackAnalysis.test.ts); the render page
  * (render.ts) feeds it the rendered samples.
  */
-import { MelodyNote, Section, STEPS_PER_BAR } from '@/audio/music/score';
+import { MelodyNote, Section, STEPS_PER_BAR } from '@/music/score';
 
 export const ANALYSIS = {
   FFT_SIZE: 4096, // samples: 11.7 Hz bins at 48 kHz, fine enough for a bass line

@@ -1,5 +1,5 @@
 import { GameState } from '@/match/GameState';
-import { BackgroundMood } from '@/render/backgrounds/Background';
+import { BackgroundMood } from '@/scenes/Background';
 import { approach } from '@/shared/math';
 
 // The backdrop's lights during play: at full climax they rise only to CLIMAX_MAX so the court

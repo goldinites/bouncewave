@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, Mock, vi } from 'vitest';
 import { COURT } from '@/match/config';
-import { AudioSpectrum } from '@/render/backgrounds/AudioSpectrum';
-import { Background } from '@/render/backgrounds/Background';
+import { AudioSpectrum } from '@/scenes/AudioSpectrum';
+import { Background } from '@/scenes/Background';
 import { MysteryBackground } from '@/render/backgrounds/MysteryBackground';
 import { BackgroundRenderer } from '@/render/BackgroundRenderer';
 import { SceneId } from '@/shared/scenes';

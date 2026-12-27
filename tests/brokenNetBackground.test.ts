@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AudioSpectrum } from '@/render/backgrounds/AudioSpectrum';
+import { AudioSpectrum } from '@/scenes/AudioSpectrum';
 import { BrokenNetBackground } from '@/render/backgrounds/BrokenNetBackground';
 import { BackgroundRenderer } from '@/render/BackgroundRenderer';
 import { seededRandom } from '@/shared/random';

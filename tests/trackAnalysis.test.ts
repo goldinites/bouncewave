@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STEPS_PER_BAR } from '@/audio/music/score';
+import { STEPS_PER_BAR } from '@/music/score';
 import {
   ANALYSIS,
   bandPowers,

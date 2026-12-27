@@ -1,7 +1,7 @@
-import { Arrangement, BASS_LOW } from '@/audio/music/Arrangement';
-import { Conductor, WHOLE_FORM } from '@/audio/music/Conductor';
-import { Harmony, HarmonyTimeline } from '@/audio/music/HarmonyTimeline';
-import { Instruments } from '@/audio/music/Instruments';
+import { Arrangement, BASS_LOW } from '@/music/Arrangement';
+import { Conductor, WHOLE_FORM } from '@/music/Conductor';
+import { Harmony, HarmonyTimeline } from '@/music/HarmonyTimeline';
+import { Instruments } from '@/music/Instruments';
 import {
   getTargetIntensity,
   getWantedTier,
@@ -9,12 +9,12 @@ import {
   MusicState,
   followClimax,
   stepIntensity,
-} from '@/audio/music/intensity';
-import { MusicGraph } from '@/audio/music/MusicGraph';
-import { soundsFor, unneeded, VoiceOverrides } from '@/audio/music/palette';
-import { DEFAULT_ROOM } from '@/audio/music/rooms';
-import { finaleSting, FinaleSting } from '@/audio/music/sting';
-import { SampleBank } from '@/audio/samples/SampleBank';
+} from '@/music/intensity';
+import { MusicGraph } from '@/music/MusicGraph';
+import { soundsFor, unneeded, VoiceOverrides } from '@/music/palette';
+import { DEFAULT_ROOM } from '@/music/rooms';
+import { finaleSting, FinaleSting } from '@/music/sting';
+import { SampleBank } from '@/synthesis/SampleBank';
 import {
   chordAt,
   LeadVoice,
@@ -25,10 +25,9 @@ import {
   Song,
   STEPS_PER_BAR,
   Tier,
-} from '@/audio/music/score';
-import { SONGS } from '@/audio/music/songs';
-import { StepScheduler } from '@/audio/music/StepScheduler';
-import { placeAbove } from '@/audio/music/theory';
+} from '@/music/score';
+import { StepScheduler } from '@/music/StepScheduler';
+import { placeAbove } from '@/music/theory';
 import { GameState } from '@/match/GameState';
 import { clamp } from '@/shared/math';
 import { SceneId } from '@/shared/scenes';
@@ -61,8 +60,8 @@ interface StingPlay {
 }
 
 /** A song that plays behind any backdrop, at random: what the music opens with. */
-function pickSharedSong(): number {
-  const shared = SONGS.flatMap((song, i) => (song.scene === undefined && !song.sketch ? [i] : []));
+function pickSharedSong(songs: readonly Song[]): number {
+  const shared = songs.flatMap((song, i) => (song.scene === undefined && !song.sketch ? [i] : []));
   return shared[Math.floor(Math.random() * shared.length)] ?? 0;
 }
 
@@ -124,7 +123,7 @@ export class MusicEngine {
   private currentStep = 0;
   /** The step the bars are counted from: a sting starts its own, and the music after it too. */
   private barStart = 0;
-  private readonly conductor = new Conductor(SONGS, pickSharedSong());
+  private readonly conductor: Conductor;
   private scheduler: StepScheduler | null = null;
   // The listening stand's overrides (src/debug/SoundStand.ts); null lets the game lead
   private readonly mutedLayers = new Set<MusicLayer>();
@@ -132,6 +131,11 @@ export class MusicEngine {
   private pinnedClimax: number | null = null;
   private pinnedDrama: number | null = null;
   private pinnedOvertime: boolean | null = null;
+
+  constructor(private readonly songs: readonly Song[]) {
+    if (!songs.length) throw new Error('MusicEngine requires at least one song.');
+    this.conductor = new Conductor(songs, pickSharedSong(songs));
+  }
 
   /**
    * Builds the audio graph and starts the scheduler; safe to call more than once.
@@ -319,12 +323,12 @@ export class MusicEngine {
       conductor.pinTo(null);
       return true;
     }
-    const songIndex = SONGS.findIndex((song) => song.id === songId);
+    const songIndex = this.songs.findIndex((song) => song.id === songId);
     if (songIndex < 0) return false;
     const sectionIndex =
       part === null || part === WHOLE_FORM
         ? part
-        : SONGS[songIndex].sections.findIndex((s) => s.name === part);
+        : this.songs[songIndex].sections.findIndex((s) => s.name === part);
     if (sectionIndex === -1) return false;
     conductor.pinTo(songIndex, sectionIndex, this.wantedTier(), fromStep);
     // Before the first step there is nothing to finish: start the song right away
@@ -348,7 +352,7 @@ export class MusicEngine {
   }
 
   /**
-   * Renders the sounds beyond the core palette a song plays (audio/music/palette.ts), and its
+   * Renders the sounds beyond the core palette a song plays (music/palette.ts), and its
    * room, ahead of it: called while it waits its turn, so they are ready by its first bar. A sound already
    * rendered is skipped.
    */

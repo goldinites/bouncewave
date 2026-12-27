@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MenuBackdrops } from '@/app/MenuBackdrops';
-import { Song } from '@/audio/music/score';
+import { Song } from '@/music/score';
 
 const MENUS = { place: 'menu' } as Song;
 const OTHER = {} as Song;

@@ -6,7 +6,7 @@ import { Paddle } from '@/match/Paddle';
 import { Scores } from '@/match/side';
 import { ShotRead } from '@/match/skills/Skill';
 import { TimeWarp } from '@/match/skills/SkillSet';
-import { BackgroundMood } from '@/render/backgrounds/Background';
+import { BackgroundMood } from '@/scenes/Background';
 import { FinalScoreSign } from '@/render/FinalScoreRenderer';
 import { HudCondition } from '@/render/HudRenderer';
 import { ParticleView } from '@/render/particles';

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createReverbImpulse, dbToGain, gainToDb, softClipCurve } from '@/audio/curves';
+import { createReverbImpulse, dbToGain, gainToDb, softClipCurve } from '@/synthesis/curves';
 import { Mixer } from '@/audio/Mixer';
-import { Instruments } from '@/audio/music/Instruments';
-import { MusicGraph } from '@/audio/music/MusicGraph';
-import { MINOR_TRIAD } from '@/audio/music/theory';
-import { SampleBank } from '@/audio/samples/SampleBank';
+import { Instruments } from '@/music/Instruments';
+import { MusicGraph } from '@/music/MusicGraph';
+import { MINOR_TRIAD } from '@/music/theory';
+import { SampleBank } from '@/synthesis/SampleBank';
 import { getClimbingRallyNote } from '@/audio/sfx/harmony';
 import { heatLevel, SoundEffects } from '@/audio/sfx/SoundEffects';
 import { midiToFrequency } from '@/shared/math';

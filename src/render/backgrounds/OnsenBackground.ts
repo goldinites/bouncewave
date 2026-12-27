@@ -1,5 +1,5 @@
-import { BackdropBall, Background, BackgroundFrame } from '@/render/backgrounds/Background';
-import { newCanvas, SceneLayers, SceneLayout, sceneLayout } from '@/render/backgrounds/SceneLayers';
+import { BackdropBall, Background, BackgroundFrame } from '@/scenes/Background';
+import { newCanvas, SceneLayers, SceneLayout, sceneLayout } from '@/scenes/SceneLayers';
 import {
   OnsenLeague,
   RAFT,
@@ -11,7 +11,7 @@ import {
 import { clamp, mixHexColors, randomRange, TWO_PI } from '@/shared/math';
 
 /*
- * The onsen resort of the 80s at night (7б.1, the night valley):
+ * The onsen resort of the 80s at night (7.1, the night valley):
  * stars, ridges in haze, a gondola cable across the sky, ski-run lights down the slope, chalets
  * among snowy cedars; on the left Hotel Saru with a neon macaque in its snowy gable and a
  * cyan vertical one on its corner; the hot spring in front hosts a miniature match.
@@ -1752,6 +1752,7 @@ export class OnsenBackground implements Background {
     sky: { depth: DEPTH.SKY, still: PLANES.sky, animate: this.animateSky.bind(this) },
     forest: { depth: DEPTH.FOREST, still: PLANES.forest, animate: this.animateForest.bind(this) },
     bank: { depth: DEPTH.BANK, still: PLANES.bank, animate: this.animateBank.bind(this) },
+    fog: { depth: DEPTH.BANK, animate: this.animateFog.bind(this) },
     bathers: { depth: DEPTH.BATHERS, animate: this.animateBathers.bind(this) },
     steam: { depth: DEPTH.STEAM, animate: this.animateSteam.bind(this) },
     front: { depth: DEPTH.FRONT, still: PLANES.front, animate: this.animateFront.bind(this) },
@@ -1760,10 +1761,24 @@ export class OnsenBackground implements Background {
   };
   // Keep the full set of cached planes when a preview changes the drawing order or visibility.
   protected readonly visibleLayers = Object.values(this.composition);
-  private readonly layers = new SceneLayers<Plan, ResortFrame>(makePlan, VIEW, this.visibleLayers, {
-    prepare: (scale) => this.league.prepare(scale, newCanvas),
-    release: () => this.releaseSprites(),
-  });
+  protected readonly layers = new SceneLayers<Plan, ResortFrame>(
+    makePlan,
+    VIEW,
+    this.visibleLayers,
+    {
+      prepare: (scale) => this.league.prepare(scale, newCanvas),
+      release: () => this.releaseSprites(),
+    },
+  );
+  /** Count simulated particles, including faint ones that may skip a draw call. */
+  protected get particleCounts() {
+    return {
+      forest: this.snowFar.length,
+      flakes: this.snowNear.length,
+      steam: this.steam.length,
+      fog: STEAM.BANK_PUFFS + Math.ceil(STEAM.BANK_PUFFS / 3) * 7,
+    };
+  }
   private readonly snowFar = Array.from({ length: SNOW_FAR.COUNT }, () =>
     newFlake(SNOW_FAR.FALL, SNOW_FAR.SIZE),
   );
@@ -2007,12 +2022,8 @@ export class OnsenBackground implements Background {
     ctx.globalAlpha = 1;
   }
 
-  private animateBank(
-    { ctx, time, lights, heat, neon, pulse }: ResortFrame,
-    plan: Plan,
-    b: number,
-  ): void {
-    const { bank, hotel, door, height: H } = plan;
+  private animateBank({ ctx, time, lights, heat, neon }: ResortFrame, plan: Plan, b: number): void {
+    const { bank, hotel, door } = plan;
     const scale = this.layers.scale;
     for (const [x, y] of plan.glows)
       this.stamp(ctx, this.glows.amber, b + x, y, 14, 0.18 * lights, true);
@@ -2079,6 +2090,10 @@ export class OnsenBackground implements Background {
     }
     const bathers = this.layers.offset(DEPTH.BATHERS);
     this.renderWater(ctx, plan, b, bathers, time, neon, lights);
+  }
+
+  private animateFog({ ctx, time, heat, pulse }: ResortFrame, plan: Plan, b: number): void {
+    const { bank, height: H } = plan;
     // A low cloud rolls along the shore. Colour comes from the two signs.
     for (let i = 0; i < STEAM.BANK_PUFFS; i++) {
       const u = (i + 0.5) / STEAM.BANK_PUFFS;

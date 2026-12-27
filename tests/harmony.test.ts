@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Harmony } from '@/audio/music/HarmonyTimeline';
-import { BASS_LOW } from '@/audio/music/Arrangement';
-import { SONGS } from '@/audio/music/songs';
-import { MINOR_TRIAD, placeAbove } from '@/audio/music/theory';
+import { Harmony } from '@/music/HarmonyTimeline';
+import { BASS_LOW } from '@/music/Arrangement';
+import { SONGS } from '@/audio/songs';
+import { MINOR_TRIAD, placeAbove } from '@/music/theory';
 import { getClimbingRallyNote, getRallyNote, getWallNote, MELODY_LOW } from '@/audio/sfx/harmony';
 
 const A_MINOR: Harmony = { root: 33, chord: MINOR_TRIAD };

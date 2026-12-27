@@ -1,11 +1,11 @@
-import { KITS, KitName } from '@/audio/music/kits';
-import { BassVoice, LeadVoice, PadVoice, Song, StabVoice } from '@/audio/music/score';
-import { EXTRA_PITCHED, ExtraPitchedId } from '@/audio/samples/extra';
-import { EXTRA_LEADS, LEAD_SAMPLE_FOR, LOW_TWINS } from '@/audio/samples/leads';
-import { DRUM_SAMPLES } from '@/audio/samples/drums';
-import { EXTRA_DRUMS, FX_HITS } from '@/audio/samples/percussion';
-import { PITCHED_SAMPLES, PitchedSampleId } from '@/audio/samples/pitched';
-import { PitchedRecipe, SampleRecipe } from '@/audio/samples/SampleBank';
+import { KITS, KitName } from '@/music/kits';
+import { BassVoice, LeadVoice, PadVoice, Song, StabVoice } from '@/music/score';
+import { EXTRA_PITCHED, ExtraPitchedId } from '@/music/samples/extra';
+import { EXTRA_LEADS, LEAD_SAMPLE_FOR, LOW_TWINS } from '@/music/samples/leads';
+import { DRUM_SAMPLES } from '@/music/samples/drums';
+import { EXTRA_DRUMS, FX_HITS } from '@/music/samples/percussion';
+import { PITCHED_SAMPLES, PitchedSampleId } from '@/music/samples/pitched';
+import { PitchedRecipe, SampleRecipe } from '@/synthesis/SampleBank';
 
 /** The listening stand's swaps, heard on any song: another lead, bass, pad or kit. */
 export interface VoiceOverrides {

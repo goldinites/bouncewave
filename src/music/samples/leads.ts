@@ -1,6 +1,6 @@
-import { LeadVoice } from '@/audio/music/score';
-import { LOOP, LOOPED, PITCHED_SAMPLES, PitchedSampleId } from '@/audio/samples/pitched';
-import { PitchedRecipe, RENDER_RATE } from '@/audio/samples/SampleBank';
+import { LeadVoice } from '@/music/score';
+import { LOOP, LOOPED, PITCHED_SAMPLES, PitchedSampleId } from '@/music/samples/pitched';
+import { PitchedRecipe, RENDER_RATE } from '@/synthesis/SampleBank';
 import {
   cents,
   chain,
@@ -13,7 +13,7 @@ import {
   osc,
   pluckedString,
   pulseWave,
-} from '@/audio/samples/synth';
+} from '@/synthesis/synth';
 
 // The melodies sit between G4 and D6: four roots cover it within three semitones
 const ROOTS = [65, 71, 77, 83];

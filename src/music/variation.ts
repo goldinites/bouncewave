@@ -1,4 +1,4 @@
-import { Feel, STEPS_PER_BAR } from '@/audio/music/score';
+import { Feel, STEPS_PER_BAR } from '@/music/score';
 import { seededRandom } from '@/shared/random';
 
 /**

@@ -1,6 +1,6 @@
-import { Chord, isChordTone } from '@/audio/music/theory';
-import { DrumSampleId } from '@/audio/samples/drums';
-import { ExtraDrumId } from '@/audio/samples/percussion';
+import { Chord, isChordTone } from '@/music/theory';
+import { DrumSampleId } from '@/music/samples/drums';
+import { ExtraDrumId } from '@/music/samples/percussion';
 
 /** What a drum part plays, whatever the kit: the arrangement asks for roles, a kit names sounds. */
 export type DrumRole =

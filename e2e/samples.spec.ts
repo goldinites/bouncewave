@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * The instruments rendered from code (audio/samples), checked in a real browser, which unit
+ * The instruments rendered from code (music/samples and audio/samples), checked in a real browser, which unit
  * tests can't do: every one renders, sounds, has died away by its end (a sound cut off mid-tail
  * clicks), and the lot stays within the budgets of docs/AUDIO.md.
  */
@@ -20,13 +20,13 @@ test('renders every drum sound, sounding, dying away, within budget', async ({ p
   await page.goto('./');
   const report = await page.evaluate(async () => {
     // The dev server serves the sources, so the bank is rendered here exactly as in the game
-    const source = (path: string) => `/bouncewave/src/audio/samples/${path}`;
+    const source = (path: string) => `/bouncewave/src/${path}`;
     const { SampleBank } = (await import(
-      /* @vite-ignore */ source('SampleBank.ts')
-    )) as typeof import('../src/audio/samples/SampleBank');
+      /* @vite-ignore */ source('synthesis/SampleBank.ts')
+    )) as typeof import('../src/synthesis/SampleBank');
     const { DRUM_SAMPLES } = (await import(
-      /* @vite-ignore */ source('drums.ts')
-    )) as typeof import('../src/audio/samples/drums');
+      /* @vite-ignore */ source('music/samples/drums.ts')
+    )) as typeof import('../src/music/samples/drums');
     const bank = new SampleBank();
     await bank.render(48000, DRUM_SAMPLES);
     const sounds = Object.entries(DRUM_SAMPLES).map(([id, recipe]) => {
@@ -72,12 +72,12 @@ test('renders every action sound’s layers, sounding, dying away, within budget
 }) => {
   await page.goto('./');
   const report = await page.evaluate(async () => {
-    const source = (path: string) => `/bouncewave/src/audio/samples/${path}`;
+    const source = (path: string) => `/bouncewave/src/${path}`;
     const { SampleBank } = (await import(
-      /* @vite-ignore */ source('SampleBank.ts')
-    )) as typeof import('../src/audio/samples/SampleBank');
+      /* @vite-ignore */ source('synthesis/SampleBank.ts')
+    )) as typeof import('../src/synthesis/SampleBank');
     const { ACTION_PITCHED, ACTION_SAMPLES } = (await import(
-      /* @vite-ignore */ source('actions.ts')
+      /* @vite-ignore */ source('audio/samples/actions.ts')
     )) as typeof import('../src/audio/samples/actions');
     const bank = new SampleBank();
     await bank.render(48000, ACTION_SAMPLES);
@@ -115,13 +115,13 @@ test('renders the wider palette’s percussion and hits, sounding and dying away
 }) => {
   await page.goto('./');
   const report = await page.evaluate(async () => {
-    const source = (path: string) => `/bouncewave/src/audio/samples/${path}`;
+    const source = (path: string) => `/bouncewave/src/${path}`;
     const { SampleBank } = (await import(
-      /* @vite-ignore */ source('SampleBank.ts')
-    )) as typeof import('../src/audio/samples/SampleBank');
+      /* @vite-ignore */ source('synthesis/SampleBank.ts')
+    )) as typeof import('../src/synthesis/SampleBank');
     const { EXTRA_DRUMS, FX_HITS } = (await import(
-      /* @vite-ignore */ source('percussion.ts')
-    )) as typeof import('../src/audio/samples/percussion');
+      /* @vite-ignore */ source('music/samples/percussion.ts')
+    )) as typeof import('../src/music/samples/percussion');
     const recipes = { ...EXTRA_DRUMS, ...FX_HITS };
     const bank = new SampleBank();
     await bank.render(48000, recipes);
@@ -159,19 +159,19 @@ test('renders every pitched instrument at every root, its loops seamless', async
   const rate = 48000;
   const report = await page.evaluate(
     async ({ rate, checked }) => {
-      const source = (path: string) => `/bouncewave/src/audio/samples/${path}`;
+      const source = (path: string) => `/bouncewave/src/${path}`;
       const { SampleBank } = (await import(
-        /* @vite-ignore */ source('SampleBank.ts')
-      )) as typeof import('../src/audio/samples/SampleBank');
+        /* @vite-ignore */ source('synthesis/SampleBank.ts')
+      )) as typeof import('../src/synthesis/SampleBank');
       const { PITCHED_SAMPLES } = (await import(
-        /* @vite-ignore */ source('pitched.ts')
-      )) as typeof import('../src/audio/samples/pitched');
+        /* @vite-ignore */ source('music/samples/pitched.ts')
+      )) as typeof import('../src/music/samples/pitched');
       const { EXTRA_LEADS, LOW_TWINS } = (await import(
-        /* @vite-ignore */ source('leads.ts')
-      )) as typeof import('../src/audio/samples/leads');
+        /* @vite-ignore */ source('music/samples/leads.ts')
+      )) as typeof import('../src/music/samples/leads');
       const { EXTRA_PITCHED } = (await import(
-        /* @vite-ignore */ source('extra.ts')
-      )) as typeof import('../src/audio/samples/extra');
+        /* @vite-ignore */ source('music/samples/extra.ts')
+      )) as typeof import('../src/music/samples/extra');
       const bank = new SampleBank();
       await bank.renderPitched(rate, PITCHED_SAMPLES);
       // The wider palette is checked too, in a bank of its own: it is rendered only when a song
@@ -245,13 +245,13 @@ const SWELL_END_SHARE = 0.01;
 test('renders every transition: swells build to their end, the rest die away', async ({ page }) => {
   await page.goto('./');
   const report = await page.evaluate(async () => {
-    const source = (path: string) => `/bouncewave/src/audio/samples/${path}`;
+    const source = (path: string) => `/bouncewave/src/${path}`;
     const { SampleBank } = (await import(
-      /* @vite-ignore */ source('SampleBank.ts')
-    )) as typeof import('../src/audio/samples/SampleBank');
+      /* @vite-ignore */ source('synthesis/SampleBank.ts')
+    )) as typeof import('../src/synthesis/SampleBank');
     const { TRANSITION_SAMPLES } = (await import(
-      /* @vite-ignore */ source('transitions.ts')
-    )) as typeof import('../src/audio/samples/transitions');
+      /* @vite-ignore */ source('music/samples/transitions.ts')
+    )) as typeof import('../src/music/samples/transitions');
     const bank = new SampleBank();
     await bank.render(48000, TRANSITION_SAMPLES);
     const sounds = Object.entries(TRANSITION_SAMPLES).flatMap(([id, recipe]) =>
@@ -310,16 +310,18 @@ test('keeps every rendered sound within budget through a session of every song',
   await page.goto('./');
   const report = await page.evaluate(async () => {
     const load = async <T>(path: string) =>
-      (await import(/* @vite-ignore */ `/bouncewave/src/audio/${path}`)) as T;
+      (await import(/* @vite-ignore */ `/bouncewave/src/${path}`)) as T;
     const { SampleBank } =
-      await load<typeof import('../src/audio/samples/SampleBank')>('samples/SampleBank.ts');
-    const { TRANSITION_SAMPLES } =
-      await load<typeof import('../src/audio/samples/transitions')>('samples/transitions.ts');
-    const { ACTION_PITCHED, ACTION_SAMPLES } =
-      await load<typeof import('../src/audio/samples/actions')>('samples/actions.ts');
-    const { SONGS } = await load<typeof import('../src/audio/music/songs')>('music/songs.ts');
+      await load<typeof import('../src/synthesis/SampleBank')>('synthesis/SampleBank.ts');
+    const { TRANSITION_SAMPLES } = await load<typeof import('../src/music/samples/transitions')>(
+      'music/samples/transitions.ts',
+    );
+    const { ACTION_PITCHED, ACTION_SAMPLES } = await load<
+      typeof import('../src/audio/samples/actions')
+    >('audio/samples/actions.ts');
+    const { SONGS } = await load<typeof import('../src/audio/songs')>('audio/songs.ts');
     const { soundsFor, unneeded } =
-      await load<typeof import('../src/audio/music/palette')>('music/palette.ts');
+      await load<typeof import('../src/music/palette')>('music/palette.ts');
     const rate = 48000;
     const bank = new SampleBank();
     await bank.render(rate, TRANSITION_SAMPLES);
@@ -364,20 +366,24 @@ const SONG_LONGEST_STALL_MS = 80; // built all at once, a song's sounds held it 
 const SONG_TAKES = 3;
 
 test("renders each song's instruments within budget, the page still drawing", async ({ page }) => {
+  // Keep the normal timeout for navigation and warm-up. The browser then renders
+  // every take sequentially, including sketches, before returning the measurements.
+  const { SONGS: catalogue } = await import('../src/audio/songs');
+  test.setTimeout(test.info().timeout + catalogue.length * SONG_TAKES * SONG_RENDER_MS);
   await page.goto('./');
   const report = await page.evaluate(async (songTakes: number) => {
-    const source = (path: string) => `/bouncewave/src/audio/${path}`;
+    const source = (path: string) => `/bouncewave/src/${path}`;
     const { SampleBank } = (await import(
-      /* @vite-ignore */ source('samples/SampleBank.ts')
-    )) as typeof import('../src/audio/samples/SampleBank');
+      /* @vite-ignore */ source('synthesis/SampleBank.ts')
+    )) as typeof import('../src/synthesis/SampleBank');
     const { soundsFor } = (await import(
       /* @vite-ignore */ source('music/palette.ts')
-    )) as typeof import('../src/audio/music/palette');
+    )) as typeof import('../src/music/palette');
     const { SONGS } = (await import(
-      /* @vite-ignore */ source('music/songs.ts')
-    )) as typeof import('../src/audio/music/songs');
+      /* @vite-ignore */ source('audio/songs.ts')
+    )) as typeof import('../src/audio/songs');
     const { ACTION_PITCHED, ACTION_SAMPLES } = (await import(
-      /* @vite-ignore */ source('samples/actions.ts')
+      /* @vite-ignore */ source('audio/samples/actions.ts')
     )) as typeof import('../src/audio/samples/actions');
     // The game renders the action sounds at start-up, so no song is ever the first render of a
     // page; the first one pays for warming the offline audio up (~150 ms on a CI runner, which
@@ -421,6 +427,7 @@ test("renders each song's instruments within budget, the page still drawing", as
     }
     return { idle, songs };
   }, SONG_TAKES);
+  expect(report.songs).toHaveLength(catalogue.length);
   for (const { title, renderTime, longest } of report.songs) {
     expect(renderTime, title).toBeLessThan(SONG_RENDER_MS);
     expect(longest, `${title} stalls the page`).toBeLessThan(SONG_LONGEST_STALL_MS);
@@ -454,17 +461,17 @@ interface Probe {
 // game does: its first renders waiting on themselves left every song on its live synths (1.7.1)
 test('plays every song on its rendered sounds in the game itself', async ({ page }) => {
   test.setTimeout(180_000);
-  const { SONGS } = await import('../src/audio/music/songs');
+  const { SONGS } = await import('../src/audio/songs');
   for (const { id } of SONGS.filter((song) => !song.sketch)) {
     await page.goto(`./?song=${id}&part=whole-form`);
     await page.evaluate(async () => {
-      const source = (path: string) => `/bouncewave/src/audio/${path}`;
+      const source = (path: string) => `/bouncewave/src/${path}`;
       const { SampleBank } = (await import(
-        /* @vite-ignore */ source('samples/SampleBank.ts')
-      )) as typeof import('../src/audio/samples/SampleBank');
+        /* @vite-ignore */ source('synthesis/SampleBank.ts')
+      )) as typeof import('../src/synthesis/SampleBank');
       const { Conductor } = (await import(
         /* @vite-ignore */ source('music/Conductor.ts')
-      )) as typeof import('../src/audio/music/Conductor');
+      )) as typeof import('../src/music/Conductor');
       // Every sound the music asks for and doesn't get, by the song playing; patched on the
       // prototype, so the game's own bank and conductor report too
       const probe: Probe = { missed: {}, startedAt: {} };

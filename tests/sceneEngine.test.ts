@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SceneEngine } from '@/render/backgrounds/SceneEngine';
+import { SceneEngine } from '@/scenes/SceneEngine';
 import { SceneId } from '@/shared/scenes';
 import { fakeContext } from './helpers/fakeContext';
 

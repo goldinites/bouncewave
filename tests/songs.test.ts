@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { LeadVoice, MelodyNote, SongDef, STEPS_PER_BAR } from '@/audio/music/score';
-import { SONGS } from '@/audio/music/songs';
-import { PAD_SOUND } from '@/audio/music/palette';
-import { DRUM_PATTERNS } from '@/audio/music/patterns';
+import { LeadVoice, MelodyNote, SongDef, STEPS_PER_BAR } from '@/music/score';
+import { SONGS } from '@/audio/songs';
+import { PAD_SOUND } from '@/music/palette';
+import { DRUM_PATTERNS } from '@/music/patterns';
 import {
   EXTRA_LEAD_FOR,
   EXTRA_LEADS,
   ExtraLeadId,
   LEAD_SAMPLE_FOR,
   LOW_TWINS,
-} from '@/audio/samples/leads';
-import { PITCHED_SAMPLES, PitchedSampleId } from '@/audio/samples/pitched';
+} from '@/music/samples/leads';
+import { PITCHED_SAMPLES, PitchedSampleId } from '@/music/samples/pitched';
 import { isSceneId } from '@/shared/scenes';
 
 // The lead voices played from rendered instruments, and how far a note may sit from a root
@@ -341,8 +341,8 @@ describe('the tracks stay apart', () => {
 
 describe('sketches', () => {
   it('are never played by the game: never picked as the next song', async () => {
-    const { Conductor } = await import('@/audio/music/Conductor');
-    const { compileSong } = await import('@/audio/music/score');
+    const { Conductor } = await import('@/music/Conductor');
+    const { compileSong } = await import('@/music/score');
     const sketch = compileSong({
       ...SONG_DEFS_FOR_TEST,
       title: 'A Sketch',

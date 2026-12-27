@@ -8,7 +8,7 @@ export interface AudioCall {
  * and method exists, method calls are recorded in order, and properties can be set.
  * Unset properties convert to 0, so loops over buffer lengths simply don't run.
  */
-export const fakeAudioContext = (currentTime = 0) => {
+export const fakeAudioContext = (currentTime = 0, countMethod?: (method: string) => void) => {
   const calls: AudioCall[] = [];
 
   const make = (name: string): unknown => {
@@ -24,7 +24,9 @@ export const fakeAudioContext = (currentTime = 0) => {
         return true;
       },
       apply: (_target, _this, args) => {
-        calls.push({ method: name, args });
+        // Counting tests need no argument history, which would retain entire audio graphs.
+        if (countMethod) countMethod(name);
+        else calls.push({ method: name, args });
         return make(`${name}()`);
       },
     });

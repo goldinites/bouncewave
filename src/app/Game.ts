@@ -7,8 +7,9 @@ import { Session, SessionContext } from '@/app/sessions/Session';
 import { TutorialSession } from '@/app/sessions/TutorialSession';
 import { TwoPlayerSession } from '@/app/sessions/TwoPlayerSession';
 import { AudioEngine } from '@/audio/AudioEngine';
-import { MusicState } from '@/audio/music/intensity';
+import { MusicState } from '@/music/intensity';
 import type { DebugTools } from '@/debug/DebugTools';
+import { FrameLog } from '@/debug/FrameLog';
 import { FpsMeter } from '@/debug/FpsMeter';
 import type { SkillOwner } from '@/debug/SkillMenu';
 import { STAND_PARAMS } from '@/debug/standParams';
@@ -123,6 +124,7 @@ export class Game {
   /** Cuts frame times into the match's fixed simulation steps. */
   private readonly simulation = new FixedStep();
   private readonly effects: EffectsDirector;
+  private readonly frameLog = new FrameLog();
   private readonly fpsMeter: FpsMeter;
   /**
    * The developer tools under the FPS line, loaded on their own the first time a developer asks
@@ -193,7 +195,10 @@ export class Game {
     // the sound stand (?song=neon-cathedral&part=chorus) brings them too, to hold the music there
     this.fpsMeter = new FpsMeter((isVisible) => {
       if (isVisible) this.loadDebugTools();
-      else this.debugTools?.setVisible(false);
+      else {
+        this.frameLog.interrupt();
+        this.debugTools?.setVisible(false);
+      }
     });
     if (STAND_PARAMS.some((param) => params.has(param))) this.loadDebugTools();
     // The music opens with the song of whichever backdrop comes up first
@@ -392,6 +397,7 @@ export class Game {
     document.addEventListener(
       'visibilitychange',
       () => {
+        this.frameLog.interrupt();
         if (document.hidden) this.pause();
       },
       { signal: this.listeners.signal },
@@ -696,6 +702,17 @@ export class Game {
       this.renderer.update(realDt, frame);
     }
     this.renderer.render(frame, realDt);
+    if (this.fpsMeter.isShown) {
+      if (isPaused || document.hidden) this.frameLog.interrupt();
+      else
+        this.frameLog.record({
+          time: timestamp,
+          scene: this.renderer.displayedScene,
+          menu: frame.court.isDemo,
+          portrait: frame.isRotated,
+          ratio: this.renderer.pixelRatio,
+        });
+    }
   }
 
   /**
@@ -709,6 +726,8 @@ export class Game {
       .then(({ DebugTools }) => {
         if (this.isDisposed) return;
         const tools = new DebugTools({
+          frames: this.frameLog,
+          russian: this.i18n.language === 'ru',
           header: this.fpsMeter.element,
           audio: this.audio,
           scenes: this.renderer.scenes,

@@ -1,5 +1,5 @@
-import { Harmony } from '@/audio/music/HarmonyTimeline';
-import { MINOR_TRIAD } from '@/audio/music/theory';
+import { Harmony } from '@/music/HarmonyTimeline';
+import { MINOR_TRIAD } from '@/music/theory';
 // Paddle and wall sounds are drawn from the chord the music is playing
 // (chord roots sit at MIDI 28–39, so offsets lift them into melody / mid registers)
 const DEFAULT_HARMONY: Harmony = { root: 33, chord: MINOR_TRIAD }; // A minor, before music starts

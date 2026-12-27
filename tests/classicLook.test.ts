@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioEngine } from '@/audio/AudioEngine';
-import { MusicState } from '@/audio/music/intensity';
+import { MusicState } from '@/music/intensity';
 import { SoundEffects } from '@/audio/sfx/SoundEffects';
 import { ClassicSwitch } from '@/easterEgg/ClassicSwitch';
 import { I18nManager } from '@/i18n/I18nManager';

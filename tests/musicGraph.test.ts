@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MusicGraph } from '@/audio/music/MusicGraph';
-import { ROOMS } from '@/audio/music/rooms';
+import { MusicGraph } from '@/music/MusicGraph';
+import { ROOMS } from '@/music/rooms';
 import { AudioCall, fakeAudioContext } from './helpers/fakeAudioContext';
 
 const callsOf = (calls: AudioCall[], method: string) => calls.filter((c) => c.method === method);

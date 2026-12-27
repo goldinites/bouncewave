@@ -1,6 +1,8 @@
 import { AudioEngine } from '@/audio/AudioEngine';
 import { BackgroundMenu } from '@/debug/BackgroundMenu';
 import { DebugDock, DockPanel } from '@/debug/DebugDock';
+import { FrameLog } from '@/debug/FrameLog';
+import { FramePanel } from '@/debug/FramePanel';
 import { ModifierMenu } from '@/debug/ModifierMenu';
 import { SkillMenu, SkillOwner } from '@/debug/SkillMenu';
 import { SoundStand } from '@/debug/SoundStand';
@@ -8,6 +10,8 @@ import { SceneId } from '@/shared/scenes';
 
 /** What the developer tools are given by the game, and tell it back. */
 export interface DebugToolsDeps {
+  readonly frames: FrameLog;
+  readonly russian: boolean;
   /** The FPS line that heads the dock. */
   readonly header: HTMLElement;
   readonly audio: AudioEngine;
@@ -35,6 +39,7 @@ export class DebugTools {
   private readonly skillMenu: SkillMenu;
   private readonly modifierMenu: ModifierMenu;
   private readonly soundStand: SoundStand;
+  private readonly framePanel: FramePanel;
   private readonly dock: DebugDock;
 
   constructor(deps: DebugToolsDeps) {
@@ -46,6 +51,7 @@ export class DebugTools {
       deps.chooseModifiers(modifiers),
     );
     // ?song=neon-cathedral&part=chorus&mute=drums holds the music there (the listening stand)
+    this.framePanel = new FramePanel(deps.frames, deps.russian);
     this.soundStand = new SoundStand(deps.audio);
     // The FPS meter heads one dock of the tools, a tab each, so none crowds another or the court
     this.dock = new DebugDock(deps.header, [
@@ -53,6 +59,7 @@ export class DebugTools {
       panel('skills', this.skillMenu),
       panel('mods', this.modifierMenu),
       panel('sound', this.soundStand),
+      panel('perf', this.framePanel),
     ]);
   }
 
@@ -75,6 +82,7 @@ export class DebugTools {
     this.skillMenu.dispose();
     this.modifierMenu.dispose();
     this.soundStand.dispose();
+    this.framePanel.dispose();
     this.dock.dispose();
   }
 }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { INITIAL_MUSIC_STATE } from '@/audio/music/intensity';
-import { MusicEngine } from '@/audio/music/MusicEngine';
-import { SONGS } from '@/audio/music/songs';
+import { INITIAL_MUSIC_STATE } from '@/music/intensity';
+import { MusicEngine } from '@/music/MusicEngine';
+import { SONGS } from '@/audio/songs';
 import { fakeAudioContext } from './helpers/fakeAudioContext';
 
 const setup = ({ muted = false, state = 'running' } = {}) => {
@@ -9,7 +9,7 @@ const setup = ({ muted = false, state = 'running' } = {}) => {
   const { ctx, calls } = fakeAudioContext(0);
   (ctx as unknown as { state: string }).state = state;
 
-  const engine = new MusicEngine();
+  const engine = new MusicEngine(SONGS);
   engine.init(ctx);
   engine.setState({ ...INITIAL_MUSIC_STATE, isMuted: muted });
 
@@ -25,6 +25,19 @@ const setup = ({ muted = false, state = 'running' } = {}) => {
 };
 
 describe('MusicEngine', () => {
+  it('uses the supplied catalogue for playback and auditions', () => {
+    const song = { ...SONGS[0], id: 'local-track' };
+    const engine = new MusicEngine([song]);
+    expect(engine.getPosition().songId).toBe(song.id);
+    expect(engine.audition(SONGS[0].id)).toBe(false);
+    expect(engine.audition(song.id, song.sections[0].name)).toBe(true);
+    engine.dispose();
+  });
+
+  it('rejects an empty catalogue before choosing the opening song', () => {
+    expect(() => new MusicEngine([])).toThrow('at least one song');
+  });
+
   const engines: MusicEngine[] = [];
   const track = <T extends { engine: MusicEngine }>(result: T) => {
     engines.push(result.engine);
@@ -160,7 +173,7 @@ describe('MusicEngine', () => {
   });
 
   it("opens with the backdrop's own song when it has one", () => {
-    const engine = new MusicEngine();
+    const engine = new MusicEngine(SONGS);
     engine.enterScene('lasers');
     expect(engine.getSongTitle()).toBe('Neon Cathedral');
   });

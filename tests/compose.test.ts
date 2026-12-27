@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { additive, cycle, euclid, pulse } from '@/audio/music/compose';
+import { additive, cycle, euclid, pulse } from '@/music/compose';
 
 const hits = (rhythm: boolean[]) => rhythm.map((hit) => (hit ? 'x' : '.')).join('');
 
@@ -41,7 +41,7 @@ describe('compose', () => {
 
 describe('transpose', () => {
   it('moves the notes and keeps the holds and rests', async () => {
-    const { transpose } = await import('@/audio/music/compose');
+    const { transpose } = await import('@/music/compose');
     expect(transpose('C5 - Eb5 . Bb4 -', 4)).toBe('E5 - G5 . D5 -');
     expect(transpose('G5 - - - | Ab5 . C6 -', -8)).toBe('B4 - - - | C5 . E5 -');
   });

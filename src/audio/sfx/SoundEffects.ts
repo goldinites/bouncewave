@@ -1,8 +1,8 @@
-import { dbToGain } from '@/audio/curves';
+import { dbToGain } from '@/synthesis/curves';
 import { Mixer } from '@/audio/Mixer';
-import { Harmony } from '@/audio/music/HarmonyTimeline';
+import { Harmony } from '@/music/HarmonyTimeline';
 import { HIT_BODIES, HIT_CLICK } from '@/audio/samples/actions';
-import { SampleBank } from '@/audio/samples/SampleBank';
+import { SampleBank } from '@/synthesis/SampleBank';
 import { getClimbingRallyNote, getRallyNote, getWallNote, MELODY_LOW } from '@/audio/sfx/harmony';
 import { LoopTarget, LoopVoice } from '@/audio/sfx/LoopVoice';
 import { CHANNEL_SURF, CHANNEL_SURF_TUNED_IN } from '@/shared/channelSurf';

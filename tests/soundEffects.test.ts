@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MINOR_TRIAD } from '@/audio/music/theory';
+import { MINOR_TRIAD } from '@/music/theory';
 import { getClimbingRallyNote } from '@/audio/sfx/harmony';
 import { SoundEffects } from '@/audio/sfx/SoundEffects';
 import { midiToFrequency } from '@/shared/math';

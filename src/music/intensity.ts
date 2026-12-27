@@ -1,4 +1,4 @@
-import { Tier } from '@/audio/music/score';
+import { Tier } from '@/music/score';
 import { getRallyHeat, getSpeedHeat } from '@/match/heat';
 import { GameState } from '@/match/GameState';
 import { DifficultyLevel } from '@/match/difficulty';

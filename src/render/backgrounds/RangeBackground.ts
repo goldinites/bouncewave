@@ -1,5 +1,5 @@
 import { COURT } from '@/match/config';
-import { Background, BackgroundFrame } from '@/render/backgrounds/Background';
+import { Background, BackgroundFrame } from '@/scenes/Background';
 
 // The tutorial's own backdrop (5.13): the Range, a training hall drawn as a blueprint. Of every
 // backdrop it has the least going on, so a learner's eyes stay on the ball: a grid on dark

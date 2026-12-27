@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CHALLENGE_IDS, CHALLENGES } from '@/match/challenges';
-import { Background } from '@/render/backgrounds/Background';
+import { Background } from '@/scenes/Background';
 import { BackgroundRenderer } from '@/render/BackgroundRenderer';
 import {
   ALL_SCENES,

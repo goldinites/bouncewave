@@ -36,12 +36,15 @@ const LAYERS: Record<string, readonly string[]> = {
   profile: ['settings', 'match', 'shared'],
   i18n: ['match', 'shared'],
   input: ['match', 'shared'],
-  audio: ['match', 'shared'],
+  synthesis: ['shared'],
+  music: ['synthesis', 'match', 'shared'],
+  scenes: ['match', 'shared'],
+  audio: ['music', 'synthesis', 'shared'],
   // The renderer only reads what fx/ leaves it: fx/ moves particles and calls the renderer
-  render: ['match', 'shared'],
-  fx: ['match', 'render', 'audio', 'shared'],
+  render: ['scenes', 'match', 'shared'],
+  fx: ['music', 'match', 'render', 'audio', 'shared'],
   ui: ['match', 'audio', 'settings', 'profile', 'i18n', 'shared'],
-  debug: ['match', 'audio', 'shared'],
+  debug: ['music', 'match', 'audio', 'shared'],
   easterEgg: ['audio', 'shared'],
 };
 const UNCHECKED = ['app', 'styles'];

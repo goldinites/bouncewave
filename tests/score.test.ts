@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  chordAt,
-  compileSong,
-  partLevel,
-  SongDef,
-  STEPS_PER_BAR,
-  TIER_LEVEL,
-} from '@/audio/music/score';
-import { SONGS } from '@/audio/music/songs';
-import { isChordTone, parseChord, parseNote, voiceChord } from '@/audio/music/theory';
+import { chordAt, compileSong, partLevel, SongDef, STEPS_PER_BAR, TIER_LEVEL } from '@/music/score';
+import { SONGS } from '@/audio/songs';
+import { isChordTone, parseChord, parseNote, voiceChord } from '@/music/theory';
 
 const song = (chords: string, lead?: string): SongDef => ({
   title: 'Test',
