@@ -31,18 +31,30 @@ export default defineConfig({
   },
   projects: [
     {
+      // A competing browser can starve the timer that measures main-thread stalls.
+      name: 'instrument-budget',
+      testMatch: 'samples.spec.ts',
+      grep: /@instrument-budget/,
+      workers: 1,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       // The rendered instruments are checked once, on the desktop: the browser renders them alike
       name: 'desktop',
+      dependencies: ['instrument-budget'],
+      grepInvert: /@instrument-budget/,
       testMatch: ['smoke.spec.ts', 'samples.spec.ts', 'studio.spec.ts'],
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'phone-portrait',
+      dependencies: ['instrument-budget'],
       testMatch: ['smoke.spec.ts', 'studio.spec.ts'],
       use: { ...devices['Pixel 7'] },
     },
     {
       name: 'phone-landscape',
+      dependencies: ['instrument-budget'],
       testMatch: ['smoke.spec.ts', 'studio.spec.ts'],
       use: { ...devices['Pixel 7 landscape'] },
     },

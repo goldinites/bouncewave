@@ -365,84 +365,90 @@ const SONG_LONGEST_STALL_MS = 80; // built all at once, a song's sounds held it 
 // its best take: a stall the code makes comes back every time, one from the runner does not
 const SONG_TAKES = 3;
 
-test("renders each song's instruments within budget, the page still drawing", async ({ page }) => {
-  // Keep the normal timeout for navigation and warm-up. The browser then renders
-  // every take sequentially, including sketches, before returning the measurements.
-  const { SONGS: catalogue } = await import('../src/audio/songs');
-  test.setTimeout(test.info().timeout + catalogue.length * SONG_TAKES * SONG_RENDER_MS);
-  await page.goto('./');
-  const report = await page.evaluate(async (songTakes: number) => {
-    const source = (path: string) => `/bouncewave/src/${path}`;
-    const { SampleBank } = (await import(
-      /* @vite-ignore */ source('synthesis/SampleBank.ts')
-    )) as typeof import('../src/synthesis/SampleBank');
-    const { soundsFor } = (await import(
-      /* @vite-ignore */ source('music/palette.ts')
-    )) as typeof import('../src/music/palette');
-    const { SONGS } = (await import(
-      /* @vite-ignore */ source('audio/songs.ts')
-    )) as typeof import('../src/audio/songs');
-    const { ACTION_PITCHED, ACTION_SAMPLES } = (await import(
-      /* @vite-ignore */ source('audio/samples/actions.ts')
-    )) as typeof import('../src/audio/samples/actions');
-    // The game renders the action sounds at start-up, so no song is ever the first render of a
-    // page; the first one pays for warming the offline audio up (~150 ms on a CI runner, which
-    // the first song measured would be blamed for)
-    const warm = new SampleBank();
-    await warm.render(48000, ACTION_SAMPLES);
-    await warm.renderPitched(48000, ACTION_PITCHED);
-    /** The longest the main thread was held while `during` ran: a timer that should tick every
-     * few ms, and how late it came (frames don't run in a page nobody sees). */
-    const longestStall = async (during: () => Promise<unknown>) => {
-      let longest = 0;
-      let last = performance.now();
-      const watch = setInterval(() => {
-        const now = performance.now();
-        longest = Math.max(longest, now - last);
-        last = now;
-      }, 4);
-      await during();
-      clearInterval(watch);
-      return longest;
-    };
-    // The timer's own lateness with nothing to do, to tell the renders' stalls from it
-    const idle = await longestStall(() => new Promise((resolve) => setTimeout(resolve, 200)));
-    const songs = [];
-    for (const song of SONGS) {
-      const { pitched, oneShots } = soundsFor(song);
-      const takes = [];
+test(
+  "renders each song's instruments within budget, the page still drawing",
+  { tag: '@instrument-budget' },
+  async ({ page }) => {
+    // Keep the normal timeout for navigation and warm-up. The browser then renders
+    // every take sequentially, including sketches, before returning the measurements.
+    const { SONGS: catalogue } = await import('../src/audio/songs');
+    test.setTimeout(test.info().timeout + catalogue.length * SONG_TAKES * SONG_RENDER_MS);
+    await page.goto('./');
+    const report = await page.evaluate(async (songTakes: number) => {
+      const source = (path: string) => `/bouncewave/src/${path}`;
+      const { SampleBank } = (await import(
+        /* @vite-ignore */ source('synthesis/SampleBank.ts')
+      )) as typeof import('../src/synthesis/SampleBank');
+      const { soundsFor } = (await import(
+        /* @vite-ignore */ source('music/palette.ts')
+      )) as typeof import('../src/music/palette');
+      const { SONGS } = (await import(
+        /* @vite-ignore */ source('audio/songs.ts')
+      )) as typeof import('../src/audio/songs');
+      const { ACTION_PITCHED, ACTION_SAMPLES } = (await import(
+        /* @vite-ignore */ source('audio/samples/actions.ts')
+      )) as typeof import('../src/audio/samples/actions');
+      // The game renders the action sounds at start-up, so no song is ever the first render of a
+      // page; the first one pays for warming the offline audio up (~150 ms on a CI runner, which
+      // the first song measured would be blamed for)
+      const warm = new SampleBank();
+      await warm.render(48000, ACTION_SAMPLES);
+      await warm.renderPitched(48000, ACTION_PITCHED);
+      /** The longest the main thread was held while `during` ran: a timer that should tick every
+       * few ms, and how late it came (frames don't run in a page nobody sees). */
+      const longestStall = async (during: () => Promise<unknown>) => {
+        let longest = 0;
+        let last = performance.now();
+        const watch = setInterval(() => {
+          const now = performance.now();
+          longest = Math.max(longest, now - last);
+          last = now;
+        }, 4);
+        try {
+          await during();
+          // Include the final slice even if the promise settles before the timer fires again.
+          return Math.max(longest, performance.now() - last);
+        } finally {
+          clearInterval(watch);
+        }
+      };
+      // The timer's own lateness with nothing to do, to tell the renders' stalls from it
+      const idle = await longestStall(() => new Promise((resolve) => setTimeout(resolve, 200)));
+      // Separate attempts by a whole catalogue so a burst of load cannot spoil all three.
+      const songs = SONGS.map(({ title }) => ({
+        title,
+        takes: [] as { renderTime: number; longest: number; bytes: number }[],
+      }));
       for (let take = 0; take < songTakes; take++) {
-        const bank = new SampleBank();
-        const longest = await longestStall(() =>
-          Promise.all([bank.renderPitched(48000, pitched), bank.render(48000, oneShots)]),
-        );
-        takes.push({ renderTime: bank.renderTime, longest, bytes: bank.bytes });
+        for (const [index, song] of SONGS.entries()) {
+          const { pitched, oneShots } = soundsFor(song);
+          const bank = new SampleBank();
+          const longest = await longestStall(() =>
+            Promise.all([bank.renderPitched(48000, pitched), bank.render(48000, oneShots)]),
+          );
+          songs[index].takes.push({ renderTime: bank.renderTime, longest, bytes: bank.bytes });
+        }
       }
-      songs.push({
-        title: song.title,
-        renderTime: Math.min(...takes.map((t) => t.renderTime)),
-        longest: Math.min(...takes.map((t) => t.longest)),
-        bytes: takes[0].bytes,
-      });
-    }
-    return { idle, songs };
-  }, SONG_TAKES);
-  expect(report.songs).toHaveLength(catalogue.length);
-  for (const { title, renderTime, longest } of report.songs) {
-    expect(renderTime, title).toBeLessThan(SONG_RENDER_MS);
-    expect(longest, `${title} stalls the page`).toBeLessThan(SONG_LONGEST_STALL_MS);
-  }
-  test.info().annotations.push({
-    type: 'songs',
-    description: [
-      `idle ${report.idle.toFixed(0)} ms`,
+      return { idle, songs };
+    }, SONG_TAKES);
+    expect(report.songs).toHaveLength(catalogue.length);
+    const details = [
+      `idle ${report.idle.toFixed(1)} ms`,
       ...report.songs.map(
-        ({ title, renderTime, longest, bytes }) =>
-          `${title}: ${(bytes / 1048576).toFixed(2)} MB, ${renderTime.toFixed(0)} ms, stall ${longest.toFixed(0)} ms`,
+        ({ title, takes }) =>
+          `${title}: ${(takes[0].bytes / 1048576).toFixed(2)} MB, render/stall ms ${takes.map((t) => t.renderTime.toFixed(1) + '/' + t.longest.toFixed(1)).join(', ')}`,
       ),
-    ].join('; '),
-  });
-});
+    ].join('; ');
+    console.info(details);
+    test.info().annotations.push({ type: 'songs', description: details });
+    for (const { title, takes } of report.songs) {
+      expect.soft(Math.min(...takes.map((t) => t.renderTime)), title).toBeLessThan(SONG_RENDER_MS);
+      expect
+        .soft(Math.min(...takes.map((t) => t.longest)), `${title} stalls the page`)
+        .toBeLessThan(SONG_LONGEST_STALL_MS);
+    }
+  },
+);
 
 // A song is on its rendered sounds once it has played this long without asking for one that
 // isn't (a cold page renders the action sounds first, then the song: ~0.4 s here, more on a

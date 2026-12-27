@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { FallingParticles } from '@/scenes/FallingParticles';
 import { AudioSpectrum } from '@/scenes/AudioSpectrum';
 import { OnsenBackground } from '@/render/backgrounds/OnsenBackground';
 import { fakeContext } from './helpers/fakeContext';
@@ -143,6 +144,29 @@ describe('OnsenBackground', () => {
 
     for (let i = 0; i < 40; i++) background.advance(0.1, 0, 0, null);
     expect(zs()).toBe(1);
+  });
+
+  it('keeps both snow planes through eviction and a turn without simulating hidden time', () => {
+    const resort = new OnsenBackground();
+    const render = vi.spyOn(FallingParticles.prototype, 'render');
+    const advance = vi.spyOn(FallingParticles.prototype, 'advance');
+    try {
+      renderFrame(resort, false);
+      const [far, near] = render.mock.contexts;
+      expect(far).toHaveProperty('count', 48);
+      expect(near).toHaveProperty('count', 12);
+      resort.releaseCache();
+      resort.resume(600);
+      expect(advance).not.toHaveBeenCalled();
+      resort.advance(1 / 60, 0, 1);
+      expect(advance).toHaveBeenCalledTimes(2);
+      renderFrame(resort, true);
+      expect(render.mock.contexts[2]).toBe(far);
+      expect(render.mock.contexts[3]).toBe(near);
+    } finally {
+      render.mockRestore();
+      advance.mockRestore();
+    }
   });
 
   it('keeps the snow and the steam in frame as it advances', () => {
