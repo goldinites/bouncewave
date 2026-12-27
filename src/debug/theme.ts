@@ -47,9 +47,18 @@ const CSS = `
 [data-dock] label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 [data-dock] a { color: var(--dbg-text); text-decoration: none; }
 [data-dock] .dbg-tabs { display: flex; border: 1px solid var(--dbg-border); border-radius: 6px; overflow: hidden; }
-[data-dock] .dbg-tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; }
+[data-dock] .dbg-tabs button { flex: 1; padding-inline: 3px; border: 0; border-radius: 0; background: transparent; }
 [data-dock] .dbg-tabs button + button { border-left: 1px solid var(--dbg-border); }
 [data-dock] .dbg-tabs button[aria-pressed='true'] { background: var(--dbg-accent); color: #fff; }
+[data-dock] .dbg-frames { gap: 6px; min-width: 0; }
+[data-dock] .dbg-frames label { justify-content: space-between; }
+[data-dock] .dbg-frames select { width: auto; }
+[data-dock] .dbg-frames div { display: flex; gap: 4px; flex-wrap: wrap; }
+[data-dock] .dbg-frames textarea {
+  width: 100%; box-sizing: border-box; padding: 6px; line-height: 1.5;
+  color: var(--dbg-text); background: var(--dbg-surface); border: 1px solid var(--dbg-border);
+  user-select: text; -webkit-user-select: text; touch-action: pan-y;
+}
 [data-dock] .dbg-heading {
   margin-top: 6px;
   color: var(--dbg-muted);

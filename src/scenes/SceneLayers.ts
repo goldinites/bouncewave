@@ -182,6 +182,9 @@ export class SceneLayers<P extends SceneLayout, F extends BackgroundFrame = Back
     return plan;
   }
 
+  /** Studio times the cached copy and animation together, after cache preparation. */
+  onLayer?: (index: number, ms: number) => void;
+
   render(frame: F): void {
     const { ctx, time, isRotated } = frame;
     const plan = this.prepare(ctx, isRotated);
@@ -192,10 +195,14 @@ export class SceneLayers<P extends SceneLayout, F extends BackgroundFrame = Back
       ctx.rotate(Math.PI / 2);
       ctx.translate(-plan.width / 2, -plan.height / 2);
     }
+    const measure = this.onLayer;
+    let index = 0;
     for (const { depth, still, animate } of this.layers) {
+      const start = measure ? performance.now() : 0;
       const x = this.offset(depth);
       if (still) drawStill(ctx, plan, x, this.cache.get(still), still.paint);
       animate?.(frame, plan, x);
+      if (measure) measure(index++, performance.now() - start);
     }
     ctx.restore();
   }

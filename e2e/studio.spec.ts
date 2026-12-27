@@ -16,6 +16,12 @@ test('composes the resort and all five sketches on a paused frame', async ({ pag
       return sum;
     });
   await expect(page.getByRole('button', { name: /Запустить/ })).toBeVisible();
+  await expect(page.locator('.timing')).toHaveCount(9);
+  await expect(page.locator('[data-particles]')).toContainText('157');
+  await page.getByText('Туман у берега').click();
+  await expect(page.locator('[data-particles]')).toContainText('78');
+  await expect(page.locator('.timing')).toHaveCount(8);
+  await page.getByText('Туман у берега').click();
   const first = await image();
   await page.getByText('Небо').click();
   expect(await image()).not.toBe(first);
@@ -31,6 +37,7 @@ test('composes the resort and all five sketches on a paused frame', async ({ pag
   await page.getByText('Пик').click();
   for (let i = 1; i <= 5; i++) {
     await page.locator('select').selectOption(String(i));
+    await expect(page.locator('.timing')).toHaveCount(0);
     await expect(page.getByText('Победа')).toBeDisabled();
     const before = await image();
     await page.getByText('Архитектура').click();

@@ -146,6 +146,11 @@ export class BackgroundRenderer {
     this.setScale(scale);
   }
 
+  /** The actual channel can differ from the destination while surfing. */
+  public get displayedScene(): string {
+    return this.engine.visible?.scene ?? 'mystery';
+  }
+
   /** Every backdrop there is a background for, in order. */
   public get scenes(): SceneId[] {
     return this.backgrounds.map((background) => background.scene);

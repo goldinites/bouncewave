@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { gameFont } from '@/shared/fonts';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Cathedral, Preview, ResortLayer } from './preview';
+import { Cathedral, Preview, ResortLayer, Stats } from './preview';
 import '@fontsource-variable/tektur/wght.css';
 import './studio.css';
 
@@ -9,6 +9,7 @@ const resortLayers = {
   sky: ['Небо', 'Sky'],
   forest: ['Лес', 'Forest'],
   bank: ['Отель и вода', 'Hotel and pool'],
+  fog: ['Туман у берега', 'Shore fog'],
   bathers: ['Макаки', 'Macaques'],
   steam: ['Пар', 'Steam'],
   front: ['Передний план', 'Foreground'],
@@ -43,7 +44,7 @@ function Studio({ cathedral }: { cathedral: Cathedral }) {
   const main = useRef<HTMLCanvasElement>(null);
   const mini = useRef<HTMLCanvasElement>(null);
   const preview = useRef<Preview | null>(null);
-  const [stats, report] = useState([0, 0, 0]);
+  const [stats, report] = useState<Stats>({ fps: 0, ms: 0, bytes: 0, particles: 0, times: {} });
   const [event, setEvent] = useState(0);
 
   useLayoutEffect(() => {
@@ -54,7 +55,7 @@ function Studio({ cathedral }: { cathedral: Cathedral }) {
       main.current!.getContext('2d')!,
       mini.current!.getContext('2d')!,
       cathedral,
-      (fps, ms, bytes) => report([fps, ms, bytes]),
+      report,
     );
     preview.current = player;
     return () => player.dispose();
@@ -111,26 +112,38 @@ function Studio({ cathedral }: { cathedral: Cathedral }) {
           {Object.entries(scene ? sketchLayers : resortLayers).map(([id, name]) => (
             <label key={id}>
               <input type="checkbox" checked={!hidden.has(id)} onChange={() => toggle(id)} />
-              {name[lang]}
+              <span>
+                {name[lang]}
+                {!scene && !hidden.has(id) && stats.times[id] !== undefined && (
+                  <small class="timing">
+                    {stats.times[id].toFixed(2)} {tr('мс', 'ms')}
+                  </small>
+                )}
+              </span>
             </label>
           ))}
+          {!scene && (
+            <small data-particles>
+              {tr('Снег и пар', 'Snow and steam')} · {stats.particles}
+            </small>
+          )}
         </aside>
         <section>
           <div class="screen">
             <canvas ref={main} aria-label={tr('Сцена', 'Scene')} />
           </div>
           <footer>
-            <span>{paused ? 'Ⅱ' : stats[0]} FPS</span>
+            <span>{paused ? 'Ⅱ' : stats.fps} FPS</span>
             <span>
               {tr('Кадр', 'Frame')}{' '}
               <b>
-                {stats[1].toFixed(2)} {tr('мс', 'ms')}
+                {stats.ms.toFixed(2)} {tr('мс', 'ms')}
               </b>
             </span>
             <span>
               {tr('Кэш', 'Cache')}{' '}
               <b>
-                {(stats[2] / 1048576).toFixed(2)} {tr('МиБ', 'MiB')}
+                {(stats.bytes / 1048576).toFixed(2)} {tr('МиБ', 'MiB')}
               </b>
             </span>
             <span>{portrait ? '500 × 800' : '800 × 500'}</span>

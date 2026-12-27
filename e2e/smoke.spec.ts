@@ -53,6 +53,26 @@ const expectOnCourt = async (page: Page, locator: Locator) => {
   expect(box!.y + box!.height).toBeLessThanOrEqual(court!.y + court!.height);
 };
 
+test('keeps a local frame report while the dock is folded', async ({ page }) => {
+  await page.goto('?debug&bg=onsen');
+  await button(page, 'perf').click();
+  const report = page.getByRole('textbox', { name: 'Frame report' });
+  await button(page, 'Reset').click();
+  await button(page, 'Fold').click();
+  await page.waitForTimeout(SETTLE_MS);
+  await button(page, 'Unfold').click();
+  await expect(report).toHaveValue(/onsen menu .*p99/s);
+  await page.getByRole('combobox', { name: 'Display' }).selectOption('120 Hz');
+  await expect(report).toHaveValue(/120 Hz/);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+  });
+  await button(page, 'Copy').click();
+  await expect(page.getByRole('status')).toHaveText('Copy the selected text');
+  await button(page, 'Reset').click();
+  await expect(report).not.toHaveValue(/onsen/);
+});
+
 test('opens on the main menu with the court drawn behind it', async ({ page }) => {
   await page.goto('');
 

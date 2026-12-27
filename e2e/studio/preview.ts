@@ -5,6 +5,7 @@ import { BackgroundRenderer } from '@/render/BackgroundRenderer';
 import { OnsenBackground } from '@/render/backgrounds/OnsenBackground';
 import { CourtRenderer } from '@/render/CourtRenderer';
 import { EntityRenderer } from '@/render/EntityRenderer';
+import { seededRandom } from '@/shared/random';
 import { COLORS } from '@/shared/palette';
 
 export interface Cathedral {
@@ -36,18 +37,62 @@ const moods = [
 ];
 
 class Resort extends OnsenBackground {
+  private readonly totals = new Map<string, number>();
+  private readonly names: string[] = [];
+
+  constructor() {
+    super();
+    this.layers.onLayer = (index, ms) => {
+      const name = this.names[index];
+      this.totals.set(name, (this.totals.get(name) ?? 0) + ms);
+    };
+  }
+
+  summary(frames: number) {
+    const particles = Object.entries(this.particleCounts).reduce(
+      (sum, [name, count]) => sum + (this.totals.has(name) ? count : 0),
+      0,
+    );
+    const times = Object.fromEntries(Array.from(this.totals, ([name, ms]) => [name, ms / frames]));
+    this.totals.clear();
+    return { particles, times };
+  }
+
   showLayers(hidden: ReadonlySet<string>) {
+    this.totals.clear();
+    this.names.length = 0;
     this.visibleLayers.length = 0;
     for (const [name, layer] of Object.entries(this.composition)) {
-      if (!hidden.has(name)) this.visibleLayers.push(layer);
+      if (hidden.has(name)) continue;
+      this.names.push(name);
+      this.visibleLayers.push(layer);
     }
   }
 }
 
 export type ResortLayer = keyof Resort['composition'];
 
+// Fix the composition across reloads without changing the sketch gallery's randomness.
+function createResort() {
+  const random = Math.random;
+  try {
+    Math.random = seededRandom(0x946288a9);
+    return new Resort();
+  } finally {
+    Math.random = random;
+  }
+}
+
+export interface Stats {
+  fps: number;
+  ms: number;
+  bytes: number;
+  particles: number;
+  times: Record<string, number>;
+}
+
 export class Preview {
-  private readonly resort = new Resort();
+  private readonly resort = createResort();
   private readonly renderer = new BackgroundRenderer([this.resort]);
   private readonly ball = new Ball();
   private readonly left = new Paddle(0, PADDLE.OFFSET_X, COLORS.CYAN);
@@ -69,7 +114,7 @@ export class Preview {
     private readonly ctx: CanvasRenderingContext2D,
     private readonly mini: CanvasRenderingContext2D,
     private readonly cathedral: Cathedral,
-    private readonly report: (fps: number, ms: number, bytes: number) => void,
+    private readonly report: (stats: Stats) => void,
   ) {}
 
   update(settings: Settings) {
@@ -86,16 +131,18 @@ export class Preview {
       this.draw(settings, dt);
       const cost = performance.now() - before;
       const bytes = settings.scene === 0 ? this.resort.cacheBytes : this.cathedral.cacheBytes;
-      if (this.frames === 0 && now === this.start) this.report(0, cost, bytes);
+      if (this.frames === 0 && now === this.start)
+        this.report({ fps: 0, ms: cost, bytes, ...this.resort.summary(1) });
       else {
         this.frames++;
         this.cost += cost;
         if (now - this.start >= 500) {
-          this.report(
-            Math.round((this.frames * 1000) / (now - this.start)),
-            this.cost / this.frames,
+          this.report({
+            fps: Math.round((this.frames * 1000) / (now - this.start)),
+            ms: this.cost / this.frames,
             bytes,
-          );
+            ...this.resort.summary(this.frames),
+          });
           this.start = now;
           this.frames = this.cost = 0;
         }

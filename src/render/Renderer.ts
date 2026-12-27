@@ -274,6 +274,10 @@ export class Renderer {
     return this.background.scene;
   }
 
+  public get displayedScene(): string {
+    return this.background.displayedScene;
+  }
+
   public get backgroundCacheBytes(): number {
     return this.background.cacheBytes;
   }
