@@ -1,3 +1,5 @@
+import { facet as shape } from '@/scenes/ScenePrimitives';
+import { SpriteSet } from '@/scenes/SpriteSet';
 import { gameFont } from '@/shared/fonts';
 
 // The resort rents the same three KŌSEI blades seen in the hotel and on the floating court.
@@ -40,13 +42,6 @@ function stroke(g: Brush, c: string, width: number, x: number, y: number, x2: nu
   g.moveTo(x, y);
   g.lineTo(x2, y2);
   g.stroke();
-}
-function shape(g: Brush, c: string, ...xy: number[]) {
-  g.beginPath();
-  for (let i = 0; i < xy.length; i += 2) g.lineTo(xy[i], xy[i + 1]);
-  g.closePath();
-  g.fillStyle = c;
-  g.fill();
 }
 function label(g: Brush, name: string, x: number, y: number, size: number, c: string) {
   g.textAlign = 'center';
@@ -165,33 +160,14 @@ export class OnsenLeague {
   private phase = 0;
   private age: number = RALLY.RECOVER;
   private dropped = 0;
-  private readonly blades: (HTMLCanvasElement | null)[] = [null, null];
-  public get cacheBytes(): number {
-    return this.blades.reduce(
-      (sum, blade) => sum + (blade ? blade.width * blade.height * 4 : 0),
-      0,
-    );
-  }
+  public readonly blades = new SpriteSet([ORANGE, BLUE] as const, {
+    width: 48,
+    height: 48,
+    pivotX: 24,
+    pivotY: 30,
+    paint: (g, color) => paintBlade(g, 0, 0, 1, 0, color),
+  });
 
-  public releaseCache(): void {
-    for (const blade of this.blades) {
-      if (blade) blade.width = blade.height = 0;
-    }
-    this.blades.fill(null);
-  }
-
-  public prepare(scale: number, make: (w: number, h: number) => HTMLCanvasElement | null) {
-    this.releaseCache();
-    for (let i = 0; i < 2; i++) {
-      const sprite = make(48 * scale, 48 * scale);
-      this.blades[i] = sprite;
-      const g = sprite?.getContext('2d');
-      if (g) {
-        g.scale(scale, scale);
-        paintBlade(g, 24, 30, 1, 0, BLADES[i]);
-      }
-    }
-  }
   public get ballX() {
     return RALLY.REACH * (1 - 2 * Math.abs(this.phase - 1));
   }
@@ -207,18 +183,6 @@ export class OnsenLeague {
     if (!diving && this.age >= RALLY.RECOVER)
       this.phase = (this.phase + Math.min(dt, this.age - RALLY.RECOVER) / RALLY.CROSSING) % 2;
   }
-  private blade(g: Brush, i: number, x: number, y: number, s: number, angle: number) {
-    const sprite = this.blades[i];
-    if (!sprite) {
-      paintBlade(g, x, y, s, angle, BLADES[i]);
-      return;
-    }
-    g.save();
-    g.translate(x, y);
-    g.rotate(angle);
-    g.drawImage(sprite, -24 * s, -30 * s, 48 * s, 48 * s);
-    g.restore();
-  }
   public hall(g: Brush, x: number, y: number, width: number, h: number, time: number) {
     for (let i = 0; i < 2; i++) {
       const t = time * 1.27 + i * 0.76;
@@ -229,7 +193,7 @@ export class OnsenLeague {
         oval(g, cx + d * 27, cy - 13 + 0.36 * u, 2.7, 3.2, INK);
         stroke(g, INK, 5, cx + d * 27, cy - 10, cx + d * 29, cy - 3);
         stroke(g, INK, 2, cx + d * 28, cy - 9, cx + d * 18, cy - 8 + u);
-        this.blade(g, d < 0 ? 0 : 1, cx + d * 16, cy - 6 + u, 0.31, -d * 0.34);
+        this.blades.draw(g, d < 0 ? ORANGE : BLUE, cx + d * 16, cy - 6 + u, 0.31, -d * 0.34);
         stroke(g, INK, 2, cx + d * 26, cy - 3, cx + d * 23, cy + 4);
         stroke(g, INK, 2, cx + d * 29, cy - 4, cx + d * 34, cy + 4);
       }
@@ -305,7 +269,7 @@ export class OnsenLeague {
       stroke(g, '#45364c', 11, d * 110, 19, px, py + 1);
       stroke(g, '#7e7486', 8, d * 110, 18, px, py);
       g.lineCap = 'butt';
-      this.blade(g, i, neckX, neckY, 1, angle);
+      this.blades.draw(g, c, neckX, neckY, 1, angle);
       if (flick > 0.01) {
         g.globalCompositeOperation = 'lighter';
         g.globalAlpha = flick * 0.36 * lights;
