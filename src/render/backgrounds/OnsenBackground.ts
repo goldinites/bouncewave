@@ -1,5 +1,5 @@
-import { COURT } from '@/match/config';
 import { BackdropBall, Background, BackgroundFrame } from '@/render/backgrounds/Background';
+import { newCanvas, SceneLayers, SceneLayout, sceneLayout } from '@/render/backgrounds/SceneLayers';
 import {
   OnsenLeague,
   RAFT,
@@ -97,9 +97,6 @@ const CURTAINS = ['#ffcf86', '#ffb0c8', '#ffd8a0', '#c8f0e8'] as const;
 const SIDES = [-1, 1] as const;
 const WATER_DASH = [6, 4];
 const NO_DASH: number[] = [];
-// The canvases' resolution never goes past this many pixels a game unit, for memory's sake
-const MAX_CACHE_SCALE = 2;
-
 type Mood = 'calm' | 'grumpy' | 'sleep';
 
 interface Bather {
@@ -193,12 +190,7 @@ interface HotelWindow {
  * Everything one orientation's picture is made of, scattered once at random when the background
  * is made, so painting it again (a new resolution, the other orientation) gives the same picture.
  */
-interface Plan {
-  width: number;
-  height: number;
-  isPortrait: boolean;
-  /** Width of a plane with its margins. */
-  planeWidth: number;
+interface Plan extends SceneLayout {
   horizon: number;
   forestBase: number;
   bank: number;
@@ -277,11 +269,8 @@ const cableY = (plan: Plan, x: number) => {
 
 function makePlan(isPortrait: boolean): Plan {
   const P = isPortrait;
-  const width = P ? COURT.HEIGHT : COURT.WIDTH;
-  const height = P ? COURT.WIDTH : COURT.HEIGHT;
-  const W = width;
-  const H = height;
-  const planeWidth = W + MARGIN * 2;
+  const layout = sceneLayout(isPortrait, MARGIN);
+  const { width: W, height: H, planeWidth } = layout;
   const horizon = H * (P ? 0.27 : 0.32);
   const forestBase = H * (P ? 0.475 : 0.54);
   const bank = H * (P ? 0.535 : 0.59);
@@ -290,10 +279,7 @@ function makePlan(isPortrait: boolean): Plan {
   const hotel = { x: at(P ? -0.008 : -0.01), y: bank - hotelSize.h + 6, ...hotelSize };
 
   const plan: Plan = {
-    width,
-    height,
-    isPortrait,
-    planeWidth,
+    ...layout,
     horizon,
     forestBase,
     bank,
@@ -1479,15 +1465,10 @@ const PLANES = {
   bank: { paint: paintBank, rows: (p: Plan) => [p.hotel.y - 62, p.height] },
   front: { paint: paintFront, rows: (p: Plan) => [p.vend.y - 8, p.height] },
 } as const;
-type PlaneId = keyof typeof PLANES;
-const PLANE_IDS = Object.keys(PLANES) as PlaneId[];
-
-/** A still plane as painted at one resolution, or null where no canvas could be had. */
-interface CachedPlane {
-  canvas: HTMLCanvasElement;
-  top: number;
-  height: number;
-  scale: number;
+interface ResortFrame extends BackgroundFrame {
+  heat: number;
+  lights: number;
+  neon: number;
 }
 
 /** A soft round glow, painted once: neon halos, lamps, steam, near snowflakes. */
@@ -1508,21 +1489,6 @@ interface SignSprite {
   color: string;
   canvas: HTMLCanvasElement | null;
   scale: number;
-}
-
-function newCanvas(width: number, height: number): HTMLCanvasElement | null {
-  if (typeof document === 'undefined') return null;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.ceil(width));
-  canvas.height = Math.max(1, Math.ceil(height));
-  return canvas.getContext('2d') ? canvas : null;
-}
-
-/** The background's scale in canvas pixels per game unit, from the transform it is drawn under. */
-function scaleOf(ctx: CanvasRenderingContext2D): number {
-  const transform = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
-  if (!transform || typeof transform.a !== 'number') return 1;
-  return clamp(Math.round(Math.hypot(transform.a, transform.b) * 100) / 100, 0.25, MAX_CACHE_SCALE);
 }
 
 // ——— the macaques ———
@@ -1775,7 +1741,24 @@ export class OnsenBackground implements Background {
   public readonly scene = 'onsen';
   public readonly overlayTint = 0.2;
 
-  private readonly plans = [makePlan(false), makePlan(true)] as const;
+  private readonly layers = new SceneLayers<Plan, ResortFrame>(
+    makePlan,
+    VIEW,
+    [
+      { depth: DEPTH.SKY, still: PLANES.sky, animate: this.animateSky.bind(this) },
+      { depth: DEPTH.FOREST, still: PLANES.forest, animate: this.animateForest.bind(this) },
+      { depth: DEPTH.BANK, still: PLANES.bank, animate: this.animateBank.bind(this) },
+      { depth: DEPTH.BATHERS, animate: this.animateBathers.bind(this) },
+      { depth: DEPTH.STEAM, animate: this.animateSteam.bind(this) },
+      { depth: DEPTH.FRONT, still: PLANES.front, animate: this.animateFront.bind(this) },
+      { depth: DEPTH.FLAKES, animate: this.animateFlakes.bind(this) },
+      { depth: 0, animate: this.animateTint.bind(this) },
+    ],
+    {
+      prepare: (scale) => this.league.prepare(scale, newCanvas),
+      release: () => this.releaseSprites(),
+    },
+  );
   private readonly snowFar = Array.from({ length: SNOW_FAR.COUNT }, () =>
     newFlake(SNOW_FAR.FALL, SNOW_FAR.SIZE),
   );
@@ -1813,14 +1796,7 @@ export class OnsenBackground implements Background {
   /** Seconds into the young one's dive, or -1 when it isn't diving. */
   private dive = -1;
   private flash = 0;
-  /** Where the bathers look and the view leans: the ball, eased, in court units. */
-  private readonly look = { x: COURT.WIDTH / 2, y: COURT.HEIGHT / 2 };
-  private lean = 0;
-
   private readonly league = new OnsenLeague();
-  private readonly cache = new Map<PlaneId, CachedPlane | null>();
-  private cachedScale = -1;
-  private cachedPortrait = false;
   private readonly glows = {
     amber: this.newGlow('255, 176, 84', 0.9),
     pink: this.newGlow('255, 79, 168', 0.9),
@@ -1905,21 +1881,14 @@ export class OnsenBackground implements Background {
       if (this.dive > DIVE.END) this.dive = -1;
     }
 
-    // The eyes and the view follow the ball, eased so a serve's jump to the middle glides
-    const ease = 1 - Math.exp(-VIEW.EASE * dt);
-    const targetX = ball?.drawX ?? COURT.WIDTH / 2;
-    const targetY = ball?.drawY ?? COURT.HEIGHT / 2;
-    this.look.x += (targetX - this.look.x) * ease;
-    this.look.y += (targetY - this.look.y) * ease;
-    const lean = ball ? (ball.drawX / COURT.WIDTH - 0.5) * 2 : 0;
-    this.lean += (lean - this.lean) * ease;
+    this.layers.advance(dt, ball);
   }
 
   /** On a beat: the spout drips a ring every other beat, and one bather in turn stirs the water. */
   private onBeat(): void {
     this.beat++;
     if (this.beat % 2 === 0) this.addRipple(-1);
-    this.addRipple(this.beat % this.plans[0].bathers.length);
+    this.addRipple(this.beat % this.layers.landscape.bathers.length);
   }
 
   /** Starts a ring in the oldest slot; where it spreads, each orientation says as it draws. */
@@ -1931,29 +1900,16 @@ export class OnsenBackground implements Background {
   }
 
   public render(frame: BackgroundFrame): void {
-    const { ctx, time, pulse, climax, celebration, laserIntensity, isRotated, spectrum } = frame;
+    const { pulse, climax, celebration, laserIntensity } = frame;
     const heat = Math.max(climax, celebration);
     const lights = LIGHT_INTENSITY_FLOOR + (1 - LIGHT_INTENSITY_FLOOR) * laserIntensity;
     const neon = clamp(0.6 + pulse * 0.35 + heat * 0.25 + this.flash * 0.6, 0, 1.4);
-    const plan = this.plans[isRotated ? 1 : 0];
-    const scale = scaleOf(ctx);
-    this.prepareCache(isRotated, scale);
+    this.layers.render({ ...frame, heat, lights, neon });
+  }
 
-    ctx.save();
-    if (isRotated) {
-      ctx.translate(COURT.WIDTH / 2, COURT.HEIGHT / 2);
-      ctx.rotate(Math.PI / 2);
-      ctx.translate(-plan.width / 2, -plan.height / 2);
-    }
-    const { width: W, height: H, bank, hotel, door, boom, vend, planeWidth: LW } = plan;
-    // The view drifts slowly and leans toward the ball; nearer planes move more
-    const cam = Math.sin(time * VIEW.DRIFT_RATE) * VIEW.DRIFT + this.lean * VIEW.LEAN;
-    // The ball, eased, in this orientation's frame (the stage turns a quarter for a phone upright)
-    const ballX = isRotated ? this.look.y : this.look.x;
-    const ballY = isRotated ? COURT.WIDTH - this.look.x : this.look.y;
+  private animateSky({ ctx, pulse }: ResortFrame, plan: Plan, sky: number): void {
+    const { planeWidth: LW } = plan;
 
-    const sky = -MARGIN + cam * DEPTH.SKY;
-    this.drawPlane(ctx, 'sky', plan, sky);
     for (const [x, y] of plan.lamps) {
       ctx.fillStyle = PAL.AMBER;
       ctx.globalAlpha = 0.7 + pulse * 0.25;
@@ -2015,9 +1971,11 @@ export class OnsenBackground implements Background {
       const glow = isCyan ? this.glows.cyan : this.glows.pink;
       this.stamp(ctx, glow, x, y + 17, 18 * NEON_GLOW, 0.35 + pulse * 0.15, true);
     }
+  }
 
-    const forest = -MARGIN + cam * DEPTH.FOREST;
-    this.drawPlane(ctx, 'forest', plan, forest);
+  private animateForest({ ctx, time, lights }: ResortFrame, plan: Plan, forest: number): void {
+    const { planeWidth: LW, height: H } = plan;
+
     // The chalets' warm windows and the smoke from their chimneys
     for (const c of plan.chalets) {
       this.stamp(ctx, this.glows.amber, forest + c.x, c.base - c.h * 0.4, 26, 0.3 * lights, true);
@@ -2042,9 +2000,15 @@ export class OnsenBackground implements Background {
       ctx.fillRect(x, f.y * H, f.size, f.size);
     }
     ctx.globalAlpha = 1;
+  }
 
-    const b = -MARGIN + cam * DEPTH.BANK;
-    this.drawPlane(ctx, 'bank', plan, b);
+  private animateBank(
+    { ctx, time, lights, heat, neon, pulse }: ResortFrame,
+    plan: Plan,
+    b: number,
+  ): void {
+    const { bank, hotel, door, height: H } = plan;
+    const scale = this.layers.scale;
     for (const [x, y] of plan.glows)
       this.stamp(ctx, this.glows.amber, b + x, y, 14, 0.18 * lights, true);
     const hall = plan.hall;
@@ -2108,7 +2072,7 @@ export class OnsenBackground implements Background {
       ctx.globalAlpha = 1;
       if (isOn) this.stamp(ctx, this.glows.amber, x, bank - 32, 7, 0.6, true);
     }
-    const bathers = -MARGIN + cam * DEPTH.BATHERS;
+    const bathers = this.layers.offset(DEPTH.BATHERS);
     this.renderWater(ctx, plan, b, bathers, time, neon, lights);
     // A low cloud rolls along the shore. Colour comes from the two signs.
     for (let i = 0; i < STEAM.BANK_PUFFS; i++) {
@@ -2147,6 +2111,16 @@ export class OnsenBackground implements Background {
         }
       }
     }
+  }
+
+  private animateBathers(
+    { ctx, time, pulse, neon, isRotated, lights }: ResortFrame,
+    plan: Plan,
+    bathers: number,
+  ): void {
+    const { width: W, height: H } = plan;
+    const ballX = this.layers.focusX,
+      ballY = this.layers.focusY;
     this.renderBathers(ctx, plan, bathers, time, pulse, neon, ballX, ballY);
     this.league.draw(
       ctx,
@@ -2157,8 +2131,11 @@ export class OnsenBackground implements Background {
       this.dive >= 0,
       lights,
     );
-    // Steam over the water, thinner over the court's middle, pink near the sign
-    const steam = -MARGIN + cam * DEPTH.STEAM;
+  }
+
+  private animateSteam({ ctx, time, heat, neon }: ResortFrame, plan: Plan, steam: number): void {
+    const { width: W, height: H, planeWidth: LW, bank, hotel } = plan;
+    const signX = this.layers.offset(DEPTH.BANK) + hotel.x + hotel.w * 0.39;
     const steamScale = plan.isPortrait ? 0.85 : 1;
     for (const p of this.steam) {
       const x = steam + p.x * LW + Math.sin(time * 0.5 + p.phase) * STEAM.SWAY;
@@ -2172,10 +2149,15 @@ export class OnsenBackground implements Background {
         this.stamp(ctx, this.glows.pink, x, y, 40 + p.size * 30, a * nearSign * neon * 0.8, true);
       }
     }
+  }
 
-    // The near plane: the boombox thumping to the music, the vending machine's light
-    const front = -MARGIN + cam * DEPTH.FRONT;
-    this.drawPlane(ctx, 'front', plan, front);
+  private animateFront(
+    { ctx, time, pulse, spectrum, lights }: ResortFrame,
+    plan: Plan,
+    front: number,
+  ): void {
+    const { boom, vend } = plan;
+
     ctx.fillStyle = '#3a3a46';
     ctx.beginPath();
     for (const side of SIDES) {
@@ -2207,11 +2189,19 @@ export class OnsenBackground implements Background {
       0.22 + lights * 0.1,
       true,
     );
-    const flakes = -MARGIN + cam * DEPTH.FLAKES;
+  }
+
+  private animateFlakes({ ctx, time }: ResortFrame, plan: Plan, flakes: number): void {
+    const { planeWidth: LW, height: H } = plan;
+
     for (const f of this.snowNear) {
       const x = flakes + f.x * LW + Math.sin(time * 1.1 + f.x * 9) * 10;
       this.stamp(ctx, this.glows.flake, x, f.y * H, f.size, 0.5, false);
     }
+  }
+
+  private animateTint({ ctx, heat }: ResortFrame, plan: Plan): void {
+    const { width: W, height: H } = plan;
 
     if (this.flash > 0) {
       ctx.globalCompositeOperation = 'lighter';
@@ -2227,7 +2217,6 @@ export class OnsenBackground implements Background {
       ctx.fillRect(0, 0, W, H);
     }
     ctx.globalAlpha = 1;
-    ctx.restore();
   }
 
   /** The bank mirrored in the water in wavering slices, the lights' streaks, rings, the spout. */
@@ -2243,7 +2232,7 @@ export class OnsenBackground implements Background {
     const { height: H, bank, horizon, hotel, door, spout } = plan;
     // Only the hotel casts a tall reflection. Crop each strip to the inlet
     // instead of masking a full-width copy of the shore on every frame.
-    const cached = this.cache.get('bank');
+    const cached = this.layers.cached(PLANES.bank);
     if (cached) {
       const slices = 16;
       const sliceH = (bank - horizon + 20) / slices;
@@ -2550,10 +2539,7 @@ export class OnsenBackground implements Background {
   }
 
   public get cacheBytes(): number {
-    let bytes = this.league.cacheBytes;
-    for (const plane of this.cache.values()) {
-      if (plane) bytes += plane.canvas.width * plane.canvas.height * 4;
-    }
+    let bytes = this.league.cacheBytes + this.layers.cacheBytes;
     for (const sprite of [...Object.values(this.glows), ...this.signs]) {
       if (sprite?.canvas) bytes += sprite.canvas.width * sprite.canvas.height * 4;
     }
@@ -2561,10 +2547,10 @@ export class OnsenBackground implements Background {
   }
 
   public releaseCache(): void {
-    for (const plane of this.cache.values()) {
-      if (plane) plane.canvas.width = plane.canvas.height = 0;
-    }
-    this.cache.clear();
+    this.layers.releaseCache();
+  }
+
+  private releaseSprites(): void {
     this.league.releaseCache();
     for (const sign of this.signs) {
       if (sign?.canvas) sign.canvas.width = sign.canvas.height = 0;
@@ -2575,56 +2561,10 @@ export class OnsenBackground implements Background {
       glow.canvas = glow.gradient = null;
     }
     this.face = null;
-    this.cachedScale = -1;
   }
 
   public prepareNext(ctx: CanvasRenderingContext2D, portrait: boolean): void {
-    this.prepareCache(portrait, scaleOf(ctx), 1);
-  }
-
-  /** A direct entry finishes whatever the channel surf has not painted yet. */
-  private prepareCache(isRotated: boolean, scale: number, count = PLANE_IDS.length): void {
-    if (this.cachedScale !== scale || this.cachedPortrait !== isRotated) {
-      this.releaseCache();
-      this.cachedScale = scale;
-      this.cachedPortrait = isRotated;
-      this.league.prepare(scale, newCanvas);
-    }
-    const plan = this.plans[isRotated ? 1 : 0];
-    const end = Math.min(PLANE_IDS.length, this.cache.size + count);
-    for (let i = this.cache.size; i < end; i++) {
-      const id = PLANE_IDS[i];
-      const [from, bottom] = PLANES[id].rows(plan);
-      // From a whole pixel of the layer, so it is copied plainly
-      const top = Math.floor(from * scale) / scale;
-      const height = Math.ceil((bottom - top) * scale) / scale;
-      const canvas = newCanvas(plan.planeWidth * scale, height * scale);
-      const g = canvas?.getContext('2d');
-      if (!canvas || !g) {
-        this.cache.set(id, null);
-        continue;
-      }
-      g.scale(scale, scale);
-      g.translate(0, -top);
-      PLANES[id].paint(g, plan);
-      this.cache.set(id, { canvas, top, height, scale });
-    }
-  }
-
-  /** A still plane at its offset: its canvas, or painted straight where it has none. */
-  private drawPlane(ctx: CanvasRenderingContext2D, id: PlaneId, plan: Plan, x: number): void {
-    const cached = this.cache.get(id);
-    if (cached) {
-      // On whole pixels of its canvas, so the copy is a plain one, never filtered
-      const { scale } = cached;
-      const left = Math.round(x * scale) / scale;
-      ctx.drawImage(cached.canvas, left, cached.top, plan.planeWidth, cached.height);
-      return;
-    }
-    ctx.save();
-    ctx.translate(x, 0);
-    PLANES[id].paint(ctx, plan);
-    ctx.restore();
+    this.layers.prepare(ctx, portrait, 1);
   }
 
   /** A glow centred on (x, y) with radius r: its canvas stamped, or its gradient filled. */
