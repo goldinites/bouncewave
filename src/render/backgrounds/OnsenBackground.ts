@@ -14,6 +14,7 @@ import {
   WindowPane,
 } from '@/scenes/ScenePrimitives';
 import { SceneLayers, SceneLayout, sceneLayout } from '@/scenes/SceneLayers';
+import { loadOnsenArt, OnsenArt } from '@/render/backgrounds/OnsenArt';
 import {
   OnsenLeague,
   RAFT,
@@ -240,6 +241,7 @@ interface HotelWindow extends WindowPane {
  * is made, so painting it again (a new resolution, the other orientation) gives the same picture.
  */
 interface Plan extends SceneLayout {
+  art: OnsenArt;
   horizon: number;
   forestBase: number;
   bank: number;
@@ -297,7 +299,7 @@ const cableY = (plan: Plan, x: number) => {
   return a + (b - a) * u + Math.sin(u * Math.PI) * H * 0.021;
 };
 
-function makePlan(isPortrait: boolean): Plan {
+function makePlan(isPortrait: boolean, art: OnsenArt): Plan {
   const P = isPortrait;
   const layout = sceneLayout(isPortrait, MARGIN);
   const { width: W, height: H, planeWidth } = layout;
@@ -311,6 +313,7 @@ function makePlan(isPortrait: boolean): Plan {
   const spout = { x: at(P ? 0.8 : 0.78), y: bank - 20 };
   const bathers = makeBathers(W, H, P);
   const plan: Plan = {
+    art,
     ...layout,
     horizon,
     forestBase,
@@ -1005,7 +1008,8 @@ function paintHotel(g: Brush, plan: Plan) {
   const peak = hy - 55,
     eave = hy + 26,
     span = hw * 0.47;
-  facet(g, '#452137', cx - span, eave, cx, peak, cx + span, eave);
+  const { art } = plan;
+  art.gable.fit(g, cx - span, peak, span * 2, eave - peak);
   for (let i = -16; i <= 16; i++) {
     const x = cx + (i * span) / 17;
     const h = (eave - peak) * (1 - Math.abs(i) / 17);
@@ -1013,22 +1017,16 @@ function paintHotel(g: Brush, plan: Plan) {
     g.fillRect(x, eave - h, 2, h);
   }
   for (const side of SIDES) {
-    const edge = cx + span * side;
-    facet(g, '#23152e', cx, peak - 2, edge, eave - 2, edge, eave + 7, cx, peak + 7);
-    facet(g, '#76698e', cx, peak - 5, edge, eave - 6, edge, eave, cx, peak);
-    facet(g, '#bbb2d3', cx, peak - 6, edge, eave - 6, edge, eave - 3, cx, peak - 2);
+    art.roof.fit(g, cx - side * span, peak, side * span * 2, eave - peak);
     for (let i = 0; i < 17; i++) {
       const u = i / 17;
       const x = cx + span * side * u;
       const y = peak + (eave - peak) * u - 5;
       facet(g, '#c7c0da', x, y - 2 - grain(i) * 2, x + side * 9, y + 6, x, y + 1);
     }
-    facet(g, '#d5787c', cx, peak + 7, edge, eave + 7, edge, eave + 8, cx, peak + 8);
+    art.trim.fit(g, cx - side * span, peak, side * span * 2, eave - peak);
   }
-  g.fillStyle = '#21162d';
-  g.fillRect(cx - span + 10, eave - 24, span * 2 - 20, 25);
-  g.fillStyle = '#9a5564';
-  g.fillRect(cx - span + 10, eave, span * 2 - 20, 1);
+  art.marquee.fit(g, cx - span + 10, eave - 24, span * 2 - 20);
   for (const side of SIDES) {
     for (let i = 0; i < 5; i++) {
       g.fillStyle = i % 2 ? '#77334f' : '#51203c';
@@ -1038,40 +1036,11 @@ function paintHotel(g: Brush, plan: Plan) {
   halo(g, cx, eave - 18, span, 45, PAL.PINK, 0.42);
   g.save();
   g.translate(cx, hy - 13);
-  const disc = (x: number, y: number, r: number, color: string) => {
-    g.fillStyle = color;
-    g.beginPath();
-    g.arc(x, y, r, 0, TWO_PI);
-    g.fill();
-  };
-  for (const side of SIDES) disc(side * 16, 0, 5, PAL.PINK);
-  disc(0, 0, 17, '#ff76aa');
-  disc(0, 0, 15, '#301936');
-  for (const side of SIDES) disc(side * 6, -1, 7, '#ff94a9');
-  disc(0, 4, 8, '#ff94a9');
-  disc(0, 2, 1.5, '#301936');
-  g.strokeStyle = '#301936';
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.arc(0, 4, 4, 0.35, Math.PI - 0.35);
-  g.stroke();
-  g.strokeStyle = '#ff98c1';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(14, 9);
-  g.lineTo(24, 12);
-  g.lineTo(30, 7);
-  g.stroke();
+  art.emblem.draw(g);
   paintBlade(g, 28, 2, 0.86, 0.44, '#6aa4ff');
-  disc(24, 11, 4, '#ffc4c0');
-  g.rotate(-0.15);
-  g.fillStyle = PAL.CYAN;
-  g.fillRect(-9, -18, 18, 5);
-  g.fillStyle = '#b9e8ef';
-  g.fillRect(-7, -20, 14, 3);
+  art.hand.draw(g);
   g.restore();
-  g.fillStyle = '#33193c';
-  g.fillRect(hx, bank - 34, hw, 36);
+  art.shopfront.fit(g, hx, bank - 34, hw);
   for (let x = hx + 2; x < corner; x += 11) {
     const glow =
       plan.sideLights[
@@ -1095,8 +1064,7 @@ function paintHotel(g: Brush, plan: Plan) {
   // The entrance: a warm lobby under a red noren with ゆ on it, a snowy canopy
   g.fillStyle = PAL.WINDOW_WARM;
   g.fillRect(door.x, bank - 26, door.w, 22);
-  g.fillStyle = '#a0222e';
-  g.fillRect(door.x - 2, bank - 28, door.w + 4, 11);
+  art.curtain.fit(g, door.x - 2, bank - 28, door.w + 4);
   g.fillStyle = '#7a1822';
   for (let k = 1; k < 4; k++) g.fillRect(door.x - 2 + (k * (door.w + 4)) / 4, bank - 28, 1, 11);
   g.fillStyle = '#ffe8c8';
@@ -1403,6 +1371,7 @@ function paintMacaque(
   face: CanvasGradient,
   pose: Pose,
   s: number,
+  art: OnsenArt,
 ): void {
   const hair = 1 / s; // one pixel, in units
   g.fillStyle = PAL.FUR_DARK;
@@ -1413,17 +1382,7 @@ function paintMacaque(
   g.beginPath();
   g.ellipse(0, 0.95, 1.35, 0.62, 0, Math.PI, TWO_PI);
   g.fill();
-  // Backlit ears stay behind the tufts when the face turns.
-  for (const side of SIDES) {
-    g.fillStyle = side < 0 ? '#d1849a' : '#91748b';
-    g.beginPath();
-    g.ellipse(side * 0.99, 0.03, 0.19, 0.23, 0, 0, TWO_PI);
-    g.fill();
-    g.fillStyle = '#804656';
-    g.beginPath();
-    g.ellipse(side * 1.022, 0.03, 0.1, 0.132, 0, 0, TWO_PI);
-    g.fill();
-  }
+  art.ears.draw(g);
   g.fillStyle = PAL.FUR;
   // A flatter crown, cheeks flaring into sideburns below the eyes, a tufted edge
   g.beginPath();
@@ -1484,13 +1443,7 @@ function paintMacaque(
   g.translate(pose.lookX * 0.14, pose.lookY * 0.05);
   g.scale(pose.mood === 'grumpy' ? 0.94 : 1, pose.mood === 'sleep' ? 0.9 : 1);
 
-  g.fillStyle = face;
-  g.beginPath();
-  g.moveTo(0, 0.7);
-  g.bezierCurveTo(-0.74, 0.45, -0.8, -0.36, -0.3, -0.44);
-  g.quadraticCurveTo(0, -0.32, 0.3, -0.44);
-  g.bezierCurveTo(0.8, -0.36, 0.74, 0.45, 0, 0.7);
-  g.fill();
+  art.face.draw(g, 0, 0, face);
 
   const { mood, startle } = pose;
   const isStartled = startle > 0.3;
@@ -1542,15 +1495,7 @@ function paintMacaque(
     g.fill();
   }
 
-  g.fillStyle = '#ffae9670';
-  g.beginPath();
-  g.ellipse(0, 0.334, 0.298, 0.234, 0, 0, TWO_PI);
-  g.fill();
-  g.fillStyle = '#6a2028';
-  g.beginPath();
-  g.arc(-0.06, 0.22, 0.035, 0, TWO_PI);
-  g.arc(0.06, 0.22, 0.035, 0, TWO_PI);
-  g.fill();
+  art.muzzle.draw(g);
   g.strokeStyle = '#6a2028';
   g.lineWidth = Math.max(hair, 0.05);
   g.beginPath();
@@ -1579,19 +1524,7 @@ function paintMacaque(
 
   // A folded towel on the head, as every bather in an onsen wears it
   if (pose.towel) {
-    g.save();
-    g.translate(0.08, -0.86);
-    g.rotate(-0.12);
-    g.fillStyle = '#d88aa8';
-    g.beginPath();
-    g.roundRect(-0.48, -0.16, 0.96, 0.3, 0.08);
-    g.fill();
-    g.fillStyle = '#f2b8cc';
-    g.fillRect(-0.46, -0.12, 0.92, 0.06);
-    g.fillRect(-0.46, 0.02, 0.92, 0.05);
-    g.fillStyle = 'rgba(80, 20, 40, 0.35)';
-    g.fillRect(-0.48, 0.1, 0.96, 0.04);
-    g.restore();
+    art.towel.draw(g);
   } else if (pose.snow > 0) {
     g.fillStyle = PAL.SNOW_SHADE;
     g.beginPath();
@@ -1637,8 +1570,9 @@ export class OnsenBackground implements Background {
   };
   // Keep the full set of cached planes when a preview changes the drawing order or visibility.
   protected readonly visibleLayers = Object.values(this.composition);
+  private readonly art = loadOnsenArt();
   protected readonly layers = new SceneLayers<Plan, ResortFrame>(
-    makePlan,
+    (portrait) => makePlan(portrait, this.art),
     VIEW,
     this.visibleLayers,
     {
@@ -1873,20 +1807,10 @@ export class OnsenBackground implements Background {
     this.league.hall(ctx, b + hall.x, hall.y, hall.w, hall.h, this.clock);
     const signX = b + hotel.x + hotel.w * 0.39;
     const signY = hotel.y + 14;
-    ctx.fillStyle = PAL.CYAN;
-    ctx.beginPath();
-    ctx.arc(signX + 21, hotel.y - 26 - 4 * Math.abs(Math.sin(this.clock * 2)), 1.9, 0, TWO_PI);
-    ctx.fill();
-    ctx.strokeStyle = '#301936';
-    ctx.lineWidth = 1.7;
+    this.art.ball.draw(ctx, signX, hotel.y - 13 - 4 * Math.abs(Math.sin(this.clock * 2)));
     for (const side of SIDES) {
-      ctx.beginPath();
       const open = heat > 0.65 || (side === 1 && this.clock % 7 > 6.56);
-      ctx.arc(signX + side * 6, hotel.y - 13, open ? 1.5 : 2.8, open ? 0 : Math.PI, TWO_PI);
-      if (open) {
-        ctx.fillStyle = '#301936';
-        ctx.fill();
-      } else ctx.stroke();
+      (open ? this.art.eye : this.art.wink).draw(ctx, signX + side * 6, hotel.y - 13);
     }
     this.lighting.neonText(
       ctx,
@@ -2261,7 +2185,7 @@ export class OnsenBackground implements Background {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(s * (1 - 0.055 * Math.abs(pose.lookX)), s * (mood === 'sleep' ? 0.93 : 1));
-    paintMacaque(ctx, face, pose, s);
+    paintMacaque(ctx, face, pose, s, this.art);
     ctx.restore();
   }
 

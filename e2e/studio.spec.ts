@@ -61,3 +61,44 @@ test('keeps the original sketch gallery standalone', async ({ page }) => {
   await page.locator('#phone').click();
   await expect(page.locator('article canvas').first()).toHaveAttribute('height', '800');
 });
+
+test('draws named SVG parts independently with nested transforms and a shared viewBox', async ({
+  page,
+}) => {
+  await page.goto('e2e/studio/index.html');
+  const pixels = await page.evaluate(async () => {
+    const modulePath = '/bouncewave/src/scenes/SvgParts.ts';
+    const { SvgParts } = (await import(
+      /* @vite-ignore */ modulePath
+    )) as typeof import('../src/scenes/SvgParts');
+    const art = new SvgParts(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 20 20">
+    <g id="panel" transform="translate(2 2)" fill="#ff0000">
+     <g transform="scale(2)"><path d="M0 0H4V4H0Z"/></g>
+    </g>
+    <g id="lamp" fill="currentColor"><circle cx="2" cy="2" r="2"/></g>
+   </svg>`);
+    const canvas = document.createElement('canvas');
+    canvas.width = 48;
+    canvas.height = 48;
+    const ctx = canvas.getContext('2d')!;
+    const pixel = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data);
+    art.part('panel').fit(ctx, 0, 0, 40, 40);
+    const lamp = art.part('lamp');
+    lamp.draw(ctx, 8, 8, '#00ff00');
+    lamp.draw(ctx, 34, 8, '#0000ff');
+    return [
+      pixel(10, 10),
+      pixel(21, 21),
+      pixel(25, 21),
+      pixel(36, 10),
+      ctx.getTransform().isIdentity,
+    ];
+  });
+  expect(pixels).toEqual([
+    [0, 255, 0, 255],
+    [255, 0, 0, 255],
+    [0, 0, 0, 0],
+    [0, 0, 255, 255],
+    true,
+  ]);
+});
