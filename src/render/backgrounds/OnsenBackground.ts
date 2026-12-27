@@ -1,5 +1,6 @@
 import { BackdropBall, Background, BackgroundFrame } from '@/scenes/Background';
 import { Mist } from '@/scenes/Mist';
+import { GlowSprite, halo, rgba, SceneLighting } from '@/scenes/SceneLighting';
 import { newCanvas, SceneLayers, SceneLayout, sceneLayout } from '@/scenes/SceneLayers';
 import {
   OnsenLeague,
@@ -449,12 +450,6 @@ const vgrad = (g: CanvasRenderingContext2D, y0: number, y1: number, stops: reado
   return gradient;
 };
 
-/** A hex color at an alpha, for gradients' stops (built while painting, never per frame). */
-const rgba = (hex: string, alpha: number) => {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-};
-
 type Brush = CanvasRenderingContext2D;
 
 // A repeatable grain for the cached scenery, independent of the order the planes are repainted.
@@ -469,28 +464,6 @@ function facet(g: Brush, color: string, ...points: number[]) {
   for (let i = 0; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
   g.closePath();
   g.fill();
-}
-
-// Elliptical pools of light, baked into the plane once.
-function halo(
-  g: Brush,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  color: string,
-  strength: number,
-) {
-  g.save();
-  g.translate(x, y);
-  g.scale(w, h);
-  const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-  grad.addColorStop(0, rgba(color, strength));
-  grad.addColorStop(0.42, rgba(color, strength * 0.46));
-  grad.addColorStop(1, rgba(color, 0));
-  g.fillStyle = grad;
-  g.fillRect(-1, -1, 2, 2);
-  g.restore();
 }
 
 // The west faces pick up the last rose light. Broken spurs on the shadow side
@@ -1473,26 +1446,6 @@ interface ResortFrame extends BackgroundFrame {
   neon: number;
 }
 
-/** A soft round glow, painted once: neon halos, lamps, steam, near snowflakes. */
-interface GlowSprite {
-  rgb: string;
-  core: number;
-  canvas: HTMLCanvasElement | null;
-  /** Its gradient in a unit circle, for drawing it straight where there is no canvas. */
-  gradient: CanvasGradient | null;
-}
-
-const GLOW_SIZE = 64; // px of a glow's canvas
-
-/** The neon signs' letters, painted once into canvases of their own as the font allows. */
-interface SignSprite {
-  text: string;
-  size: number;
-  color: string;
-  canvas: HTMLCanvasElement | null;
-  scale: number;
-}
-
 // ——— the macaques ———
 
 interface Pose {
@@ -1780,10 +1733,11 @@ export class OnsenBackground implements Background {
   private readonly snowNear = Array.from({ length: SNOW_NEAR.COUNT }, () =>
     newFlake(SNOW_NEAR.FALL, SNOW_NEAR.SIZE),
   );
+  private readonly lighting = new SceneLighting((size) => `800 ${size}px ${SIGN_FONT}`, NEON_GLOW);
   private readonly mist = new Mist<GlowSprite>({
     ...STEAM,
     fogColor: (u) => (u < 0.29 ? this.glows.pink : u > 0.7 ? this.glows.cyan : this.glows.steam),
-    stamp: this.stamp.bind(this),
+    stamp: this.lighting.stamp.bind(this.lighting),
   });
   private readonly gondolas = Array.from({ length: GONDOLAS.COUNT }, (_, i) => i / GONDOLAS.COUNT);
   private readonly ripples: Ripple[] = Array.from({ length: RIPPLES.COUNT }, () => ({
@@ -1811,20 +1765,13 @@ export class OnsenBackground implements Background {
   private flash = 0;
   private readonly league = new OnsenLeague();
   private readonly glows = {
-    amber: this.newGlow('255, 176, 84', 0.9),
-    pink: this.newGlow('255, 79, 168', 0.9),
-    cyan: this.newGlow('63, 240, 255', 0.9),
-    steam: this.newGlow('200, 180, 240', 1),
-    flake: this.newGlow('230, 232, 248', 0.9),
+    amber: this.lighting.glow('255, 176, 84', 0.9),
+    pink: this.lighting.glow('255, 79, 168', 0.9),
+    cyan: this.lighting.glow('63, 240, 255', 0.9),
+    steam: this.lighting.glow('200, 180, 240', 1),
+    flake: this.lighting.glow('230, 232, 248', 0.9),
   };
-  private readonly signs: SignSprite[] = [];
-  /** Whether there are canvases to paint into at all (none in the tests). */
-  private readonly canPaint = newCanvas(1, 1) !== null;
   private face: { ctx: CanvasRenderingContext2D; gradient: CanvasGradient } | null = null;
-
-  private newGlow(rgb: string, core: number): GlowSprite {
-    return { rgb, core, canvas: null, gradient: null };
-  }
 
   public triggerDrop(): void {
     this.league.drop();
@@ -1921,7 +1868,7 @@ export class OnsenBackground implements Background {
       ctx.fillStyle = PAL.AMBER;
       ctx.globalAlpha = 0.7 + pulse * 0.25;
       ctx.fillRect(sky + x - 2, y - 1, 4, 1.6);
-      this.stamp(ctx, this.glows.amber, sky + x, y, 10, 0.28 + pulse * 0.2, true);
+      this.lighting.stamp(ctx, this.glows.amber, sky + x, y, 10, 0.28 + pulse * 0.2, true);
     }
     ctx.globalAlpha = 1;
     // Keep the skiers on the snow even when the camera leans on a fast return.
@@ -1953,7 +1900,7 @@ export class OnsenBackground implements Background {
       ctx.fillStyle = '#ff4040';
       ctx.fillRect(sky + px - 1.5, cableY(plan, px) - 9, 3, 3);
       ctx.globalAlpha = 1;
-      this.stamp(ctx, this.glows.pink, sky + px, cableY(plan, px) - 8, 10, 0.5 * on, true);
+      this.lighting.stamp(ctx, this.glows.pink, sky + px, cableY(plan, px) - 8, 10, 0.5 * on, true);
     }
     for (let i = 0; i < this.gondolas.length; i++) {
       const lx = -40 + this.gondolas[i] * (LW + 80);
@@ -1976,7 +1923,7 @@ export class OnsenBackground implements Background {
       ctx.fillRect(x + 1, y + 13, 6, 6);
       ctx.globalAlpha = 1;
       const glow = isCyan ? this.glows.cyan : this.glows.pink;
-      this.stamp(ctx, glow, x, y + 17, 18 * NEON_GLOW, 0.35 + pulse * 0.15, true);
+      this.lighting.stamp(ctx, glow, x, y + 17, 18 * NEON_GLOW, 0.35 + pulse * 0.15, true);
     }
   }
 
@@ -1985,11 +1932,19 @@ export class OnsenBackground implements Background {
 
     // The chalets' warm windows and the smoke from their chimneys
     for (const c of plan.chalets) {
-      this.stamp(ctx, this.glows.amber, forest + c.x, c.base - c.h * 0.4, 26, 0.3 * lights, true);
+      this.lighting.stamp(
+        ctx,
+        this.glows.amber,
+        forest + c.x,
+        c.base - c.h * 0.4,
+        26,
+        0.3 * lights,
+        true,
+      );
       for (let k = 0; k < 5; k++) {
         const p = (time * 0.12 + k / 5) % 1;
         const x = forest + c.chimneyX + Math.sin(time + k) * 3 + p * 14;
-        this.stamp(
+        this.lighting.stamp(
           ctx,
           this.glows.steam,
           x,
@@ -2013,7 +1968,7 @@ export class OnsenBackground implements Background {
     const { bank, hotel, door } = plan;
     const scale = this.layers.scale;
     for (const [x, y] of plan.glows)
-      this.stamp(ctx, this.glows.amber, b + x, y, 14, 0.18 * lights, true);
+      this.lighting.stamp(ctx, this.glows.amber, b + x, y, 14, 0.18 * lights, true);
     const hall = plan.hall;
     this.league.hall(ctx, b + hall.x, hall.y, hall.w, hall.h, this.clock);
     const signX = b + hotel.x + hotel.w * 0.39;
@@ -2033,7 +1988,7 @@ export class OnsenBackground implements Background {
         ctx.fill();
       } else ctx.stroke();
     }
-    this.neonText(
+    this.lighting.neonText(
       ctx,
       0,
       SIGN_TEXT,
@@ -2050,7 +2005,7 @@ export class OnsenBackground implements Background {
     const cell = plan.signCell;
     for (let k = 0; k < SIGN_LETTERS.length; k++) {
       const a = neon * (k === this.beat % SIGN_LETTERS.length ? 1 : 0.8);
-      this.neonText(
+      this.lighting.neonText(
         ctx,
         1 + k,
         SIGN_LETTERS[k],
@@ -2073,7 +2028,7 @@ export class OnsenBackground implements Background {
       ctx.arc(x, bank - 32, 1.6, 0, TWO_PI);
       ctx.fill();
       ctx.globalAlpha = 1;
-      if (isOn) this.stamp(ctx, this.glows.amber, x, bank - 32, 7, 0.6, true);
+      if (isOn) this.lighting.stamp(ctx, this.glows.amber, x, bank - 32, 7, 0.6, true);
     }
     const bathers = this.layers.offset(DEPTH.BATHERS);
     this.renderWater(ctx, plan, b, bathers, time, neon, lights);
@@ -2163,7 +2118,7 @@ export class OnsenBackground implements Background {
       ctx.fillStyle = k < 3 ? '#3aff8a' : '#ff4a4a';
       ctx.fillRect(front + boom.x - 8 + k * 3.4, boom.y + 1, 2.4, -level * 6);
     }
-    this.stamp(
+    this.lighting.stamp(
       ctx,
       this.glows.cyan,
       front + vend.x + vend.w / 2,
@@ -2179,7 +2134,7 @@ export class OnsenBackground implements Background {
 
     for (const f of this.snowNear) {
       const x = flakes + f.x * LW + Math.sin(time * 1.1 + f.x * 9) * 10;
-      this.stamp(ctx, this.glows.flake, x, f.y * H, f.size, 0.5, false);
+      this.lighting.stamp(ctx, this.glows.flake, x, f.y * H, f.size, 0.5, false);
     }
   }
 
@@ -2411,7 +2366,7 @@ export class OnsenBackground implements Background {
       ctx.ellipse(mx, waterLine, s * 1.55, s * 0.2, 0, 0, TWO_PI);
       ctx.stroke();
       ctx.globalAlpha = 1;
-      this.stamp(
+      this.lighting.stamp(
         ctx,
         this.glows.pink,
         mx - s * 0.6,
@@ -2522,11 +2477,7 @@ export class OnsenBackground implements Background {
   }
 
   public get cacheBytes(): number {
-    let bytes = this.league.cacheBytes + this.layers.cacheBytes;
-    for (const sprite of [...Object.values(this.glows), ...this.signs]) {
-      if (sprite?.canvas) bytes += sprite.canvas.width * sprite.canvas.height * 4;
-    }
-    return bytes;
+    return this.league.cacheBytes + this.layers.cacheBytes + this.lighting.cacheBytes;
   }
 
   public releaseCache(): void {
@@ -2535,166 +2486,13 @@ export class OnsenBackground implements Background {
 
   private releaseSprites(): void {
     this.league.releaseCache();
-    for (const sign of this.signs) {
-      if (sign?.canvas) sign.canvas.width = sign.canvas.height = 0;
-    }
-    this.signs.length = 0;
-    for (const glow of Object.values(this.glows)) {
-      if (glow.canvas) glow.canvas.width = glow.canvas.height = 0;
-      glow.canvas = glow.gradient = null;
-    }
+    this.lighting.releaseCache();
     this.face = null;
   }
 
   public prepareNext(ctx: CanvasRenderingContext2D, portrait: boolean): void {
     this.layers.prepare(ctx, portrait, 1);
   }
-
-  /** A glow centred on (x, y) with radius r: its canvas stamped, or its gradient filled. */
-  private stamp(
-    ctx: CanvasRenderingContext2D,
-    glow: GlowSprite,
-    x: number,
-    y: number,
-    r: number,
-    alpha: number,
-    isAdditive: boolean,
-    aspect = 1,
-  ): void {
-    if (alpha <= 0.005 || r <= 0) return;
-    if (!glow.canvas && !glow.gradient) this.paintGlow(ctx, glow);
-    if (isAdditive) ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = Math.min(1, alpha);
-    if (glow.canvas) {
-      ctx.drawImage(glow.canvas, x - r, y - r * aspect, r * 2, r * 2 * aspect);
-    } else if (glow.gradient) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(r, r * aspect);
-      ctx.fillStyle = glow.gradient;
-      ctx.beginPath();
-      ctx.arc(0, 0, 1, 0, TWO_PI);
-      ctx.fill();
-      ctx.restore();
-    }
-    ctx.globalAlpha = 1;
-    if (isAdditive) ctx.globalCompositeOperation = 'source-over';
-  }
-
-  private paintGlow(ctx: CanvasRenderingContext2D, glow: GlowSprite): void {
-    const stops = (gradient: CanvasGradient) => {
-      gradient.addColorStop(0, `rgba(${glow.rgb}, ${glow.core})`);
-      gradient.addColorStop(0.45, `rgba(${glow.rgb}, ${glow.core * 0.35})`);
-      gradient.addColorStop(1, `rgba(${glow.rgb}, 0)`);
-    };
-    const canvas = newCanvas(GLOW_SIZE, GLOW_SIZE);
-    const g = canvas?.getContext('2d');
-    if (canvas && g) {
-      const h = GLOW_SIZE / 2;
-      const gradient = g.createRadialGradient(h, h, 0, h, h, h);
-      stops(gradient);
-      g.fillStyle = gradient;
-      g.fillRect(0, 0, GLOW_SIZE, GLOW_SIZE);
-      glow.canvas = canvas;
-      return;
-    }
-    glow.gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    stops(glow.gradient);
-  }
-
-  /**
-   * Neon letters: a wide faint stroke, a narrower brighter one and the white-hot tube, then a
-   * glow; painted once per resolution into a canvas (once the game's font has loaded, so the
-   * fallback is never kept), drawn at the neon's brightness.
-   */
-  private neonText(
-    ctx: CanvasRenderingContext2D,
-    slot: number,
-    text: string,
-    x: number,
-    y: number,
-    size: number,
-    color: string,
-    glow: GlowSprite,
-    alpha: number,
-    scale: number,
-  ): void {
-    let sign = this.signs[slot];
-    // Painted again at a new resolution, or once the font it waited for has come
-    if (!sign || sign.scale !== scale || sign.size !== size || (!sign.canvas && this.canPaint)) {
-      if (sign?.canvas) sign.canvas.width = sign.canvas.height = 0;
-      sign = { text, size, color, canvas: this.paintSign(text, size, color, scale), scale };
-      this.signs[slot] = sign;
-    }
-    const a = Math.min(1, alpha);
-    if (sign.canvas) {
-      const w = sign.canvas.width / scale;
-      const h = sign.canvas.height / scale;
-      ctx.globalAlpha = a;
-      ctx.drawImage(
-        sign.canvas,
-        Math.round((x - w / 2) * scale) / scale,
-        Math.round((y - h / 2) * scale) / scale,
-        w,
-        h,
-      );
-      ctx.globalAlpha = 1;
-    } else {
-      ctx.save();
-      ctx.translate(x, y);
-      this.strokeNeon(ctx, text, size, color, a);
-      ctx.restore();
-    }
-    this.stamp(ctx, glow, x, y, size * 2.6 * NEON_GLOW, 0.35 * alpha, true);
-  }
-
-  private paintSign(
-    text: string,
-    size: number,
-    color: string,
-    scale: number,
-  ): HTMLCanvasElement | null {
-    const font = signFont(size);
-    // A fallback font kept forever would be a worse sign than drawing it straight a while
-    if (!this.canPaint || document.fonts?.check?.(font) === false) return null;
-    const probe = newCanvas(1, 1)?.getContext('2d');
-    if (!probe) return null;
-    probe.font = font;
-    const width = probe.measureText(text).width + size;
-    const height = size * 1.8;
-    const canvas = newCanvas(width * scale, height * scale);
-    const g = canvas?.getContext('2d');
-    if (!canvas || !g) return null;
-    g.scale(scale, scale);
-    g.translate(width / 2, height / 2);
-    this.strokeNeon(g, text, size, color, 1);
-    return canvas;
-  }
-
-  private strokeNeon(
-    g: CanvasRenderingContext2D,
-    text: string,
-    size: number,
-    color: string,
-    alpha: number,
-  ): void {
-    g.font = signFont(size);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.lineJoin = 'round';
-    g.strokeStyle = color;
-    g.globalAlpha = 0.22 * alpha;
-    g.lineWidth = size * 0.21;
-    g.strokeText(text, 0, 0);
-    g.globalAlpha = 0.6 * alpha;
-    g.lineWidth = size * 0.055;
-    g.strokeText(text, 0, 0);
-    g.globalAlpha = alpha;
-    g.fillStyle = mixHexColors(color, '#ffffff', 0.5);
-    g.fillText(text, 0, 0);
-    g.globalAlpha = 1;
-  }
 }
 
-const signFont = (size: number) => `800 ${size}px ${SIGN_FONT}`;
 const Z_FONT = `700 10px ${SIGN_FONT}`;
