@@ -439,7 +439,7 @@ test(
           `${title}: ${(takes[0].bytes / 1048576).toFixed(2)} MB, render/stall ms ${takes.map((t) => t.renderTime.toFixed(1) + '/' + t.longest.toFixed(1)).join(', ')}`,
       ),
     ].join('; ');
-    console.log(details);
+    console.info(details);
     test.info().annotations.push({ type: 'songs', description: details });
     for (const { title, takes } of report.songs) {
       expect.soft(Math.min(...takes.map((t) => t.renderTime)), title).toBeLessThan(SONG_RENDER_MS);
