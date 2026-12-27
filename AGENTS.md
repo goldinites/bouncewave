@@ -67,6 +67,10 @@ step by step, the match's building blocks, how to add each kind of thing (backgr
 setting, paddle, rules, lineup, mode, screen, skill, modifier, a listener to the match), the
 builds and the stands in `e2e/`. Read it before adding a feature.
 
+For background work, read [docs/SCENE_ENGINE.md](docs/SCENE_ENGINE.md). Scene factories
+are lazy. Only the visible scene advances. Release cached canvases on eviction and keep
+logical state. Add a layout seed in `e2e/stand/stand.ts` for each new scene.
+
 `src/app/Game.ts` is the composition root and the frame loop; what is played is a `Session`
 (`app/sessions/`), which `Game` holds without asking which mode it is. `src/match/` is the game itself
 (rules, simulation, AI); `fx/`, `render/`, `audio/`, `ui/` present it; `input/` feeds it;

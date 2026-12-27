@@ -1852,8 +1852,16 @@ export class OnsenBackground implements Background {
     this.wake = STARTLE.WAKE;
   }
 
+  public resume(seconds: number): void {
+    // The bathers can finish a dive off screen. Do not replay missed beats or particle steps.
+    const submerged = this.dive < 0 ? 0 : Math.min(seconds, DIVE.END - this.dive);
+    this.league.advance(submerged, true);
+    this.league.advance(seconds - submerged, false);
+    this.advanceClock(seconds, null);
+    this.lastPulse = 0;
+  }
+
   public advance(dt: number, pulse: number, heat: number, ball: BackdropBall = null): void {
-    this.clock += dt;
     this.league.advance(dt, this.dive >= 0);
     if (pulse > BEAT.ON && this.lastPulse <= BEAT.OFF) this.onBeat();
     this.lastPulse = pulse;
@@ -1879,6 +1887,11 @@ export class OnsenBackground implements Background {
         p.x = (p.x + 0.618) % 1;
       }
     }
+    this.advanceClock(dt, ball, heat);
+  }
+
+  private advanceClock(dt: number, ball: BackdropBall, heat = 0): void {
+    this.clock += dt;
     for (let i = 0; i < this.gondolas.length; i++) {
       this.gondolas[i] = (this.gondolas[i] + dt * GONDOLAS.SPEED * (1 + heat)) % 1;
     }
@@ -2536,23 +2549,51 @@ export class OnsenBackground implements Background {
     return gradient;
   }
 
-  /**
-   * Repaints the still planes when the resolution or the orientation changes, giving the old
-   * canvases' memory back at once (iOS caps it).
-   */
-  private prepareCache(isRotated: boolean, scale: number): void {
-    if (this.cachedScale === scale && this.cachedPortrait === isRotated) return;
-    this.cachedScale = scale;
-    this.cachedPortrait = isRotated;
+  public get cacheBytes(): number {
+    let bytes = this.league.cacheBytes;
     for (const plane of this.cache.values()) {
-      if (!plane) continue;
-      plane.canvas.width = 0;
-      plane.canvas.height = 0;
+      if (plane) bytes += plane.canvas.width * plane.canvas.height * 4;
+    }
+    for (const sprite of [...Object.values(this.glows), ...this.signs]) {
+      if (sprite?.canvas) bytes += sprite.canvas.width * sprite.canvas.height * 4;
+    }
+    return bytes;
+  }
+
+  public releaseCache(): void {
+    for (const plane of this.cache.values()) {
+      if (plane) plane.canvas.width = plane.canvas.height = 0;
     }
     this.cache.clear();
-    this.league.prepare(scale, newCanvas);
+    this.league.releaseCache();
+    for (const sign of this.signs) {
+      if (sign?.canvas) sign.canvas.width = sign.canvas.height = 0;
+    }
+    this.signs.length = 0;
+    for (const glow of Object.values(this.glows)) {
+      if (glow.canvas) glow.canvas.width = glow.canvas.height = 0;
+      glow.canvas = glow.gradient = null;
+    }
+    this.face = null;
+    this.cachedScale = -1;
+  }
+
+  public prepareNext(ctx: CanvasRenderingContext2D, portrait: boolean): void {
+    this.prepareCache(portrait, scaleOf(ctx), 1);
+  }
+
+  /** A direct entry finishes whatever the channel surf has not painted yet. */
+  private prepareCache(isRotated: boolean, scale: number, count = PLANE_IDS.length): void {
+    if (this.cachedScale !== scale || this.cachedPortrait !== isRotated) {
+      this.releaseCache();
+      this.cachedScale = scale;
+      this.cachedPortrait = isRotated;
+      this.league.prepare(scale, newCanvas);
+    }
     const plan = this.plans[isRotated ? 1 : 0];
-    for (const id of PLANE_IDS) {
+    const end = Math.min(PLANE_IDS.length, this.cache.size + count);
+    for (let i = this.cache.size; i < end; i++) {
+      const id = PLANE_IDS[i];
       const [from, bottom] = PLANES[id].rows(plan);
       // From a whole pixel of the layer, so it is copied plainly
       const top = Math.floor(from * scale) / scale;
@@ -2658,6 +2699,7 @@ export class OnsenBackground implements Background {
     let sign = this.signs[slot];
     // Painted again at a new resolution, or once the font it waited for has come
     if (!sign || sign.scale !== scale || sign.size !== size || (!sign.canvas && this.canPaint)) {
+      if (sign?.canvas) sign.canvas.width = sign.canvas.height = 0;
       sign = { text, size, color, canvas: this.paintSign(text, size, color, scale), scale };
       this.signs[slot] = sign;
     }

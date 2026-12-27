@@ -238,7 +238,27 @@ export class BrokenNetBackground implements Background {
     return this.reducedMotion?.matches ?? false;
   }
 
-  /** The ridges fly on, the sun sheds pixels, errors open and close, even while another is shown. */
+  public get cacheBytes(): number {
+    return this.snapshot ? this.snapshot.width * this.snapshot.height * 4 : 0;
+  }
+
+  public releaseCache(): void {
+    if (this.snapshot) this.snapshot.width = this.snapshot.height = 0;
+    this.snapshot = null;
+  }
+
+  public resume(seconds: number): void {
+    this.dropAge += seconds;
+    if (this.isStill) return;
+    this.travel += seconds * TERRAIN.SPEED;
+    this.decayTime += seconds;
+    this.tearAge += seconds;
+    this.tearCooldown -= seconds;
+    this.spawnIn -= seconds;
+    for (const w of this.windows) w.age += seconds;
+    this.moveFalling(seconds);
+  }
+
   public advance(dt: number, pulse: number, heat: number): void {
     this.dropAge += dt;
     const isBeat = pulse > STRONG_BEAT;
@@ -254,7 +274,8 @@ export class BrokenNetBackground implements Background {
 
     this.travel += dt * TERRAIN.SPEED * (1 + 0.6 * heat);
     this.decayTime += dt;
-    this.advanceFalling(dt, isRepaired);
+    this.moveFalling(dt);
+    if (!isRepaired) this.spawnFalling(dt);
 
     for (const w of this.windows) w.age += dt;
     for (let i = this.windows.length - 1; i >= 0; i--) {
@@ -345,7 +366,7 @@ export class BrokenNetBackground implements Background {
   }
 
   /** Lets loose pixels fall from the sun's crumbling lower half, and drops the faded ones. */
-  private advanceFalling(dt: number, isRepaired: boolean): void {
+  private moveFalling(dt: number): void {
     for (const p of this.falling) {
       p.age += dt;
       p.vy += SUN.GRAVITY * dt;
@@ -355,8 +376,11 @@ export class BrokenNetBackground implements Background {
     for (let i = this.falling.length - 1; i >= 0; i--) {
       if (this.falling[i].age >= SUN.FALL_LIFE) this.falling.splice(i, 1);
     }
+  }
+
+  private spawnFalling(dt: number): void {
     const sun = this.sunAt;
-    if (!sun || isRepaired) return;
+    if (!sun) return;
     this.fallDue += dt * SUN.FALL_RATE;
     while (this.fallDue >= 1 && this.falling.length < SUN.FALLING) {
       this.fallDue -= 1;

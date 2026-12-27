@@ -274,6 +274,10 @@ export class Renderer {
     return this.background.scene;
   }
 
+  public get backgroundCacheBytes(): number {
+    return this.background.cacheBytes;
+  }
+
   /** Every backdrop there is a background for: the pickable ones, then the modes' own. */
   public get scenes(): SceneId[] {
     return this.background.scenes;
@@ -421,6 +425,7 @@ export class Renderer {
   }
 
   public dispose(): void {
+    this.background.dispose();
     this.resizeObserver.disconnect();
     clearTimeout(this.settleTimer);
 

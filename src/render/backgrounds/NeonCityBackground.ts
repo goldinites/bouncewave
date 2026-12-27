@@ -232,14 +232,22 @@ export class NeonCityBackground implements Background {
     this.dropAge = 0;
   }
 
-  /** Keeps the city drifting and the rain falling even while another background is shown. */
+  public resume(seconds: number): void {
+    this.dropAge += seconds;
+    this.scrollBy(seconds);
+  }
+
+  private scrollBy(seconds: number): void {
+    LAYERS.forEach((layer, i) => {
+      this.scroll[i] = (this.scroll[i] + seconds * layer.scrollSpeed) % TILE_LENGTH;
+    });
+  }
+
   public advance(dt: number, _pulse: number, heat: number): void {
     this.dropAge += dt;
     const speedup = 1 + heat * CLIMAX_SPEEDUP;
 
-    LAYERS.forEach((layer, i) => {
-      this.scroll[i] = (this.scroll[i] + dt * layer.scrollSpeed * speedup) % TILE_LENGTH;
-    });
+    this.scrollBy(dt * speedup);
 
     for (const drop of this.rain) {
       drop.y += dt * RAIN.SPEED * drop.speed * speedup;

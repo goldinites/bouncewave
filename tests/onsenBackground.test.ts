@@ -35,7 +35,12 @@ describe('OnsenBackground', () => {
       .mockReturnValue(ctx as unknown as RenderingContext);
     try {
       const resort = new OnsenBackground();
+      expect(resort.cacheBytes).toBe(0);
+      resort.prepareNext(ctx, false);
+      const partial = resort.cacheBytes;
+      expect(partial).toBeGreaterThan(0);
       const landscape = renderFrame(resort, false);
+      expect(resort.cacheBytes).toBeGreaterThan(partial);
       const sky = landscape.drawImage.mock.calls[0][0] as HTMLCanvasElement;
       const painted = spies.createLinearGradient.mock.calls.length;
       expect(painted).toBeGreaterThan(0);
@@ -48,6 +53,12 @@ describe('OnsenBackground', () => {
       expect(portrait.drawImage.mock.calls[0][0]).not.toBe(sky);
       expect(sky.width).toBe(0);
       expect(spies.createLinearGradient.mock.calls.length).toBeGreaterThan(painted);
+      const portraitSky = portrait.drawImage.mock.calls[0][0] as HTMLCanvasElement;
+      resort.releaseCache();
+      expect(portraitSky.width).toBe(0);
+      expect(resort.cacheBytes).toBe(0);
+      renderFrame(resort, true);
+      expect(resort.cacheBytes).toBeGreaterThan(0);
     } finally {
       canvases.mockRestore();
     }
@@ -109,6 +120,15 @@ describe('OnsenBackground', () => {
 
     for (let i = 0; i < 40; i++) background.advance(0.1, 0, 0, null);
     expect(drops()).toBe(before);
+  });
+
+  it('finishes a dive and the goal reaction while off screen', () => {
+    const resort = new OnsenBackground();
+    resort.triggerDrop();
+    resort.resume(600);
+    const frame = renderFrame(resort, false);
+    expect(frame.fillText.mock.calls.some(([text]) => text === 'z')).toBe(true);
+    expect(frame.ellipse.mock.calls.some(([, , r]) => r === 2.35)).toBe(true);
   });
 
   it('wakes the sleeper on a goal, and lets it doze off again', () => {

@@ -40,13 +40,18 @@ export interface Background {
 
   render(frame: BackgroundFrame): void;
 
-  /**
-   * Advances the background's own motion. Called every frame even while another background
-   * is shown, so switching never makes it jump.
-   * @param heat how lively it should be, in [0, 1] (rally climax or victory celebration)
-   * @param ball the ball, for a backdrop whose things watch it
-   */
+  /** Advances only the visible frame. A return accounts for time away separately. */
   advance?(dt: number, pulse: number, heat: number, ball: BackdropBall): void;
+
+  /** Skip hidden seconds once, without replaying unseen beats or goals. */
+  resume?(seconds: number): void;
+
+  /** Prepare one part of a known upcoming scene before it comes on screen. */
+  prepareNext?(ctx: CanvasRenderingContext2D, portrait: boolean): void;
+
+  /** Drop rebuildable pixel storage without losing the layout or animation state. */
+  releaseCache?(): void;
+  readonly cacheBytes?: number;
 
   /** Victory burst. */
   triggerDrop?(): void;

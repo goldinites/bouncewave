@@ -120,14 +120,24 @@ Each of these works without editing the code that is already there, beyond one r
 
 **A background.** Made with the user from sketches first (`docs/BACKGROUNDS.md`, which also holds
 its performance rules). A class implementing `Background` (`render/backgrounds/Background.ts`), added to
-`createBackgrounds()` (`render/BackgroundRenderer.ts`), its id added to `SCENES`
+the typed factory table in `render/BackgroundRenderer.ts`, its id added to `SCENES`
 (`shared/scenes.ts`) and its name in both languages (`backgrounds` in `i18n/translations.ts`);
 the quick match's setup offers it from then on. Draw for both orientations (`isRotated`); read
 `laserIntensity` through a floor so play stays lit; warm the palette with the heat (`climax`,
 `celebration`). A backdrop whose things watch the ball gets it in `advance` (`BackdropBall`: the
 lead ball, null in the dark); one that answers a goal implements `onGoal` (from `Renderer.flareBackdrop`
-on every point). Run
-`npm run test:visual -- --update-snapshots` for its new baselines, and look at them.
+on every point). Add a layout seed to `e2e/stand/stand.ts`. Show the pictures to the user
+and get approval before updating visual baselines.
+
+`render/backgrounds/SceneEngine.ts` creates a scene when it is first needed. The visible
+channel gets `advance` and match reactions. After a hidden interval, `resume(seconds)`
+ages timers once before the visible step. During channel surfing, `prepareNext` may build
+one part of the upcoming scene per frame. A cut must still render the complete picture.
+Only the visible channel and one neighbour keep their pixel buffers. Implement
+`releaseCache()` for rebuildable canvases and report their pixel storage in `cacheBytes`.
+Keep the layout and animation state when releasing them. See [Scene Engine](SCENE_ENGINE.md)
+for the roadmap and [backgrounds](BACKGROUNDS.md) for the visual requirements.
+
 A mode's own background (challenges or tutorial) is the same, but its id goes to its
 mode's list in `EXCLUSIVE_SCENES`, not `SCENES`, and it needs no name: the quick match never
 offers it, nor does random deal it. The session sets the scene its matches are played on
@@ -318,7 +328,7 @@ every run gives the same frames:
 | Stand        | What it does                                                                                     | Run by                                  |
 | ------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------- |
 | `e2e/stand`  | draws one background the same way every time                                                     | `npm run test:visual`                   |
-| `e2e/bench`  | plays every background AI against AI and times the frame against `e2e/frameBudget.ts`            | `npm run test:perf`                     |
+| `e2e/bench`  | times first draw, return, turn and steady frames against `e2e/frameBudget.ts`                    | `npm run test:perf`                     |
 | `e2e/render` | plays a song's whole form offline through the mixer and turns it into pictures and numbers       | `npm run render` (`scripts/render.mjs`) |
 | `e2e/impact` | a scripted rally filmed frame by frame around each kind of hit, the replay included              | `npm run render:impact`                 |
 | `e2e/video`  | a video of `e2e/video/videos.ts`: shots cut on the song's bars, sound rendered offline, −14 LUFS | `npm run video` (`scripts/video.mjs`)   |

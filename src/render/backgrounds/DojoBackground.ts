@@ -88,7 +88,10 @@ export class DojoBackground implements Background {
     return this.reducedMotion?.matches ?? false;
   }
 
-  /** Sways the lanterns and the bamboo and lifts the smoke, even while another is shown. */
+  public resume(seconds: number): void {
+    this.advance(seconds, 0, 0);
+  }
+
   public advance(dt: number, _pulse: number, heat: number): void {
     this.dropAge += dt;
     if (this.isStill) return;

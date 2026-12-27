@@ -9,6 +9,7 @@
  *
  * Sets `window.standReady` once the frame is on the canvas.
  */
+import type { SceneId } from '@/shared/scenes';
 import '@fontsource-variable/tektur/wght.css';
 
 // A fixed seed for everything the backgrounds scatter at random (stars, rain, petals, static).
@@ -46,7 +47,7 @@ const isRotated = params.get('rotated') === '1';
 
 const { gameFont } = await import('@/shared/fonts');
 const { isSceneId } = await import('@/shared/scenes');
-const { BackgroundRenderer } = await import('@/render/BackgroundRenderer');
+const { BackgroundRenderer, SCENE_SOURCES } = await import('@/render/BackgroundRenderer');
 
 if (!isSceneId(scene)) throw new Error(`No background called ${scene}`);
 // The OSD text and any other canvas text must be drawn in the game's font, not a fallback
@@ -55,7 +56,28 @@ await document.fonts.load(gameFont(700, 16));
 const ctx = document.querySelector('canvas')?.getContext('2d', { alpha: false });
 if (!ctx) throw new Error('No canvas to draw on');
 
-const renderer = new BackgroundRenderer();
+// Each layout starts at its own position in the approved seed sequence. Changes to
+// another scene's constructor or animation cannot move the stars in this one.
+const layoutSeeds: Record<SceneId, number> = {
+  lasers: 0x5eed,
+  neonCity: 0x5eed,
+  onsen: 0x946288a9,
+  warehouse: 0x63616675,
+  dojo: 0x816b1df1,
+  brokenNet: 0x75fc1f0a,
+  range: 0xf54eb6a8,
+};
+const renderer = new BackgroundRenderer(
+  SCENE_SOURCES.map(({ scene, create }) => ({
+    scene,
+    create: () => {
+      seed = layoutSeeds[scene];
+      const background = create();
+      seed = 0x627a309d;
+      return background;
+    },
+  })),
+);
 renderer.pin(scene);
 for (let time = 0; time <= SECONDS; time += FRAME) {
   renderer.render(ctx, null, time, 0, isRotated, mood);

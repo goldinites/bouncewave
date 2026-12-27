@@ -97,6 +97,19 @@ describe('BackgroundRenderer', () => {
     expect(renderer.isSurfing).toBe(false);
   });
 
+  it('prepares the next channel while the first one is still playing', () => {
+    const first = fakeBackground(0.1, true, 'lasers');
+    const second = fakeBackground(0.2, true, 'onsen');
+    first.prepareNext = vi.fn();
+    const renderer = new BackgroundRenderer([first, second], () => 0);
+    renderer.switchChannel(true, 'onsen');
+    draw(renderer, 0);
+    expect(second.render).toHaveBeenCalledOnce();
+    expect(first.prepareNext).toHaveBeenCalledOnce();
+    expect(first.render).not.toHaveBeenCalled();
+    expect(first.advance).not.toHaveBeenCalled();
+  });
+
   it('tunes straight to the chosen backdrop with one short burst of static', () => {
     const scenes: SceneId[] = ['lasers', 'onsen', 'neonCity'];
     const renderer = new BackgroundRenderer(
@@ -174,18 +187,35 @@ describe('BackgroundRenderer', () => {
     expect(draw(renderer, 0).fillStyle).toBe('rgba(10, 2, 32, 0.42)');
   });
 
-  it('advances and bursts every background that has the hooks, shown or not', () => {
-    const plain = fakeBackground(0.1);
-    const lively = fakeBackground(0.3, true);
-    const renderer = new BackgroundRenderer([plain, lively]);
-
+  it('only advances and sends match reactions to the channel on screen', () => {
+    const hidden = fakeBackground(0.1, true, 'lasers');
+    const live = fakeBackground(0.3, true, 'onsen');
+    hidden.onGoal = vi.fn();
+    live.onGoal = vi.fn();
+    const renderer = new BackgroundRenderer([hidden, live], () => 0);
+    renderer.pin('onsen');
     draw(renderer, 0);
     draw(renderer, 0.05);
     renderer.triggerDrop();
+    renderer.onGoal();
+    expect(live.advance).toHaveBeenLastCalledWith(expect.closeTo(0.05), 0, 0.6, null);
+    expect(live.triggerDrop).toHaveBeenCalledOnce();
+    expect(live.onGoal).toHaveBeenCalledOnce();
+    expect(hidden.advance).not.toHaveBeenCalled();
+    expect(hidden.triggerDrop).not.toHaveBeenCalled();
+    expect(hidden.onGoal).not.toHaveBeenCalled();
+  });
 
-    // Heat is the stronger of climax and celebration
-    expect(lively.advance).toHaveBeenLastCalledWith(expect.closeTo(0.05), 0, 0.6, null);
-    expect(lively.triggerDrop).toHaveBeenCalledOnce();
+  it('lists and chooses channels without constructing any of them', () => {
+    const create = vi.fn(() => fakeBackground(0.2, true, 'onsen'));
+    const renderer = new BackgroundRenderer([{ scene: 'onsen', create }]);
+    expect(renderer.scenes).toEqual(['onsen']);
+    renderer.choose('onsen');
+    renderer.switchChannel(false);
+    expect(create).not.toHaveBeenCalled();
+    draw(renderer, 0);
+    draw(renderer, 0.05);
+    expect(create).toHaveBeenCalledOnce();
   });
 
   describe('with a layer of its own', () => {

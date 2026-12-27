@@ -13,6 +13,7 @@
  *
  * ?scenes=lasers,brokenNet limits it to those backgrounds; ?frames=300 sets how many each gets.
  */
+import type { SceneId } from '@/shared/scenes';
 import '@fontsource-variable/tektur/wght.css';
 
 // A fixed seed for everything the backgrounds scatter at random, as on the visual stand
@@ -40,7 +41,17 @@ export interface PartTimes {
 }
 
 export interface BenchResult {
-  scenes: Record<string, { render: PartTimes; simulation: PartTimes }>;
+  scenes: Record<
+    string,
+    {
+      render: PartTimes;
+      simulation: PartTimes;
+      first: number;
+      revisit: number;
+      turn: number;
+      cacheBytes: number;
+    }
+  >;
   pixelRatio: number;
 }
 
@@ -69,8 +80,8 @@ await document.fonts.load(gameFont(700, 16));
 const params = new URLSearchParams(location.search);
 const frames = Number(params.get('frames') ?? 300);
 const canvas = document.querySelector('canvas')!;
-const renderer = new Renderer(canvas);
-const scenes = params.get('scenes')?.split(',') ?? renderer.scenes;
+const { ALL_SCENES, isSceneId } = await import('@/shared/scenes');
+const scenes = params.get('scenes')?.split(',') ?? ALL_SCENES;
 
 const summarize = (times: number[]): PartTimes => {
   const sorted = [...times].sort((a, b) => a - b);
@@ -81,7 +92,10 @@ const summarize = (times: number[]): PartTimes => {
 };
 
 /** Times one background: a fresh match on it, its frames simulated and drawn. */
-function bench(scene: string) {
+function bench(scene: SceneId) {
+  // A fresh renderer keeps the revisit probe from warming the next test's scene.
+  const renderer = new Renderer(canvas);
+  result.pixelRatio = renderer.pixelRatio;
   const paddles = [
     new Paddle(0, PADDLE.OFFSET_X, COLORS.CYAN),
     new Paddle(1, COURT.WIDTH - PADDLE.OFFSET_X - PADDLE.WIDTH, COLORS.PINK),
@@ -106,8 +120,12 @@ function bench(scene: string) {
   // The drawn modifiers' layers in the measure too (Hard's level of everything at once)
   const modifiers = ['wind', 'darkness', 'bumpers', 'invisibleBand', 'ice', 'bricks'] as const;
   flow.startMatch({ ...STANDARD_RULES, winningScores: firstTo(99), balls: 2, modifiers }, lineup);
-  renderer.pinBackground(scene as never);
+  const neighbour = scene === 'lasers' ? 'neonCity' : 'lasers';
 
+  let first = 0;
+  let revisit = 0;
+  let turn = 0;
+  let cacheBytes = 0;
   const render: number[] = [];
   const simulation: number[] = [];
   for (let i = 0; i < WARM_UP + frames; i++) {
@@ -177,19 +195,54 @@ function bench(scene: string) {
       isRotated: false,
       replay: null,
     };
+    if (i === 0) {
+      // Pay for shared court sprites and browser startup on a different channel.
+      // The scene under test has not even been constructed when the clock starts.
+      renderer.pinBackground(neighbour);
+      renderer.render(frame, FRAME);
+      renderer.pinBackground(scene);
+    }
     const renderStart = performance.now();
     renderer.update(FRAME, frame);
     renderer.render(frame, FRAME);
     const renderEnd = performance.now();
 
+    if (i === 0) first = renderEnd - renderStart;
     if (i >= WARM_UP) {
       simulation.push(simEnd - simStart);
       render.push(renderEnd - renderStart);
     }
+    if (i === WARM_UP + frames - 1) {
+      // Measure transitions separately so a rare rebuild cannot hide inside the p95.
+      cacheBytes = renderer.backgroundCacheBytes;
+      const draw = (rotated: boolean) => {
+        const input = { ...frame, isRotated: rotated };
+        const start = performance.now();
+        renderer.update(FRAME, input);
+        renderer.render(input, FRAME);
+        return performance.now() - start;
+      };
+      renderer.pinBackground(neighbour);
+      draw(false);
+      renderer.pinBackground(scene);
+      revisit = draw(false);
+      turn = draw(true);
+    }
   }
-  return { render: summarize(render), simulation: summarize(simulation) };
+  renderer.dispose();
+  return {
+    render: summarize(render),
+    simulation: summarize(simulation),
+    first,
+    revisit,
+    turn,
+    cacheBytes,
+  };
 }
 
-const result: BenchResult = { scenes: {}, pixelRatio: renderer.pixelRatio };
-for (const scene of scenes) result.scenes[scene] = bench(scene);
+const result: BenchResult = { scenes: {}, pixelRatio: 0 };
+for (const scene of scenes) {
+  if (!isSceneId(scene)) throw new Error('Unknown background: ' + scene);
+  result.scenes[scene] = bench(scene);
+}
 window.benchResult = result;

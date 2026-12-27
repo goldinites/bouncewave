@@ -166,10 +166,23 @@ export class OnsenLeague {
   private age: number = RALLY.RECOVER;
   private dropped = 0;
   private readonly blades: (HTMLCanvasElement | null)[] = [null, null];
+  public get cacheBytes(): number {
+    return this.blades.reduce(
+      (sum, blade) => sum + (blade ? blade.width * blade.height * 4 : 0),
+      0,
+    );
+  }
+
+  public releaseCache(): void {
+    for (const blade of this.blades) {
+      if (blade) blade.width = blade.height = 0;
+    }
+    this.blades.fill(null);
+  }
+
   public prepare(scale: number, make: (w: number, h: number) => HTMLCanvasElement | null) {
+    this.releaseCache();
     for (let i = 0; i < 2; i++) {
-      const old = this.blades[i];
-      if (old) old.width = old.height = 0;
       const sprite = make(48 * scale, 48 * scale);
       this.blades[i] = sprite;
       const g = sprite?.getContext('2d');
