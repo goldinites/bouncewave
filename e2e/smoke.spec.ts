@@ -140,12 +140,22 @@ test('plays a match of two from 2 PLAYERS, both steering at once', async ({ page
   await page.keyboard.up('ArrowDown');
 });
 
-test('switches the classic look on and off from the main menu', async ({ page }) => {
+test('switches the classic look on and off from the main menu', async ({ page, hasTouch }) => {
+  if (hasTouch) await page.clock.install();
   await page.goto('');
   await expect(button(page, 'PLAY')).toBeVisible();
+  if (hasTouch) {
+    // Let the loader finish its animation before taking control of the frame clock.
+    await expect(page.locator('#boot')).toBeHidden();
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
+  }
   const toggle = async () => {
-    if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
-      for (let i = 0; i < 5; i++) await page.locator('#gameTitle').tap();
+    if (hasTouch) {
+      // Playwright's actionability checks alone can exceed the 500 ms tap gap on CI.
+      for (let i = 0; i < 5; i++) {
+        await page.locator('#gameTitle').tap();
+        await page.clock.fastForward(100);
+      }
     } else {
       for (const key of ['Up', 'Up', 'Down', 'Down', 'Left', 'Right', 'Left', 'Right']) {
         await page.keyboard.press('Arrow' + key);
