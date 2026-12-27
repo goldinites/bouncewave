@@ -67,6 +67,7 @@ const DEPTH = {
 const VIEW = { DRIFT: 12, DRIFT_RATE: 0.11, LEAN: 14, EASE: 3 } as const; // px, rad/s, px, 1/s
 // Margin painted beyond either edge of every plane, so the drift never shows its end, px
 const MARGIN = 40;
+const PORTRAIT_ALPS = { SCALE: 1.2, SUMMIT: 0.66, OFFSET_Y: 20 } as const; // scale, width fraction, px
 
 const SNOW_FAR = { COUNT: 48, FALL: [0.02, 0.045], SIZE: [0.7, 1.5] } as const; // frames/s, px
 const SNOW_NEAR = { COUNT: 12, FALL: [0.07, 0.13], SIZE: [3, 9] } as const;
@@ -500,7 +501,14 @@ function halo(
 // The west faces pick up the last rose light. Broken spurs on the shadow side
 // make the snow line readable even at the scale of the portrait background.
 function paintAlps(g: Brush, plan: Plan) {
-  const { height: H, planeWidth: w, forestBase: base } = plan;
+  const { forestBase: base, isPortrait } = plan;
+  // Crop the landscape skyline around the main summit so slopes and snow keep their proportions.
+  const landscape = sceneLayout(false, MARGIN);
+  const scale = isPortrait ? PORTRAIT_ALPS.SCALE : 1;
+  const H = landscape.height * scale;
+  const w = landscape.planeWidth * scale;
+  const dx = (plan.planeWidth - w) * PORTRAIT_ALPS.SUMMIT;
+  const dy = isPortrait ? PORTRAIT_ALPS.OFFSET_Y : 0;
   const peaks = [
     [0, 0.29],
     [0.1, 0.23],
@@ -509,21 +517,20 @@ function paintAlps(g: Brush, plan: Plan) {
     [0.46, 0.32],
     [0.55, 0.215],
     [0.58, 0.23],
-    [0.66, 0.15],
+    [PORTRAIT_ALPS.SUMMIT, 0.15],
     [0.74, 0.254],
     [0.79, 0.215],
     [0.86, 0.31],
     [0.94, 0.18],
     [1, 0.253],
   ];
-  const scale = plan.isPortrait ? 0.92 : 1;
   for (let i = 0; i < peaks.length - 1; i++) {
     const [u, a] = peaks[i],
       [v, b] = peaks[i + 1];
-    const left = u * w,
-      right = v * w,
-      top = a * H * scale,
-      bottom = b * H * scale;
+    const left = dx + u * w,
+      right = dx + v * w,
+      top = dy + a * H,
+      bottom = dy + b * H;
     const sun = a > b;
     const foot = left + (sun ? -1 : 1) * H * 0.092;
     // Clip the snow and shadows to one continuous skyline.
