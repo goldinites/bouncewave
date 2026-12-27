@@ -1,5 +1,5 @@
-import { BackdropBall, Background, BackgroundFrame } from '@/render/backgrounds/Background';
-import { newCanvas, SceneLayers, SceneLayout, sceneLayout } from '@/render/backgrounds/SceneLayers';
+import { BackdropBall, Background, BackgroundFrame } from '@/scenes/Background';
+import { newCanvas, SceneLayers, SceneLayout, sceneLayout } from '@/scenes/SceneLayers';
 import {
   OnsenLeague,
   RAFT,
@@ -11,7 +11,7 @@ import {
 import { clamp, mixHexColors, randomRange, TWO_PI } from '@/shared/math';
 
 /*
- * The onsen resort of the 80s at night (7б.1, the night valley):
+ * The onsen resort of the 80s at night (7.1, the night valley):
  * stars, ridges in haze, a gondola cable across the sky, ski-run lights down the slope, chalets
  * among snowy cedars; on the left Hotel Saru with a neon macaque in its snowy gable and a
  * cyan vertical one on its corner; the hot spring in front hosts a miniature match.

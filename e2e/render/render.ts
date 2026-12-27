@@ -21,33 +21,33 @@ Math.random = () => {
 };
 
 const { K_WEIGHTING, Mixer } = await import('@/audio/Mixer');
-const { WHOLE_FORM } = await import('@/audio/music/Conductor');
-const { INITIAL_MUSIC_STATE } = await import('@/audio/music/intensity');
-const { MusicEngine } = await import('@/audio/music/MusicEngine');
-const { hookOf } = await import('@/audio/music/sting');
+const { WHOLE_FORM } = await import('@/music/Conductor');
+const { INITIAL_MUSIC_STATE } = await import('@/music/intensity');
+const { MusicEngine } = await import('@/music/MusicEngine');
+const { hookOf } = await import('@/music/sting');
 const { FINALE } = await import('@/match/MatchFlow');
-const { soundsFor } = await import('@/audio/music/palette');
-const { STEPS_PER_BAR } = await import('@/audio/music/score');
-const { SONGS } = await import('@/audio/music/songs');
+const { soundsFor } = await import('@/music/palette');
+const { STEPS_PER_BAR } = await import('@/music/score');
+const { SONGS } = await import('@/audio/songs');
 const { ACTION_PITCHED, ACTION_SAMPLES } = await import('@/audio/samples/actions');
-const { DRUM_SAMPLES } = await import('@/audio/samples/drums');
-const { PITCHED_SAMPLES } = await import('@/audio/samples/pitched');
-const { SampleBank } = await import('@/audio/samples/SampleBank');
-const { TRANSITION_SAMPLES } = await import('@/audio/samples/transitions');
+const { DRUM_SAMPLES } = await import('@/music/samples/drums');
+const { PITCHED_SAMPLES } = await import('@/music/samples/pitched');
+const { SampleBank } = await import('@/synthesis/SampleBank');
+const { TRANSITION_SAMPLES } = await import('@/music/samples/transitions');
 const { SoundEffects } = await import('@/audio/sfx/SoundEffects');
 const analysis = await import('./analysis');
 const { ANALYSIS, REPORT_BANDS } = analysis;
 
-type LeadVoice = import('@/audio/music/score').LeadVoice;
-type BassVoice = import('@/audio/music/score').BassVoice;
-type MusicLayer = import('@/audio/music/score').MusicLayer;
-type Song = import('@/audio/music/score').Song;
-type Tier = import('@/audio/music/score').Tier;
-type KitName = import('@/audio/music/kits').KitName;
+type LeadVoice = import('@/music/score').LeadVoice;
+type BassVoice = import('@/music/score').BassVoice;
+type MusicLayer = import('@/music/score').MusicLayer;
+type Song = import('@/music/score').Song;
+type Tier = import('@/music/score').Tier;
+type KitName = import('@/music/kits').KitName;
 type Engine = InstanceType<typeof MusicEngine>;
 
 const RATE = 48000;
-// Each part played at the heat its tier has in a match (audio/music/intensity.ts): calm in the
+// Each part played at the heat its tier has in a match (music/intensity.ts): calm in the
 // menus and between points, the groove in an ordinary rally, the build and the peak in a hot one
 // with the climax building, so a peak is heard against a verse as a player hears it
 const PLAYED_AT: Record<Tier, { intensity: number; climax: number }> = {
@@ -221,7 +221,7 @@ async function renderMusic({
   // The game's audio is written for a live context; an offline one has all it uses
   const ac = context as unknown as AudioContext;
   const mixer = new Mixer(ac);
-  const music = new MusicEngine();
+  const music = new MusicEngine(SONGS);
   for (const layer of mute) music.setLayerMuted(layer, true);
   music.setOverrides(overrides);
   // The heat of each part, from just before it starts

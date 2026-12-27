@@ -1,5 +1,5 @@
-import { chordAt, MusicPlace, Section, Song, STEPS_PER_BAR, Tier } from '@/audio/music/score';
-import { Chord } from '@/audio/music/theory';
+import { chordAt, MusicPlace, Section, Song, STEPS_PER_BAR, Tier } from '@/music/score';
+import { Chord } from '@/music/theory';
 import { isPickableScene, SceneId } from '@/shared/scenes';
 
 // A song plays at least this many bars before the conductor moves on, when its form comes round

@@ -1,4 +1,4 @@
-import { PitchedRecipe, RENDER_RATE, SampleRecipe } from '@/audio/samples/SampleBank';
+import { PitchedRecipe, RENDER_RATE, SampleRecipe } from '@/synthesis/SampleBank';
 import {
   cents,
   chain,
@@ -11,7 +11,7 @@ import {
   osc,
   room,
   sweep,
-} from '@/audio/samples/synth';
+} from '@/synthesis/synth';
 
 /**
  * The layered action sounds' layers (5.7, docs/AUDIO.md "Звуки действий"): the Overdrive, its

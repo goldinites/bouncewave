@@ -1,4 +1,4 @@
-import { PitchedRecipe, RENDER_RATE } from '@/audio/samples/SampleBank';
+import { PitchedRecipe, RENDER_RATE } from '@/synthesis/SampleBank';
 import {
   cents,
   chain,
@@ -9,7 +9,7 @@ import {
   noiseSource,
   osc,
   sweep,
-} from '@/audio/samples/synth';
+} from '@/synthesis/synth';
 
 // A sustained sound loops over one second after a quarter-second settling: long enough that the
 // beating of its detuned voices has room to move, short enough to keep memory down. The render

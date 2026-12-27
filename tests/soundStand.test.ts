@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AudioEngine } from '@/audio/AudioEngine';
-import { SONGS } from '@/audio/music/songs';
+import { SONGS } from '@/audio/songs';
 import { SoundStand, STAND_SECTIONS, STAND_SOUNDS } from '@/debug/SoundStand';
-import { WHOLE_FORM } from '@/audio/music/Conductor';
-import { MusicEngine } from '@/audio/music/MusicEngine';
+import { WHOLE_FORM } from '@/music/Conductor';
+import { MusicEngine } from '@/music/MusicEngine';
 
 describe('SoundStand', () => {
   const stands: SoundStand[] = [];

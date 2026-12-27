@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Arrangement } from '@/audio/music/Arrangement';
-import { Instruments } from '@/audio/music/Instruments';
-import { MusicGraph } from '@/audio/music/MusicGraph';
-import { KITS } from '@/audio/music/kits';
-import { LAZY_SOUND_IDS, soundsFor, unneeded } from '@/audio/music/palette';
-import { PAD_CHOP } from '@/audio/music/patterns';
-import { compileSong, SectionDef, SongDef, STEPS_PER_BAR } from '@/audio/music/score';
-import { SONGS } from '@/audio/music/songs';
-import { finaleSting } from '@/audio/music/sting';
+import { Arrangement } from '@/music/Arrangement';
+import { Instruments } from '@/music/Instruments';
+import { MusicGraph } from '@/music/MusicGraph';
+import { KITS } from '@/music/kits';
+import { LAZY_SOUND_IDS, soundsFor, unneeded } from '@/music/palette';
+import { PAD_CHOP } from '@/music/patterns';
+import { compileSong, SectionDef, SongDef, STEPS_PER_BAR } from '@/music/score';
+import { SONGS } from '@/audio/songs';
+import { finaleSting } from '@/music/sting';
 import { ACTION_PITCHED, ACTION_SAMPLES } from '@/audio/samples/actions';
-import { SampleBank } from '@/audio/samples/SampleBank';
-import { TRANSITION_SAMPLES } from '@/audio/samples/transitions';
+import { SampleBank } from '@/synthesis/SampleBank';
+import { TRANSITION_SAMPLES } from '@/music/samples/transitions';
 import { DifficultyLevel } from '@/match/difficulty';
 import { fakeAudioContext } from './helpers/fakeAudioContext';
 

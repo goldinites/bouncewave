@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gainToDb } from '@/audio/curves';
+import { gainToDb } from '@/synthesis/curves';
 import { isVolume, stepVolume, VOLUME, volumeGain, VOLUMES } from '@/shared/volume';
 
 describe('volumes', () => {

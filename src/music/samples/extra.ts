@@ -1,5 +1,5 @@
-import { BASS_ROOTS, LOOP, LOOPED, PAD_ROOTS, spread, STAB_ROOTS } from '@/audio/samples/pitched';
-import { PitchedRecipe, RENDER_RATE } from '@/audio/samples/SampleBank';
+import { BASS_ROOTS, LOOP, LOOPED, PAD_ROOTS, spread, STAB_ROOTS } from '@/music/samples/pitched';
+import { PitchedRecipe, RENDER_RATE } from '@/synthesis/SampleBank';
 import {
   cents,
   chain,
@@ -10,7 +10,7 @@ import {
   noiseSource,
   osc,
   pluckedString,
-} from '@/audio/samples/synth';
+} from '@/synthesis/synth';
 
 /**
  * The wider palette's basses, pads and chord comps (5.6), beside the core instruments

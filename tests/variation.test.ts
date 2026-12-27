@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Arrangement, StepContext } from '@/audio/music/Arrangement';
-import { Conductor } from '@/audio/music/Conductor';
-import { Instruments } from '@/audio/music/Instruments';
-import { MusicGraph } from '@/audio/music/MusicGraph';
-import { compileSong, SectionDef, STEPS_PER_BAR } from '@/audio/music/score';
-import { barVariation, feelStep } from '@/audio/music/variation';
-import { SampleBank } from '@/audio/samples/SampleBank';
+import { Arrangement, StepContext } from '@/music/Arrangement';
+import { Conductor } from '@/music/Conductor';
+import { Instruments } from '@/music/Instruments';
+import { MusicGraph } from '@/music/MusicGraph';
+import { compileSong, SectionDef, STEPS_PER_BAR } from '@/music/score';
+import { barVariation, feelStep } from '@/music/variation';
+import { SampleBank } from '@/synthesis/SampleBank';
 import { DifficultyLevel } from '@/match/difficulty';
 import { fakeAudioContext } from './helpers/fakeAudioContext';
 
@@ -220,7 +220,7 @@ describe('Conductor.pass', () => {
 
 describe('sweepAt', () => {
   it('moves a layer’s filter from its start to its end over the section, log-evenly', async () => {
-    const { sweepAt } = await import('@/audio/music/Arrangement');
+    const { sweepAt } = await import('@/music/Arrangement');
     const song = compileSong({
       title: 'Sweep',
       bpm: 120,

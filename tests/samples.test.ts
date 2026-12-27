@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Instruments } from '@/audio/music/Instruments';
-import { KITS } from '@/audio/music/kits';
-import { MusicGraph } from '@/audio/music/MusicGraph';
-import { DRUM_SAMPLES } from '@/audio/samples/drums';
-import { EXTRA_DRUMS } from '@/audio/samples/percussion';
-import { PITCHED_SAMPLES } from '@/audio/samples/pitched';
-import { PitchedRecipe, RENDER_RATE, SampleBank, SampleRecipe } from '@/audio/samples/SampleBank';
+import { Instruments } from '@/music/Instruments';
+import { KITS } from '@/music/kits';
+import { MusicGraph } from '@/music/MusicGraph';
+import { DRUM_SAMPLES } from '@/music/samples/drums';
+import { EXTRA_DRUMS } from '@/music/samples/percussion';
+import { PITCHED_SAMPLES } from '@/music/samples/pitched';
+import { PitchedRecipe, RENDER_RATE, SampleBank, SampleRecipe } from '@/synthesis/SampleBank';
 import { midiToFrequency } from '@/shared/math';
 import { seededRandom } from '@/shared/random';
 import { fakeAudioContext } from './helpers/fakeAudioContext';

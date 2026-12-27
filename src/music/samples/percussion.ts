@@ -1,4 +1,4 @@
-import { RENDER_RATE, SampleRecipe } from '@/audio/samples/SampleBank';
+import { RENDER_RATE, SampleRecipe } from '@/synthesis/SampleBank';
 import {
   chain,
   drive,
@@ -14,7 +14,7 @@ import {
   pulseWave,
   room,
   sweep,
-} from '@/audio/samples/synth';
+} from '@/synthesis/synth';
 
 /**
  * The wider palette's percussion (5.6), for the backdrops' kits to come — Japan's drums and

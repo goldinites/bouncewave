@@ -7,7 +7,7 @@ import { Session, SessionContext } from '@/app/sessions/Session';
 import { TutorialSession } from '@/app/sessions/TutorialSession';
 import { TwoPlayerSession } from '@/app/sessions/TwoPlayerSession';
 import { AudioEngine } from '@/audio/AudioEngine';
-import { MusicState } from '@/audio/music/intensity';
+import { MusicState } from '@/music/intensity';
 import type { DebugTools } from '@/debug/DebugTools';
 import { FpsMeter } from '@/debug/FpsMeter';
 import type { SkillOwner } from '@/debug/SkillMenu';

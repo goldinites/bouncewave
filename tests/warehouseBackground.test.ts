@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AudioSpectrum } from '@/render/backgrounds/AudioSpectrum';
+import { AudioSpectrum } from '@/scenes/AudioSpectrum';
 import { WarehouseBackground } from '@/render/backgrounds/WarehouseBackground';
 import { BackgroundRenderer } from '@/render/BackgroundRenderer';
 import { isPickableScene } from '@/shared/scenes';

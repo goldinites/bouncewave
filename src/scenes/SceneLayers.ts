@@ -1,5 +1,5 @@
 import { COURT } from '@/match/config';
-import { BackdropBall, BackgroundFrame } from '@/render/backgrounds/Background';
+import { BackdropBall, BackgroundFrame } from '@/scenes/Background';
 import { clamp } from '@/shared/math';
 
 // The canvases' resolution never goes past this many pixels a game unit, for memory's sake

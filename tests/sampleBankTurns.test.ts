@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PitchedRecipe, SampleBank, SampleRecipe } from '@/audio/samples/SampleBank';
+import { PitchedRecipe, SampleBank, SampleRecipe } from '@/synthesis/SampleBank';
 
 /** An offline context that renders a short click, counting the graphs built. */
 const stubOfflineContext = () => {

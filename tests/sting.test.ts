@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { compileSong, STEPS_PER_BAR } from '@/audio/music/score';
-import { SONGS } from '@/audio/music/songs';
-import { finaleSting, hookOf } from '@/audio/music/sting';
+import { compileSong, STEPS_PER_BAR } from '@/music/score';
+import { SONGS } from '@/audio/songs';
+import { finaleSting, hookOf } from '@/music/sting';
 
 // A verse, then a chorus whose hook holds a note across its second bar line
 const song = compileSong({

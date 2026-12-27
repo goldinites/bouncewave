@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTargetIntensity, INITIAL_MUSIC_STATE } from '@/audio/music/intensity';
+import { getTargetIntensity, INITIAL_MUSIC_STATE } from '@/music/intensity';
 import { TRANSLATIONS } from '@/i18n/translations';
 import { Ball } from '@/match/Ball';
 import { BALL, COURT, PADDLE } from '@/match/config';

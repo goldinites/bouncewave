@@ -1,8 +1,8 @@
 import { AudioEngine } from '@/audio/AudioEngine';
-import { WHOLE_FORM } from '@/audio/music/Conductor';
-import { MusicPosition } from '@/audio/music/MusicEngine';
-import { KITS, KitName } from '@/audio/music/kits';
-import { VoiceOverrides } from '@/audio/music/palette';
+import { WHOLE_FORM } from '@/music/Conductor';
+import { MusicPosition } from '@/music/MusicEngine';
+import { KITS, KitName } from '@/music/kits';
+import { VoiceOverrides } from '@/music/palette';
 import {
   BassVoice,
   LeadVoice,
@@ -11,9 +11,9 @@ import {
   PadVoice,
   STEPS_PER_BAR,
   Tier,
-} from '@/audio/music/score';
-import { SONGS } from '@/audio/music/songs';
-import { FinaleSting } from '@/audio/music/sting';
+} from '@/music/score';
+import { SONGS } from '@/audio/songs';
+import { FinaleSting } from '@/music/sting';
 import { SoundEffects } from '@/audio/sfx/SoundEffects';
 import { debugHeading } from '@/debug/theme';
 import { FINALE } from '@/match/MatchFlow';

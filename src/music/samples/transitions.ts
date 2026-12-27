@@ -1,4 +1,4 @@
-import { RENDER_RATE, SampleRecipe } from '@/audio/samples/SampleBank';
+import { RENDER_RATE, SampleRecipe } from '@/synthesis/SampleBank';
 import {
   chain,
   drive,
@@ -10,7 +10,7 @@ import {
   noiseSource,
   room,
   sweep,
-} from '@/audio/samples/synth';
+} from '@/synthesis/synth';
 
 // Seconds a swell takes to stop once it peaks: short enough to land on the downbeat, long enough
 // not to click

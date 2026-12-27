@@ -1,7 +1,7 @@
-import { Instruments, TOM_RATES } from '@/audio/music/Instruments';
-import { VoiceOverrides } from '@/audio/music/palette';
-import { DrumKit, DrumRole, kickRate, KITS } from '@/audio/music/kits';
-import { MusicGraph } from '@/audio/music/MusicGraph';
+import { Instruments, TOM_RATES } from '@/music/Instruments';
+import { VoiceOverrides } from '@/music/palette';
+import { DrumKit, DrumRole, kickRate, KITS } from '@/music/kits';
+import { MusicGraph } from '@/music/MusicGraph';
 import {
   ARP_PATTERNS,
   BASS_PATTERNS,
@@ -13,7 +13,7 @@ import {
   HIT_VELOCITY,
   PAD_CHOP,
   STAB_PATTERNS,
-} from '@/audio/music/patterns';
+} from '@/music/patterns';
 import {
   chordAt,
   LeadVoice,
@@ -25,9 +25,9 @@ import {
   STEPS_PER_BAR,
   Tier,
   TransitionStyle,
-} from '@/audio/music/score';
-import { Chord, placeAbove, voiceChord } from '@/audio/music/theory';
-import { BarVariation, barVariation, feelStep } from '@/audio/music/variation';
+} from '@/music/score';
+import { Chord, placeAbove, voiceChord } from '@/music/theory';
+import { BarVariation, barVariation, feelStep } from '@/music/variation';
 import { DifficultyLevel } from '@/match/difficulty';
 import { clamp } from '@/shared/math';
 

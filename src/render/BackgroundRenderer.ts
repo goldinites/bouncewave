@@ -1,6 +1,6 @@
 import { COURT } from '@/match/config';
-import { AudioSpectrum } from '@/render/backgrounds/AudioSpectrum';
-import { BackdropBall, Background, BackgroundMood } from '@/render/backgrounds/Background';
+import { AudioSpectrum } from '@/scenes/AudioSpectrum';
+import { BackdropBall, Background, BackgroundMood } from '@/scenes/Background';
 import { BrokenNetBackground } from '@/render/backgrounds/BrokenNetBackground';
 import { DojoBackground } from '@/render/backgrounds/DojoBackground';
 import { LaserBackground } from '@/render/backgrounds/LaserBackground';
@@ -9,7 +9,7 @@ import { NeonCityBackground } from '@/render/backgrounds/NeonCityBackground';
 import { OnsenBackground } from '@/render/backgrounds/OnsenBackground';
 import { RangeBackground } from '@/render/backgrounds/RangeBackground';
 import { WarehouseBackground } from '@/render/backgrounds/WarehouseBackground';
-import { SceneEngine, SceneSource } from '@/render/backgrounds/SceneEngine';
+import { SceneEngine, SceneSource } from '@/scenes/SceneEngine';
 import { CHANNEL_SURF } from '@/shared/channelSurf';
 import { clamp } from '@/shared/math';
 import { ALL_SCENES, isPickableScene, SceneId } from '@/shared/scenes';

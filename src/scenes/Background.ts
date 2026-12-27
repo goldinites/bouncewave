@@ -1,4 +1,4 @@
-import { AudioSpectrum } from '@/render/backgrounds/AudioSpectrum';
+import { AudioSpectrum } from '@/scenes/AudioSpectrum';
 import { SceneId } from '@/shared/scenes';
 
 /** How the game feels right now; set by the renderer, read by every background. */

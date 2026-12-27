@@ -1,6 +1,6 @@
-import { BASS_LOW } from '@/audio/music/Arrangement';
-import { MelodyNote, Section, Song, STEPS_PER_BAR } from '@/audio/music/score';
-import { placeAbove } from '@/audio/music/theory';
+import { BASS_LOW } from '@/music/Arrangement';
+import { MelodyNote, Section, Song, STEPS_PER_BAR } from '@/music/score';
+import { placeAbove } from '@/music/theory';
 
 /** How a match ends, as the music marks it (docs/AUDIO.md, "Финал"). */
 export type FinaleSting = 'win' | 'loss' | 'allPassed';

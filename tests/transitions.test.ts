@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Arrangement, StepContext } from '@/audio/music/Arrangement';
-import { Conductor } from '@/audio/music/Conductor';
-import { Instruments } from '@/audio/music/Instruments';
-import { MusicGraph } from '@/audio/music/MusicGraph';
-import { compileSong, MusicLayer, SectionDef, STEPS_PER_BAR, Tier } from '@/audio/music/score';
-import { SampleBank } from '@/audio/samples/SampleBank';
+import { Arrangement, StepContext } from '@/music/Arrangement';
+import { Conductor } from '@/music/Conductor';
+import { Instruments } from '@/music/Instruments';
+import { MusicGraph } from '@/music/MusicGraph';
+import { compileSong, MusicLayer, SectionDef, STEPS_PER_BAR, Tier } from '@/music/score';
+import { SampleBank } from '@/synthesis/SampleBank';
 import { DifficultyLevel } from '@/match/difficulty';
 import { AudioCall, fakeAudioContext } from './helpers/fakeAudioContext';
 

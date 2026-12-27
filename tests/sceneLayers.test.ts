@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AudioSpectrum } from '@/render/backgrounds/AudioSpectrum';
-import { SceneLayers, sceneLayout } from '@/render/backgrounds/SceneLayers';
+import { AudioSpectrum } from '@/scenes/AudioSpectrum';
+import { SceneLayers, sceneLayout } from '@/scenes/SceneLayers';
 import { fakeContext } from './helpers/fakeContext';
 
 const layout = (portrait: boolean) => sceneLayout(portrait, 20);

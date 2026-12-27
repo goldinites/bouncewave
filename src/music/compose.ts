@@ -1,5 +1,5 @@
-import { STEPS_PER_BAR } from '@/audio/music/score';
-import { parseNote } from '@/audio/music/theory';
+import { STEPS_PER_BAR } from '@/music/score';
+import { parseNote } from '@/music/theory';
 
 /**
  * Processes that write lines in the score's notation (sixteenths, `.` a rest), for tracks built

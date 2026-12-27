@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AudioSpectrum } from '@/render/backgrounds/AudioSpectrum';
+import { AudioSpectrum } from '@/scenes/AudioSpectrum';
 import { OnsenBackground } from '@/render/backgrounds/OnsenBackground';
 import { fakeContext } from './helpers/fakeContext';
 

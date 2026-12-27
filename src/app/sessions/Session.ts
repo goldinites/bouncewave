@@ -1,4 +1,4 @@
-import { MusicPlace } from '@/audio/music/score';
+import { MusicPlace } from '@/music/score';
 import type { SkillOwner } from '@/debug/SkillMenu';
 import { I18nManager } from '@/i18n/I18nManager';
 import { InputHandler } from '@/input/InputHandler';

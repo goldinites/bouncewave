@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Conductor, PEAK_COOLDOWN_BARS, SONG_BARS, WHOLE_FORM } from '@/audio/music/Conductor';
-import { compileSong, SongDef, Tier } from '@/audio/music/score';
+import { Conductor, PEAK_COOLDOWN_BARS, SONG_BARS, WHOLE_FORM } from '@/music/Conductor';
+import { compileSong, SongDef, Tier } from '@/music/score';
 
 const section = (name: string, tier: Tier, bars: number) => ({
   name,

@@ -1,5 +1,5 @@
-import { createReverbImpulse, createSoftClipper, dbToGain } from '@/audio/curves';
-import { RoomName, ROOMS } from '@/audio/music/rooms';
+import { createReverbImpulse, createSoftClipper, dbToGain } from '@/synthesis/curves';
+import { RoomName, ROOMS } from '@/music/rooms';
 import { clamp } from '@/shared/math';
 
 // Overall music volume when not muted: the rendered instruments are fuller than the live
@@ -40,7 +40,7 @@ const SIDECHAIN = {
 // fades over BEAT_DECAY s after its kick sounds
 const KICKS_KEPT = 16;
 const BEAT_DECAY = 0.14; // s
-// Each song's own room (audio/music/rooms.ts): a new one fades in as the last one fades out
+// Each song's own room (music/rooms.ts): a new one fades in as the last one fades out
 const ROOM_FADE = 0.4; // s, time constant of the crossfade between rooms
 const ROOM_FADE_OUT = 5; // time constants after which a room fading out is silent
 // Pad voices spread across the stereo field

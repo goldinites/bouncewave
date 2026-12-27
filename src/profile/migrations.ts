@@ -41,7 +41,7 @@ const MIGRATIONS: ((saved: Record<string, unknown>) => Record<string, unknown>)[
   (saved) => ({ ...saved, version: 4, tutorial: hasPlayed(saved) ? 'skipped' : null }),
   // 4 → 5: music and sound on or off become volumes (step 5.9): off is none, on the full mix
   (saved) => ({ ...saved, version: 5, settings: withVolumes(saved.settings) }),
-  // 5 → 6: the Fuji backdrop became the onsen resort (step 7б.1); whoever chose it keeps it
+  // 5 → 6: the Fuji backdrop became the onsen resort (step 7.1); whoever chose it keeps it
   (saved) => ({ ...saved, version: 6, settings: withScene(saved.settings, 'fuji', 'onsen') }),
 ];
 

@@ -1,5 +1,5 @@
 import { AudioEngine } from '@/audio/AudioEngine';
-import { FinaleSting } from '@/audio/music/sting';
+import { FinaleSting } from '@/music/sting';
 import { BallSquash } from '@/fx/BallSquash';
 import { MatchPointDrama } from '@/fx/MatchPointDrama';
 import { PaddleEffects } from '@/fx/PaddleEffects';
@@ -923,7 +923,7 @@ export class EffectsDirector {
   }
 
   /**
-   * The end heard: the song playing's sting from its hook (audio/music/sting.ts), or, where the
+   * The end heard: the song playing's sting from its hook (music/sting.ts), or, where the
    * synthwave music isn't heard (muted, the classic look), the stand-alone jingle.
    */
   private playFinaleSting(kind: FinaleSting): void {

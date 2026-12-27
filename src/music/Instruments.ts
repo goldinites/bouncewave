@@ -1,12 +1,12 @@
-import { DrumKit, DrumRole } from '@/audio/music/kits';
-import { MusicGraph, PAD_SPREAD } from '@/audio/music/MusicGraph';
-import { PAD_SOUND, STAB_SOUND } from '@/audio/music/palette';
-import { ArpVoice, BassVoice, LeadVoice, PadVoice, StabVoice } from '@/audio/music/score';
-import { ExtraPitchedId } from '@/audio/samples/extra';
-import { ExtraLeadId, LEAD_SAMPLE_FOR, LOW_TWINS } from '@/audio/samples/leads';
-import { PitchedSampleId } from '@/audio/samples/pitched';
-import { SampleBank } from '@/audio/samples/SampleBank';
-import { TransitionSampleId } from '@/audio/samples/transitions';
+import { DrumKit, DrumRole } from '@/music/kits';
+import { MusicGraph, PAD_SPREAD } from '@/music/MusicGraph';
+import { PAD_SOUND, STAB_SOUND } from '@/music/palette';
+import { ArpVoice, BassVoice, LeadVoice, PadVoice, StabVoice } from '@/music/score';
+import { ExtraPitchedId } from '@/music/samples/extra';
+import { ExtraLeadId, LEAD_SAMPLE_FOR, LOW_TWINS } from '@/music/samples/leads';
+import { PitchedSampleId } from '@/music/samples/pitched';
+import { SampleBank } from '@/synthesis/SampleBank';
+import { TransitionSampleId } from '@/music/samples/transitions';
 import { midiToFrequency } from '@/shared/math';
 
 const PAD_DETUNE_CENTS = [-9, 9];

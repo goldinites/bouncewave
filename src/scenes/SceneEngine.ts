@@ -1,4 +1,4 @@
-import { Background } from '@/render/backgrounds/Background';
+import { Background } from '@/scenes/Background';
 import { SceneId } from '@/shared/scenes';
 
 export interface SceneSource {

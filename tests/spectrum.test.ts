@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AudioSpectrum } from '@/render/backgrounds/AudioSpectrum';
+import { AudioSpectrum } from '@/scenes/AudioSpectrum';
 
 /** Minimal analyser stand-in that fills every frequency bin and waveform sample. */
 const fakeAnalyser = (level: number, waveform = 128) =>

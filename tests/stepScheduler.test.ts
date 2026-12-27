@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Ps1MusicEngine } from '@/audio/music/Ps1MusicEngine';
-import { StepScheduler } from '@/audio/music/StepScheduler';
+import { Ps1MusicEngine } from '@/music/Ps1MusicEngine';
+import { StepScheduler } from '@/music/StepScheduler';
 import { fakeAudioContext } from './helpers/fakeAudioContext';
 
 const STEP = 0.1;

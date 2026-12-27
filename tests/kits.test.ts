@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { kickRate, KITS } from '@/audio/music/kits';
-import { parseChord } from '@/audio/music/theory';
+import { kickRate, KITS } from '@/music/kits';
+import { parseChord } from '@/music/theory';
 
 describe('drum kits', () => {
   // A timpani tuned to E, struck on every beat, clashed a semitone over B major's D sharp: like a

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HarmonyTimeline } from '@/audio/music/HarmonyTimeline';
+import { HarmonyTimeline } from '@/music/HarmonyTimeline';
 import {
   followClimax,
   getTargetIntensity,
@@ -8,7 +8,7 @@ import {
   MUSIC_CLIMAX_RELEASE,
   MusicState,
   stepIntensity,
-} from '@/audio/music/intensity';
+} from '@/music/intensity';
 import { RALLY_HEAT_MAX } from '@/match/heat';
 
 const playing = (overrides: Partial<MusicState> = {}): MusicState => ({
