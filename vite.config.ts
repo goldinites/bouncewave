@@ -72,7 +72,7 @@ export default defineConfig(({ mode }) => {
       // npm run coverage
       coverage: {
         provider: 'v8',
-        include: ['src/**/*.ts'],
+        include: ['src/**/*.{ts,tsx}'],
         reporter: ['text-summary', 'text', 'html'],
       },
     },

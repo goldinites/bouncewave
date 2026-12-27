@@ -59,8 +59,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Test
-        run: npm test
+      - name: Test with coverage
+        run: npm run coverage -- --coverage.reporter=text-summary --coverage.reporter=json-summary
+
+      - name: Show coverage and complex functions
+        run: node scripts/quality.mjs >> "$GITHUB_STEP_SUMMARY"
 
       # The game in a real browser: opens, plays, pauses and draws every background without an
       # error, on a desktop and on a phone either way round. The visual checks stay local (their

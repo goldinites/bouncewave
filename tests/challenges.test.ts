@@ -293,24 +293,19 @@ describe('the challenges', () => {
     }
   });
 
-  it('each play out to the end, the CPU on both sides', () => {
-    for (const id of CHALLENGE_IDS) {
-      const { flow, events, random } = setup();
-      const { rules, paddles, difficulty } = CHALLENGES[id];
-      const lineup = flow.playerVsCpu(paddles).map((participant) => ({
-        ...participant,
-        controller: new AiPaddleController(random, () => difficulty),
-      }));
-      flow.startMatch(rules, lineup, difficulty);
+  it.each(CHALLENGE_IDS)('%s plays out to the end with the CPU on both sides', (id) => {
+    const { flow, events, random } = setup();
+    const { rules, paddles, difficulty } = CHALLENGES[id];
+    const lineup = flow.playerVsCpu(paddles).map((participant) => ({
+      ...participant,
+      controller: new AiPaddleController(random, () => difficulty),
+    }));
+    flow.startMatch(rules, lineup, difficulty);
 
-      // Ten minutes of play at most: every challenge ends long before
-      for (let step = 0; step < 240 * 600 && flow.phase !== 'attract'; step++) {
-        flow.update(1 / 240);
-      }
-      expect(
-        events.some((e) => e.type === 'gameOver'),
-        id,
-      ).toBe(true);
+    // Ten minutes of play at most: every challenge ends long before
+    for (let step = 0; step < 240 * 600 && flow.phase !== 'attract'; step++) {
+      flow.update(1 / 240);
     }
+    expect(events.some((e) => e.type === 'gameOver')).toBe(true);
   });
 });

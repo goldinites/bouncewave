@@ -6,6 +6,8 @@ screens, an installable offline PWA. Played at https://goldinites.github.io/boun
 - The user writes in Russian: answer in Russian. Code, comments, commits and PRs are in English.
 - **The development plan is [docs/ROADMAP.md](docs/ROADMAP.md).** Read it before any roadmap
   work; it holds the stages, each step's scope, its status and the agreed decisions.
+- Before a major stage, review the architecture against its scope and the open risks in
+  [docs/TECH_DEBT.md](docs/TECH_DEBT.md). Discuss fixes separately.
 - **Discuss every new decision before building it**: as a professional game designer, say what it
   gives and what it costs, how it fits the game's direction, and recommend one option; then wait
   for the user's answer (see `$roadmap-step`, step 1a). Point out objectively bad decisions
