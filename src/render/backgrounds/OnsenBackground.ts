@@ -1,4 +1,5 @@
 import { BackdropBall, Background, BackgroundFrame } from '@/scenes/Background';
+import { Mist } from '@/scenes/Mist';
 import { newCanvas, SceneLayers, SceneLayout, sceneLayout } from '@/scenes/SceneLayers';
 import {
   OnsenLeague,
@@ -71,15 +72,17 @@ const PORTRAIT_ALPS = { SCALE: 1.2, SUMMIT: 0.66, OFFSET_Y: 20 } as const; // sc
 
 const SNOW_FAR = { COUNT: 48, FALL: [0.02, 0.045], SIZE: [0.7, 1.5] } as const; // frames/s, px
 const SNOW_NEAR = { COUNT: 12, FALL: [0.07, 0.13], SIZE: [3, 9] } as const;
-// Fewer, denser puffs: each one fills a large soft disc, the frame's dearest thing to draw
 const STEAM = {
-  COUNT: 18,
-  BANK_PUFFS: 23,
-  RISE: 0.09,
-  SWAY: 14,
-  ALPHA: 0.16,
-  HOT_ALPHA: 0.14,
-} as const; // frames/s, px
+  count: 18,
+  rise: 0.09, // fraction of the vertical span per second
+  sway: 14, // px
+  opacity: 0.16,
+  hotOpacity: 0.14,
+  fogCount: 23,
+  fogOpacity: 0.23,
+  fogHeat: 0.08,
+  fogPulse: 0.06,
+} as const;
 const GONDOLAS = { COUNT: 5, SPEED: 0.012 } as const; // cable lengths/s
 const RIPPLES = { COUNT: 8, LIFE: 1.6 } as const; // s
 // A goal startles the bathers and wakes the sleeper; the win makes the young one dive
@@ -227,14 +230,6 @@ interface Flake {
   y: number;
   fall: number;
   size: number;
-}
-
-interface Puff {
-  x: number;
-  y: number;
-  size: number;
-  rise: number;
-  phase: number;
 }
 
 /** A ring spreading on the water: from the spout (-1) or round a bather (its index). */
@@ -1775,8 +1770,8 @@ export class OnsenBackground implements Background {
     return {
       forest: this.snowFar.length,
       flakes: this.snowNear.length,
-      steam: this.steam.length,
-      fog: STEAM.BANK_PUFFS + Math.ceil(STEAM.BANK_PUFFS / 3) * 7,
+      steam: this.mist.steamCount,
+      fog: this.mist.fogCount,
     };
   }
   private readonly snowFar = Array.from({ length: SNOW_FAR.COUNT }, () =>
@@ -1785,13 +1780,11 @@ export class OnsenBackground implements Background {
   private readonly snowNear = Array.from({ length: SNOW_NEAR.COUNT }, () =>
     newFlake(SNOW_NEAR.FALL, SNOW_NEAR.SIZE),
   );
-  private readonly steam: Puff[] = Array.from({ length: STEAM.COUNT }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    size: 0.5 + Math.random(),
-    rise: 0.4 + Math.random() * 0.6,
-    phase: Math.random() * TWO_PI,
-  }));
+  private readonly mist = new Mist<GlowSprite>({
+    ...STEAM,
+    fogColor: (u) => (u < 0.29 ? this.glows.pink : u > 0.7 ? this.glows.cyan : this.glows.steam),
+    stamp: this.stamp.bind(this),
+  });
   private readonly gondolas = Array.from({ length: GONDOLAS.COUNT }, (_, i) => i / GONDOLAS.COUNT);
   private readonly ripples: Ripple[] = Array.from({ length: RIPPLES.COUNT }, () => ({
     source: -1,
@@ -1876,13 +1869,7 @@ export class OnsenBackground implements Background {
       }
       if (f.x < 0) f.x += 1;
     }
-    for (const p of this.steam) {
-      p.y += dt * STEAM.RISE * p.rise * (1 + heat * 1.4);
-      if (p.y > 1) {
-        p.y -= 1;
-        p.x = (p.x + 0.618) % 1;
-      }
-    }
+    this.mist.advance(dt, heat);
     this.advanceClock(dt, ball, heat);
   }
 
@@ -2093,44 +2080,16 @@ export class OnsenBackground implements Background {
   }
 
   private animateFog({ ctx, time, heat, pulse }: ResortFrame, plan: Plan, b: number): void {
-    const { bank, height: H } = plan;
-    // A low cloud rolls along the shore. Colour comes from the two signs.
-    for (let i = 0; i < STEAM.BANK_PUFFS; i++) {
-      const u = (i + 0.5) / STEAM.BANK_PUFFS;
-      const x = b + X(plan, u) + Math.sin(time * 0.49 + i * 1.7) * 16;
-      const y =
-        bank + 22 + Math.sin(time * 0.73 + i) * 7 + H * 0.09 * Math.pow(Math.abs(u - 0.5) * 2, 3);
-      const hue = u < 0.29 ? this.glows.pink : u > 0.7 ? this.glows.cyan : this.glows.steam;
-      const w = 62 + 17 * Math.cos(i * 13 + time * 0.56);
-      this.stamp(
-        ctx,
-        hue,
-        x,
-        y,
-        w,
-        (0.23 + 0.08 * heat + 0.06 * pulse) * (0.5 + Math.abs(u - 0.5)),
-        true,
-        0.39,
-      );
-      this.stamp(ctx, this.glows.steam, x + 9, y - 14, w * 0.83, 0.21, false, 0.23);
-      if (i % 3 === 0) {
-        // Narrow wisps peel off the fog bank before dispersing above it.
-        for (let j = 0; j < 7; j++) {
-          const phase = (time * 0.21 + i * 0.23 + j * 0.037) % 1;
-          const dx = Math.sin(phase * 8 + i) * 9 + phase * 14;
-          this.stamp(
-            ctx,
-            this.glows.steam,
-            x + dx,
-            y - phase * 74,
-            6 + phase * 19,
-            0.145 * (1 - phase),
-            false,
-            1.52,
-          );
-        }
-      }
-    }
+    this.mist.fog(ctx, {
+      time,
+      heat,
+      pulse,
+      color: this.glows.steam,
+      left: b + MARGIN,
+      width: plan.width,
+      top: plan.bank + 22,
+      edgeDrop: plan.height * 0.09,
+    });
   }
 
   private animateBathers(
@@ -2154,21 +2113,25 @@ export class OnsenBackground implements Background {
   }
 
   private animateSteam({ ctx, time, heat, neon }: ResortFrame, plan: Plan, steam: number): void {
-    const { width: W, height: H, planeWidth: LW, bank, hotel } = plan;
-    const signX = this.layers.offset(DEPTH.BANK) + hotel.x + hotel.w * 0.39;
-    const steamScale = plan.isPortrait ? 0.85 : 1;
-    for (const p of this.steam) {
-      const x = steam + p.x * LW + Math.sin(time * 0.5 + p.phase) * STEAM.SWAY;
-      const y = H + 20 - p.y * (H - bank + H * 0.2);
-      const centre = 1 - 0.85 * Math.exp(-(((x / W - 0.5) / 0.17) ** 2));
-      const a = (STEAM.ALPHA + heat * STEAM.HOT_ALPHA) * Math.sin(p.y * Math.PI) * centre;
-      this.stamp(ctx, this.glows.steam, x, y, (40 + p.size * 46) * steamScale, a, false);
-      // Pink only where the sign's light reaches
-      const nearSign = Math.exp(-(((x - signX) / 160) ** 2));
-      if (nearSign > 0.1) {
-        this.stamp(ctx, this.glows.pink, x, y, 40 + p.size * 30, a * nearSign * neon * 0.8, true);
-      }
-    }
+    const { width, height, planeWidth, bank, hotel } = plan;
+    this.mist.steam(ctx, {
+      time,
+      heat,
+      color: this.glows.steam,
+      left: steam,
+      width: planeWidth,
+      bottom: height + 20,
+      travel: height - bank + height * 0.2,
+      scale: plan.isPortrait ? 0.85 : 1,
+      clearCenter: width / 2,
+      clearRadius: width * 0.17,
+      light: {
+        x: this.layers.offset(DEPTH.BANK) + hotel.x + hotel.w * 0.39,
+        radius: 160,
+        color: this.glows.pink,
+        strength: neon * 0.8,
+      },
+    });
   }
 
   private animateFront(
