@@ -1741,24 +1741,22 @@ export class OnsenBackground implements Background {
   public readonly scene = 'onsen';
   public readonly overlayTint = 0.2;
 
-  private readonly layers = new SceneLayers<Plan, ResortFrame>(
-    makePlan,
-    VIEW,
-    [
-      { depth: DEPTH.SKY, still: PLANES.sky, animate: this.animateSky.bind(this) },
-      { depth: DEPTH.FOREST, still: PLANES.forest, animate: this.animateForest.bind(this) },
-      { depth: DEPTH.BANK, still: PLANES.bank, animate: this.animateBank.bind(this) },
-      { depth: DEPTH.BATHERS, animate: this.animateBathers.bind(this) },
-      { depth: DEPTH.STEAM, animate: this.animateSteam.bind(this) },
-      { depth: DEPTH.FRONT, still: PLANES.front, animate: this.animateFront.bind(this) },
-      { depth: DEPTH.FLAKES, animate: this.animateFlakes.bind(this) },
-      { depth: 0, animate: this.animateTint.bind(this) },
-    ],
-    {
-      prepare: (scale) => this.league.prepare(scale, newCanvas),
-      release: () => this.releaseSprites(),
-    },
-  );
+  protected readonly composition = {
+    sky: { depth: DEPTH.SKY, still: PLANES.sky, animate: this.animateSky.bind(this) },
+    forest: { depth: DEPTH.FOREST, still: PLANES.forest, animate: this.animateForest.bind(this) },
+    bank: { depth: DEPTH.BANK, still: PLANES.bank, animate: this.animateBank.bind(this) },
+    bathers: { depth: DEPTH.BATHERS, animate: this.animateBathers.bind(this) },
+    steam: { depth: DEPTH.STEAM, animate: this.animateSteam.bind(this) },
+    front: { depth: DEPTH.FRONT, still: PLANES.front, animate: this.animateFront.bind(this) },
+    flakes: { depth: DEPTH.FLAKES, animate: this.animateFlakes.bind(this) },
+    tint: { depth: 0, animate: this.animateTint.bind(this) },
+  };
+  // Keep the full set of cached planes when a preview changes the drawing order or visibility.
+  protected readonly visibleLayers = Object.values(this.composition);
+  private readonly layers = new SceneLayers<Plan, ResortFrame>(makePlan, VIEW, this.visibleLayers, {
+    prepare: (scale) => this.league.prepare(scale, newCanvas),
+    release: () => this.releaseSprites(),
+  });
   private readonly snowFar = Array.from({ length: SNOW_FAR.COUNT }, () =>
     newFlake(SNOW_FAR.FALL, SNOW_FAR.SIZE),
   );

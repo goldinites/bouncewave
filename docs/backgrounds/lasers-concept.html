@@ -1177,7 +1177,7 @@
       oval(x, y, 8, 8, '#fffff4');
       g.restore();
     }
-    function render(v, t) {
+    function render(v, t, hidden = new Set()) {
       config(v);
       g = v.c.getContext('2d');
       hot = mode === 2 ? 1 : 0;
@@ -1185,49 +1185,59 @@
       energy = beat * 0.6 + hot * 0.4;
       const draw = (layer, x) => g.drawImage(layer, -edge + x, topY, W / S, H / S);
       rect(-edge, topY, W / S, H / S, '#080719');
-      draw(v.back, 0);
-      lighting(t);
-      beams(t);
-      monk(t);
-      booth();
-      if (k === 0 || k === 3 || k === 4)
-        mirror((side) =>
-          garg(
-            k === 3 ? 181 : k === 4 ? 155 : phone ? 232 : 254,
-            k === 3 ? 15 : k === 4 ? -23 : 1,
-            k === 3 ? 1.38 : k === 4 ? 0.76 : 1.04,
-            t,
-            side,
-          ),
+      if (!hidden.has('back')) draw(v.back, 0);
+      if (!hidden.has('light')) {
+        lighting(t);
+        beams(t);
+      }
+      if (!hidden.has('stage')) {
+        monk(t);
+        booth();
+        if (k === 0 || k === 3 || k === 4)
+          mirror((side) =>
+            garg(
+              k === 3 ? 181 : k === 4 ? 155 : phone ? 232 : 254,
+              k === 3 ? 15 : k === 4 ? -23 : 1,
+              k === 3 ? 1.38 : k === 4 ? 0.76 : 1.04,
+              t,
+              side,
+            ),
+          );
+      }
+      if (!hidden.has('light'))
+        for (let i = 0; i < 5; i++)
+          glow(
+            234 * sin(i * 7 + t * 0.23),
+            -13 + sin(t * 0.72 + i) * 18,
+            142,
+            24,
+            i % 2 ? pink : blue,
+            0.068,
+          );
+      if (!hidden.has('front')) {
+        draw(v.front, 3 * sin(t * 0.4));
+        if (k !== 3) {
+          crowd(92, 43, 1.18, t, '#100d22');
+          crowd(151, 32, 1.74, t, '#090819');
+          if (phone)
+            for (let i = 0; i < 4; i++) crowd(210 + i * 68, 31, 2.2 + i * 0.4, t, '#0c091c');
+        } else
+          mirror(() => {
+            speaker(edge - 50, 110, 1.22);
+            glow(150, 0, 125, 31, gold, 0.13);
+          });
+      }
+      if (!hidden.has('shade')) {
+        draw(v.shade, 0);
+        rect(
+          -edge,
+          topY,
+          W / S,
+          H / S,
+          mode === 1 ? '#07031e5e' : mode === 2 ? '#0c062933' : '#08021f0e',
         );
-      for (let i = 0; i < 5; i++)
-        glow(
-          234 * sin(i * 7 + t * 0.23),
-          -13 + sin(t * 0.72 + i) * 18,
-          142,
-          24,
-          i % 2 ? pink : blue,
-          0.068,
-        );
-      draw(v.front, 3 * sin(t * 0.4));
-      if (k !== 3) {
-        crowd(92, 43, 1.18, t, '#100d22');
-        crowd(151, 32, 1.74, t, '#090819');
-        if (phone) for (let i = 0; i < 4; i++) crowd(210 + i * 68, 31, 2.2 + i * 0.4, t, '#0c091c');
-      } else
-        mirror(() => {
-          speaker(edge - 50, 110, 1.22);
-          glow(150, 0, 125, 31, gold, 0.13);
-        });
-      draw(v.shade, 0);
-      rect(
-        -edge,
-        topY,
-        W / S,
-        H / S,
-        mode === 1 ? '#07031e5e' : mode === 2 ? '#0c062933' : '#08021f0e',
-      );
-      if (hot) glow(0, stage, 210, 90, pink, beat * 0.33);
+        if (hot) glow(0, stage, 210, 90, pink, beat * 0.33);
+      }
       if (court) playfield(t);
     }
     const canvas = () => document.createElement('canvas');
@@ -1302,25 +1312,59 @@
         $('#pause').click();
       }
     });
-    const observer = new IntersectionObserver((entries) => {
-      for (let e of entries) views.find((v) => v.a === e.target).visible = e.isIntersecting;
-    });
-    for (let v of views) {
-      build(v);
-      observer.observe(v.a);
-    }
-    redraw();
-    let last = 0;
-    function loop(ms) {
-      if (ms - last >= 32) {
-        if (!paused) {
-          now += Math.min(0.07, (ms - last) / 1000);
-          for (let v of views) if (v.visible && (focus === -1 || focus === v.k)) render(v, now);
+    // The local studio owns the clock and the court. Only its selected sketch needs buffers.
+    if (new URLSearchParams(location.search).has('studio')) {
+      let active;
+      window.cathedral = {
+        titles: designs.map(([tag, name]) => [tag, name]),
+        release() {
+          if (!active) return;
+          for (const c of [active.c, active.back, active.front, active.shade])
+            c.width = c.height = 0;
+          active = undefined;
+        },
+        draw(index, portrait, lightingMode, time, hidden) {
+          const v = views[index];
+          mode = lightingMode;
+          if (active !== v || phone !== portrait) {
+            this.release();
+            phone = portrait;
+            active = v;
+            build(v);
+          }
+          render(v, time, hidden);
+          return v.c;
+        },
+        get cacheBytes() {
+          return active
+            ? [active.back, active.front, active.shade].reduce(
+                (n, c) => n + c.width * c.height * 4,
+                0,
+              )
+            : 0;
+        },
+      };
+    } else {
+      const observer = new IntersectionObserver((entries) => {
+        for (let e of entries) views.find((v) => v.a === e.target).visible = e.isIntersecting;
+      });
+      for (let v of views) {
+        build(v);
+        observer.observe(v.a);
+      }
+      redraw();
+      let last = 0;
+      function loop(ms) {
+        if (ms - last >= 32) {
+          if (!paused) {
+            now += Math.min(0.07, (ms - last) / 1000);
+            for (let v of views) if (v.visible && (focus === -1 || focus === v.k)) render(v, now);
+          }
+          last = ms;
         }
-        last = ms;
+        requestAnimationFrame(loop);
       }
       requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
   </script>
 </html>
