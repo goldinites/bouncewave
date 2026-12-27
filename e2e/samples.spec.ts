@@ -366,6 +366,10 @@ const SONG_LONGEST_STALL_MS = 80; // built all at once, a song's sounds held it 
 const SONG_TAKES = 3;
 
 test("renders each song's instruments within budget, the page still drawing", async ({ page }) => {
+  // Keep the normal timeout for navigation and warm-up. The browser then renders
+  // every take sequentially, including sketches, before returning the measurements.
+  const { SONGS: catalogue } = await import('../src/audio/songs');
+  test.setTimeout(test.info().timeout + catalogue.length * SONG_TAKES * SONG_RENDER_MS);
   await page.goto('./');
   const report = await page.evaluate(async (songTakes: number) => {
     const source = (path: string) => `/bouncewave/src/${path}`;
@@ -423,6 +427,7 @@ test("renders each song's instruments within budget, the page still drawing", as
     }
     return { idle, songs };
   }, SONG_TAKES);
+  expect(report.songs).toHaveLength(catalogue.length);
   for (const { title, renderTime, longest } of report.songs) {
     expect(renderTime, title).toBeLessThan(SONG_RENDER_MS);
     expect(longest, `${title} stalls the page`).toBeLessThan(SONG_LONGEST_STALL_MS);
