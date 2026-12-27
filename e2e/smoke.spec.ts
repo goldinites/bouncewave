@@ -58,6 +58,7 @@ test('opens on the main menu with the court drawn behind it', async ({ page }) =
 
   await expect(button(page, 'PLAY')).toBeVisible();
   await expect(button(page, 'SETTINGS')).toBeVisible();
+  await expect(page.locator('#gameStage')).toBeInViewport({ ratio: 1 });
   const canvas = await page.locator('#gameCanvas').boundingBox();
   expect(canvas?.width).toBeGreaterThan(0);
   expect(canvas?.height).toBeGreaterThan(0);
@@ -166,8 +167,14 @@ test('switches the classic look on and off from the main menu', async ({ page, h
   };
   await toggle();
   await expect(button(page, 'QUICK MATCH')).toBeVisible();
+  await expect(page.locator('#gameCanvas')).toHaveCSS('box-shadow', 'none');
   await toggle();
   await expect(button(page, 'PLAY')).toBeVisible();
+  const canvas = page.locator('#gameCanvas');
+  await expect(canvas).not.toHaveCSS('box-shadow', 'none');
+  await expect(page.locator('.game__border')).toHaveCSS('animation-name', 'none');
+  const error = await canvas.evaluate((el) => Math.abs((el.clientWidth * 5) / 8 - el.clientHeight));
+  expect(error).toBeLessThanOrEqual(1);
 });
 
 test('lists the available modes behind PLAY', async ({ page }) => {
@@ -189,9 +196,11 @@ test('sets up a quick match, its background coming up behind the menu', async ({
 
   await openModes(page);
   await button(page, 'QUICK MATCH').click();
-  // The arrows step a choice either way
+  const background = choice(page, 'BACKGROUND');
+  const opening = await background.getAttribute('aria-valuetext');
+  expect(opening).toMatch(/^(LASERS|NEON CITY|MONKEY LEAGUE)$/);
   await button(page, 'Next').first().click();
-  await expect(choice(page, 'BACKGROUND')).toHaveAttribute('aria-valuetext', 'LASERS');
+  await expect(background).not.toHaveAttribute('aria-valuetext', opening!);
   await button(page, 'Previous').last().click();
   await expect(choice(page, 'POINTS')).toHaveAttribute('aria-valuetext', '3');
   await expectOnCourt(page, button(page, 'BACK'));
@@ -238,13 +247,21 @@ test('opens the settings, switches the language and comes back', async ({ page }
   await page.goto('');
 
   await button(page, 'SETTINGS').click();
-  await expect(choice(page, 'SOUND EFFECTS')).toHaveAttribute('aria-valuetext', '100%');
+  const sound = page.getByRole('slider', { name: 'SOUND EFFECTS' });
+  const music = page.getByRole('slider', { name: 'MUSIC' });
+  await expect(sound).toHaveValue('100');
   await expect(button(page, /^DIFFICULTY/)).toHaveCount(0);
 
-  // The volumes' and the language's rows each have one: the language's is the last
-  await button(page, 'Previous').first().click();
-  await expect(choice(page, 'MUSIC')).toHaveAttribute('aria-valuetext', '90%');
-  await button(page, 'Next').last().click();
+  await music.press('ArrowLeft');
+  await expect(music).toHaveAttribute('aria-valuetext', '90%');
+  await sound.scrollIntoViewIfNeeded();
+  const box = await sound.boundingBox();
+  const middle = { x: box!.width / 2, y: box!.height / 2 };
+  if (test.info().project.use.hasTouch) await sound.tap({ position: middle });
+  else await sound.click({ position: middle });
+  await expect(sound).toHaveValue('50');
+  await button(page, 'Next').click();
+  await expect(page.getByRole('slider').last()).toHaveValue('50');
   await expect(choice(page, 'ЯЗЫК')).toHaveAttribute('aria-valuetext', 'РУССКИЙ');
   await button(page, 'НАЗАД').click();
   await expect(button(page, 'ИГРАТЬ')).toBeVisible();

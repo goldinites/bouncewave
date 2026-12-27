@@ -165,10 +165,9 @@ export class Game {
     );
 
     this.renderer = new Renderer(canvas);
-    // The game opens on the background the player chose for their matches, if they chose one
+    // Keep the renderer's random opening scene until the player previews or starts a match.
     const choice = this.settings.current.matchBackground;
     this.renderer.chooseBackground(choice);
-    if (choice !== 'random') this.renderer.switchChannel(false);
     // For developers: ?bg=onsen pins a background from the start, matches included, and the
     // debug overlay comes with a menu of them all
     const pinned = new URLSearchParams(window.location.search).get('bg');
@@ -745,16 +744,19 @@ export class Game {
     this.debugTools?.setScene(this.renderer.scene);
   }
 
-  /**
-   * The quick match's setup shows its background behind it: the one chosen when it opens, and
-   * the unknown channel for random. Left with the unknown channel on, a real backdrop is drawn at
-   * random and cut straight in: the channels flick past only when a match starts.
-   */
+  /** Both setups start with the visible backdrop. Random remains an explicit choice. */
   private onQuickMatchSetup(isShown: boolean): void {
     if (isShown) {
-      // The setup is where a backdrop is picked: the chosen one stays, the menus' music plays on
-      if (this.flow.phase === 'attract') this.menuBackdrops.setActive(false);
-      this.previewBackground(this.settings.current.matchBackground);
+      if (this.flow.phase !== 'attract') return;
+      this.menuBackdrops.setActive(false);
+      if (this.look === 'classic') return;
+      const scene = this.renderer.settleMenuScene();
+      // The tutorial's range and challenge backdrops cannot be selected in a regular match.
+      if (isPickableScene(scene) && scene !== this.settings.current.matchBackground) {
+        this.settings.update({ matchBackground: scene });
+      } else {
+        this.previewBackground(this.settings.current.matchBackground);
+      }
     } else if (this.renderer.isShowingMystery) {
       this.audio.music.enterScene(this.renderer.switchChannel(false));
       this.showDebugDetail();

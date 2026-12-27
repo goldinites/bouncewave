@@ -5,7 +5,6 @@ import { MATCH_POINTS } from '@/match/modes';
 import { UserSettings } from '@/settings/UserSettings';
 import { Look } from '@/shared/look';
 import { BACKGROUND_CHOICES } from '@/shared/scenes';
-import { Volume, VOLUMES } from '@/shared/volume';
 import { MenuContext } from '@/ui/menus/MenuContext';
 import { Choice } from '@/ui/screens/OptionRow';
 import { ButtonColor } from '@/ui/UIManager';
@@ -19,32 +18,28 @@ export interface ChoiceEntry {
   /** Every value it can show, so its row keeps the widest one's room. */
   values: (i18n: I18nManager) => string[];
   color: ButtonColor;
-  /** A hit plays after the change, at the volume it set (the sound volume). */
-  previews?: boolean;
 }
 
-/** A volume as the settings show it: in percent, OFF at none. */
-const volumeText = (i18n: I18nManager, volume: Volume) =>
-  volume === 0 ? i18n.t('off') : `${volume}%`;
+interface VolumeEntry {
+  kind: 'volume';
+  key: 'musicVolume' | 'soundVolume';
+  name: (i18n: I18nManager) => string;
+  color: ButtonColor;
+}
 
 /** The settings menu, top to bottom. */
-export const SETTINGS_MENU: ChoiceEntry[] = [
+export const SETTINGS_MENU: (ChoiceEntry | VolumeEntry)[] = [
   {
-    kind: 'choice',
+    kind: 'volume',
     key: 'musicVolume',
     color: 'pink',
     name: (i18n) => i18n.t('music'),
-    value: (s, i18n) => volumeText(i18n, s.musicVolume),
-    values: (i18n) => VOLUMES.map((volume) => volumeText(i18n, volume)),
   },
   {
-    kind: 'choice',
+    kind: 'volume',
     key: 'soundVolume',
     color: 'purple',
     name: (i18n) => i18n.t('sound'),
-    value: (s, i18n) => volumeText(i18n, s.soundVolume),
-    values: (i18n) => VOLUMES.map((volume) => volumeText(i18n, volume)),
-    previews: true,
   },
   {
     kind: 'choice',
@@ -58,8 +53,7 @@ export const SETTINGS_MENU: ChoiceEntry[] = [
 ];
 
 /**
- * The quick match's choices, top to bottom. They are kept with the settings, so the next quick
- * match is set up as the last one was.
+ * The menu supplies the opening backdrop. Difficulty and length carry over between visits.
  */
 export const QUICK_MATCH_SETUP: ChoiceEntry[] = [
   {
@@ -104,22 +98,17 @@ export const setupIn = (look: Look, entries: ChoiceEntry[]): ChoiceEntry[] =>
  * it is drawn again by itself.
  */
 export function choiceOf(
-  { i18n, settings: store, actions }: MenuContext,
+  { i18n, settings: store }: MenuContext,
   entry: ChoiceEntry,
   settings: UserSettings,
 ): Choice {
-  const change = (step: 1 | -1) => {
-    store.cycle(entry.key, step);
-    // Silent at none
-    if (entry.previews) actions.onSoundVolume?.();
-  };
   return {
     id: entry.key,
     name: entry.name(i18n),
     value: entry.value(settings, i18n),
     values: entry.values(i18n),
     color: entry.color,
-    onNext: () => change(1),
-    onPrevious: () => change(-1),
+    onNext: () => store.cycle(entry.key, 1),
+    onPrevious: () => store.cycle(entry.key, -1),
   };
 }

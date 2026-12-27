@@ -52,7 +52,7 @@ export class ModeMenus {
   }
 
   /**
-   * The quick match's setup: backdrop, difficulty and length, as last chosen; START plays it.
+   * Quick matches keep the last difficulty and length and open on the menu's backdrop.
    * The difficulty's description stands under the title, as it did in the settings.
    */
   public quickMatchSetup(): ScreenEntry {
@@ -82,7 +82,7 @@ export class ModeMenus {
   }
 
   /**
-   * The setup of a match of two players on one device: backdrop and length, as last chosen; how
+   * Two players start on the menu's backdrop with the last chosen length. How
    * each steers stands under the title. START plays it.
    */
   public twoPlayerSetup(): ScreenEntry {

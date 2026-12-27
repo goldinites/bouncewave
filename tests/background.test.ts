@@ -147,6 +147,18 @@ describe('BackgroundRenderer', () => {
     expect(renderer.switchChannel(false)).toBe('onsen');
   });
 
+  it.each([0, 0.4, 0.9])('keeps the random opening scene until match setup (draw %s)', (draw) => {
+    const scenes: SceneId[] = ['lasers', 'neonCity', 'onsen'];
+    const renderer = new BackgroundRenderer(
+      scenes.map((scene) => fakeBackground(0.1, false, scene)),
+      () => draw,
+    );
+    renderer.choose('onsen');
+    expect(renderer.scene).toBe(scenes[Math.floor(draw * scenes.length)]);
+    expect(renderer.switchChannel(false)).toBe('onsen');
+    renderer.dispose();
+  });
+
   it('switches to the background the player chose, every match, until they choose random', () => {
     const scenes: SceneId[] = ['lasers', 'onsen', 'neonCity'];
     const renderer = new BackgroundRenderer(
@@ -366,6 +378,24 @@ describe('the unknown channel (random picked)', () => {
       for (let t = 0.1; t < 3.2; t += 0.1) draw(renderer, t);
       expect(renderer.isDissolving).toBe(false);
     });
+
+    it.each([1.45, 1.5, 1.55])(
+      'settles on the stronger scene at %s seconds without static',
+      (time) => {
+        const { renderer } = layered();
+        draw(renderer, 0);
+        const before = renderer.scene;
+        const next = renderer.dissolve();
+        for (let i = 1; i <= Math.round(time * 20); i++) draw(renderer, i / 20);
+        const expected = time < 1.5 ? before : next;
+        expect(renderer.settleMenuScene()).toBe(expected);
+        expect(renderer.isDissolving).toBe(false);
+        renderer.choose(expected);
+        expect(renderer.tune()).toBe(expected);
+        expect(renderer.isSurfing).toBe(false);
+        renderer.dispose();
+      },
+    );
 
     it('never dissolves over a developer’s pin or the unknown channel', () => {
       const { renderer } = layered();

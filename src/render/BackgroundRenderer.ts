@@ -29,6 +29,8 @@ const STATIC_COLORS = ['rgb(255, 255, 255)', 'rgb(25, 240, 255)', 'rgb(255, 43, 
 export const DISSOLVE = { DURATION: 3 } as const; // s
 
 interface Dissolve {
+  /** The scene behind the frozen frame, in case setup opens before the midpoint. */
+  previous: number;
   /** Seconds since it began. */
   age: number;
   /** The old backdrop's last frame, as the layer held it. */
@@ -309,9 +311,17 @@ export class BackgroundRenderer {
       still.height = layer.canvas.height;
       still.getContext('2d')?.drawImage(layer.canvas, 0, 0);
       this.still = still;
-      this.dissolving = { age: 0, frame: still };
+      this.dissolving = { previous: this.backgroundIndex, age: 0, frame: still };
     }
     this.backgroundIndex = next;
+    return this.scene;
+  }
+
+  /** The smooth fade gives both scenes equal weight halfway through. Resume the stronger one. */
+  public settleMenuScene(): SceneId {
+    const fade = this.dissolving;
+    if (fade && fade.age < DISSOLVE.DURATION / 2) this.backgroundIndex = fade.previous;
+    this.dissolving = null;
     return this.scene;
   }
 

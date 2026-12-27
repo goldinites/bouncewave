@@ -331,6 +331,10 @@ export class Renderer {
     return this.background.dissolve();
   }
 
+  public settleMenuScene(): SceneId {
+    return this.background.settleMenuScene();
+  }
+
   /** Whether channels are flicking past in static right now, on the way to the match's. */
   public get isSurfing(): boolean {
     return this.background.isSurfing;

@@ -1,11 +1,14 @@
-/* The court: the canvas in its flowing neon frame, the CRT overlay and the end-of-match effects */
+/* The glass frame surrounds the canvas, CRT overlay and end-of-match effects. */
 
 .game {
   display: contents;
 }
 
 .game__stage {
-  --border-width: 2px;
+  --border-width: clamp(4px, 1vmin, 9px);
+  /* The renderer scales both axes from the canvas width. Keep its inner rectangle at 8:5. */
+  --border-height: calc(var(--border-width) * 5 / 8);
+  --glass-radius: clamp(6px, 1.3vmin, 11px);
 
   position: relative;
   isolation: isolate;
@@ -17,38 +20,62 @@
   flex-shrink: 0;
 
   overflow: hidden;
-  /* Clipped, not just hidden: the border's spinning gradient is far larger than the stage, and
-     focusing a menu button would scroll a merely hidden overflow, sliding the court away */
+  /* Focusing a menu button must never scroll the court out of its frame. */
   overflow: clip;
-  /* The neon border is .game__border showing through this padding around the canvas */
-  padding: var(--border-width);
-  border-radius: 14px;
-
-  background: var(--black);
-
-  /* Static on purpose: an animated box-shadow repaints the whole stage on every frame */
-  box-shadow:
-    0 0 12px var(--cyan),
-    0 0 30px rgba(255, 43, 214, 0.4);
+  padding: var(--border-height) var(--border-width);
+  border-radius: calc(var(--glass-radius) + var(--border-width));
+  box-shadow: 0 12px 23px #030017a8;
 }
 
-/* The flowing cyan/pink border: a gradient three times the stage's size slides under the
-   canvas. Moved with transform rather than background-position, so it runs on the compositor
-   and never repaints the stage */
+/* Static reflections stay behind the canvas. Keep the bright edges away from the paddles. */
 .game__border {
   position: absolute;
-  top: -100%;
-  left: 0;
+  inset: 0;
   z-index: -1;
-
-  width: 300%;
-  height: 300%;
-
+  border-radius: inherit;
   pointer-events: none;
+  background:
+    linear-gradient(
+      112deg,
+      transparent 5%,
+      #fff3 7%,
+      #fff1 10%,
+      transparent 10.2% 12%,
+      #fff2 12.2%,
+      transparent 15% 70%,
+      #fff2 81%,
+      transparent 82%
+    ),
+    radial-gradient(ellipse at 0% 40%, #3adffb47, transparent 47%),
+    radial-gradient(ellipse at 100% 60%, #ff65d840, transparent 50%),
+    linear-gradient(#e7ecff42, #544e8333 3%, #8571ae20 96%, #cccaff38);
+  box-shadow:
+    inset 0 0 0 1px #c5cbff55,
+    inset 0 2px 1px #ffffffa8,
+    inset 0 -2px 3px #010013aa,
+    inset 2px 0 4px #a5eaff42,
+    inset -2px 0 4px #ffc4ef33;
+}
 
-  background: linear-gradient(135deg, var(--cyan), var(--pink), var(--cyan));
-
-  animation: neon-border 5s ease-in-out infinite;
+.game__border::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--border-height) / 3) 2%;
+  --reflection: linear-gradient(
+    90deg,
+    transparent,
+    #64e3ff 5%,
+    #83dbff60 24%,
+    transparent 43% 57%,
+    #ff91ef60 75%,
+    #ff83dc 95%,
+    transparent
+  );
+  background:
+    var(--reflection) top,
+    var(--reflection) bottom;
+  background-size: 100% clamp(1px, 0.16vmin, 1.5px);
+  background-repeat: no-repeat;
 }
 
 .game__canvas {
@@ -56,7 +83,12 @@
 
   width: 100%;
   height: 100%;
-  border-radius: calc(14px - var(--border-width));
+  border-radius: var(--glass-radius);
+  box-shadow:
+    0 2px 1px #fff3,
+    0 -1px 2px #06041bcd,
+    0 0 0 1px #100a29d1,
+    0 0 5px #0e0a1f;
 
   cursor: none;
   touch-action: none;
@@ -66,9 +98,9 @@
   content: '';
 
   position: absolute;
-  inset: var(--border-width);
+  inset: var(--border-height) var(--border-width);
   z-index: 1;
-  border-radius: calc(14px - var(--border-width));
+  border-radius: var(--glass-radius);
 
   pointer-events: none;
 
@@ -169,7 +201,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .game__border,
   .game__stage::after,
   .game__stage.crt-glitch-active,
   .game__stage.crt-glitch-active::before,

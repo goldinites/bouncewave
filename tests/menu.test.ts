@@ -9,7 +9,7 @@ import { UIManager } from '@/ui/UIManager';
 
 /** What an item says: a button its text, a choice its name and value. */
 const text = (item: Element) =>
-  item.getAttribute('role') === 'spinbutton'
+  item.matches('[role="spinbutton"],input[type="range"]')
     ? `${item.getAttribute('aria-label')}: ${item.getAttribute('aria-valuetext')}`
     : item.textContent;
 
@@ -84,8 +84,8 @@ describe('settings menu', () => {
 
     menu.showSettingsMenu();
     expect(classes()).toEqual([
-      'option-row__value', // music: a volume, its row pink
-      'option-row__value', // sound, purple
+      'volume__input', // music, pink
+      'volume__input', // sound, purple
       'option-row__value', // language, green
       'game-button game-button--yellow', // controls
       'game-button', // back, default cyan
@@ -132,7 +132,7 @@ describe('settings menu', () => {
     expect(buttons()[0].getAttribute('aria-valuetext')).toBe('OFF');
   });
 
-  it('steps a volume by its arrows, the keys, and plays a hit at the new sound volume', () => {
+  it('steps a focused slider with the keyboard and previews the new sound volume', () => {
     const onSoundVolume = vi.fn();
     const { menu, buttons, store } = setup({ onSoundVolume });
     menu.showSettingsMenu();
@@ -281,10 +281,9 @@ describe('settings menu', () => {
     ]);
 
     // Stepping a setting redraws the menu where it is
-    buttons()[0]
-      .closest('.option-row')!
-      .querySelector<HTMLButtonElement>('[aria-label="Next"]')!
-      .click();
+    const music = document.querySelector<HTMLInputElement>('input[type=range]')!;
+    music.value = '10';
+    music.dispatchEvent(new Event('input', { bubbles: true }));
     expect(labels()).toEqual([
       'MUSIC: 10%',
       'SOUND EFFECTS: 100%',

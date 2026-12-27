@@ -4,7 +4,7 @@ import { isInstalled, isTouchFirst } from '@/ui/device';
 import { choiceOf, SETTINGS_MENU } from '@/ui/menus/choices';
 import { MenuContext } from '@/ui/menus/MenuContext';
 import { ScreenEntry } from '@/ui/ScreenStack';
-import { SettingsScreen } from '@/ui/screens/SettingsScreen';
+import { SettingsItem, SettingsScreen } from '@/ui/screens/SettingsScreen';
 import { StatsScreen } from '@/ui/screens/StatsScreen';
 
 /** The settings and, on a computer, the controls they lead to. */
@@ -30,10 +30,25 @@ export class SettingsMenus {
           subtitle: isTouch && !isInstalled() ? i18n.t('installHint') : '',
           body: h(SettingsScreen, {
             items: [
-              ...SETTINGS_MENU.map((entry) => ({
-                kind: 'choice' as const,
-                ...choiceOf(this.ctx, entry, current),
-              })),
+              ...SETTINGS_MENU.map((entry): SettingsItem => {
+                if (entry.kind === 'choice')
+                  return { kind: 'choice', ...choiceOf(this.ctx, entry, current) };
+                const { key, color, name } = entry;
+                const volume = current[key];
+                return {
+                  kind: 'volume',
+                  id: key,
+                  color,
+                  name: name(i18n),
+                  volume,
+                  text: volume === 0 ? i18n.t('off') : `${volume}%`,
+                  onChange: (next) => {
+                    if (next === settings.current[key]) return;
+                    settings.update({ [key]: next });
+                    if (key === 'soundVolume') this.ctx.actions.onSoundVolume?.();
+                  },
+                };
+              }),
               // The keys, on a computer: a finger's controls are plain to see, and the tutorial
               // and the two players' setup tell what isn't
               ...(isTouch

@@ -198,7 +198,7 @@ export class MenuController {
     this.stack.reset(this.challenges.result(outcome));
   }
 
-  /** The quick match's setup: backdrop, difficulty and length, as last chosen; START plays it. */
+  /** Open the quick match setup on the current menu backdrop. */
   public showQuickMatchSetup(): void {
     // The classic look has no PLAY menu: its main menu opens the setup itself
     const way = this.main.isClassic ? [] : [this.modes.play()];
