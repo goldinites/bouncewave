@@ -294,7 +294,7 @@ const IRON_STRINGS = `C5 - - - - - - - | Bb4 - - - - - - - | Ab4 - - - - - - - |
 const KOTO_RAIN = `Ab5 - - - F5 - Gb5 F5 | Db5 - - - - - - - | F5 - - - Db5 - Eb5 Db5 | Bb4 - - - - - - -
                  | C5 - - - - - Db5 C5 | Ab4 - - - G4 - F4 - | E5 - - - G5 - - - | C5 - - - - - - -`;
 
-// ——— Above the Clouds (fuji): D, 96 BPM, Japan as its own music writes it rather than as a
+// ——— Above the Clouds (no backdrop of its own since Fuji became the onsen; behind any): D, 96 BPM, Japan as its own music writes it rather than as a
 // postcard (with the user, 25.10.2026: every token of Japan at once read as a tourist's). Dawn
 // over the mountain, the clouds below: the verses on the shakuhachi in the yo scale (D E G A B,
 // the folk songs' scale, no third), long notes each reached by a turn, its phrase ends falling,
@@ -555,6 +555,208 @@ const WARMUP_COOLDOWN = `C#4 - A4 - C#4 - - - - - - - . . . . | E4 - - - - - - -
                         | D#4 - B4 - D#4 - - - - - - - . . . . | F#4 - - - - - - - - - - - . . . .
                         | E4 - - - C#5 - - - - - - - . . . . | G#4 - - - - - - - - - - - . . . .
                         | F#4 - - - D#5 - - - - - - - . . . . | . . . . . . . . . . . . . . . .`;
+
+// ——— The onsen's track (7б.1): Japanese city pop of the late 80s, the bubble era's ski resorts.
+// Three bases to choose from, no melody yet ———
+
+/** A line with only the sixteenths of `rhythm` sounding: a process thinned into a groove. */
+const masked = (line: string, rhythm: readonly boolean[]) =>
+  line
+    .split('|')
+    .map((bar) =>
+      bar
+        .trim()
+        .split(/\s+/)
+        .map((token, step) => (rhythm[step % rhythm.length] ? token : '.'))
+        .join(' '),
+    )
+    .join(' | ');
+
+// A — "Marusa": G major at 116 on the progression Japanese pop calls marusa (IVmaj7, III7, vi7,
+// v7 I7), after Tatsuro Yamashita and Mariya Takeuchi: a disco beat, a slap bass popping its
+// octaves across the bar, a cutting guitar, the DX7's electric piano broken over the chords
+const MARUSA_CHORDS = 'Cmaj7 | B7 | Em7 | Dm7 G7 | Cmaj7 | B7 | Em7 A7 | Am7 D7';
+const MARUSA_BASS_CELLS: Stretch[] = [
+  { cell: ['C2', 'C3', 'G2', 'C2', 'B2'], bars: 1 },
+  { cell: ['B1', 'B2', 'F#2', 'B1', 'A2'], bars: 1 },
+  { cell: ['E2', 'D3', 'B1', 'E2', 'G2'], bars: 1 },
+  { cell: ['D2', 'D3', 'A1', 'G1', 'G2'], bars: 1 },
+  { cell: ['C2', 'C3', 'G2', 'C2', 'B2'], bars: 1 },
+  { cell: ['B1', 'B2', 'F#2', 'B1', 'A2'], bars: 1 },
+  { cell: ['E2', 'D3', 'B1', 'A1', 'C#2'], bars: 1 },
+  { cell: ['A1', 'A2', 'E2', 'D2', 'F#2'], bars: 1 },
+];
+const MARUSA_ARP_CELLS: Stretch[] = [
+  { cell: ['E4', 'G4', 'B4', 'D5'], bars: 1 },
+  { cell: ['D#4', 'F#4', 'A4', 'B4'], bars: 1 },
+  { cell: ['E4', 'G4', 'B4', 'D5'], bars: 1 },
+  { cell: ['D4', 'F4', 'A4', 'B4'], bars: 1 },
+  { cell: ['E4', 'G4', 'B4', 'D5'], bars: 1 },
+  { cell: ['D#4', 'F#4', 'A4', 'B4'], bars: 1 },
+  { cell: ['E4', 'G4', 'B4', 'C#5'], bars: 1 },
+  { cell: ['C5', 'A4', 'F#4', 'E4'], bars: 1 },
+];
+
+// B — "Fretless": A flat major at 112, laid back, after Anri and Junko Ohashi's AOR: a fretless
+// bass sliding into long notes, a vibraphone's cell growing and shrinking (additive), the Rhodes
+// on the off-beats, a kick on one and three
+const FRETLESS_CHORDS = 'Dbmaj9 | Cm7 | Fm9 | Ebsus4 Eb | Dbmaj9 | Cm7 | Bbm7 | Eb7sus4';
+const FRETLESS_BASS = `Db2 - - - - - - Db2 Ab1 - - - Db2 - Eb2 - | C2 - - - - - - C2 G1 - - - Bb1 - C2 -
+                     | F1 - - - - - - F2 C2 - - - Eb2 - F2 - | Eb2 - - - - - - Bb1 Eb2 - - - G1 - Bb1 -
+                     | Db2 - - - - - - Db2 Ab1 - - - F1 - Ab1 - | C2 - - - - - - G1 C2 - - - Eb2 - D2 -
+                     | Bb1 - - - - - - F1 Bb1 - - - Db2 - C2 - | Eb2 - - - - - - Bb1 Eb2 - Db2 - Bb1 - G1 -`;
+const FRETLESS_VIBES = additive(['Eb5', 'C5', 'Ab4', 'F5', 'Bb4', 'C6'], [3, 4, 5, 6, 5, 4, 3, 6]);
+
+// C — "Fusion": E flat major at 120, after T-Square and Casiopea, Japan's 80s fusion: a broken
+// beat, a slap bass in sixteenths, synth brass pushing ahead of the beat, a five-note pluck cell
+// turning over a nine-pulse rhythm, so it lands somewhere new each bar
+const FUSION_CHORDS = 'Ebmaj7 | Fm7 Gm7 | Abmaj7 | Bb7sus4 Bb7 | Cm7 | Abmaj7 | Fm7 | Gsus4 G';
+const FUSION_CELLS: Stretch[] = [
+  { cell: ['G4', 'Bb4', 'D5', 'Eb5', 'Bb4'], bars: 1 },
+  { cell: ['F4', 'Ab4', 'C5', 'D5', 'Bb4'], bars: 1 },
+  { cell: ['Ab4', 'C5', 'Eb5', 'G5', 'C5'], bars: 1 },
+  { cell: ['F4', 'Bb4', 'Eb5', 'D5', 'Ab4'], bars: 1 },
+  { cell: ['G4', 'C5', 'Eb5', 'Bb4', 'G5'], bars: 1 },
+  { cell: ['Ab4', 'C5', 'Eb5', 'G5', 'C5'], bars: 1 },
+  { cell: ['F4', 'Ab4', 'C5', 'Eb5', 'Ab4'], bars: 1 },
+  { cell: ['G4', 'C5', 'D5', 'B4', 'D5'], bars: 1 },
+];
+
+const ONSEN_SKETCHES: SongDef[] = [
+  {
+    title: 'Onsen A Marusa',
+    sketch: true,
+    level: 1.5,
+    bpm: 116,
+    swing: 0.06,
+    kit: 'band',
+    transitions: 'band',
+    room: 'studio',
+    pump: 0.2,
+    grit: -4,
+    voices: { lead: 'brass', counter: 'soft', arp: 'pluck', bass: 'bassSlap', pad: 'synth' },
+    sections: [
+      {
+        name: 'hook',
+        tier: 'groove',
+        chords: MARUSA_CHORDS,
+        bassLine: cycle(MARUSA_BASS_CELLS, euclid(10, 16, 3)),
+        arpLine: cycle(MARUSA_ARP_CELLS, euclid(7, 16, 2)),
+        arpVoice: 'epiano',
+        drums: 'disco',
+        pad: 'hold',
+        stabs: 'comp',
+        stabsVoice: 'guitar',
+        layers: {},
+      },
+      {
+        name: 'hot',
+        tier: 'high',
+        chords: MARUSA_CHORDS,
+        bassLine: cycle(MARUSA_BASS_CELLS, euclid(12, 16, 1)),
+        arpLine: cycle(octaveUp(MARUSA_ARP_CELLS), euclid(11, 16)),
+        arpVoice: 'epiano',
+        drums: 'disco',
+        fill: 'roll',
+        pad: 'hold',
+        stabs: 'push',
+        stabsVoice: 'brass',
+        drop: true,
+        layers: {},
+      },
+    ],
+  },
+  {
+    title: 'Onsen B Fretless',
+    sketch: true,
+    level: -2.5,
+    bpm: 112,
+    swing: 0.16,
+    kit: 'band',
+    transitions: 'band',
+    room: 'night',
+    pump: 0.1,
+    grit: -6,
+    voices: {
+      lead: 'brass',
+      counter: 'soft',
+      arp: 'pluck',
+      bass: 'bassFm',
+      pad: 'strings',
+      bassGlide: 0.07,
+    },
+    sections: [
+      {
+        name: 'hook',
+        tier: 'groove',
+        chords: FRETLESS_CHORDS,
+        bassLine: FRETLESS_BASS,
+        arpLine: masked(FRETLESS_VIBES, euclid(6, 16, 1)),
+        arpVoice: 'vibes',
+        drums: 'cruise',
+        pad: 'swell',
+        stabs: 'offbeat',
+        stabsVoice: 'rhodes',
+        layers: {},
+      },
+      {
+        name: 'hot',
+        tier: 'high',
+        chords: FRETLESS_CHORDS,
+        bassLine: FRETLESS_BASS,
+        arpLine: masked(FRETLESS_VIBES, euclid(11, 16)),
+        arpVoice: 'vibes',
+        drums: 'anthem',
+        fill: 'toms',
+        pad: 'hold',
+        stabs: 'push',
+        stabsVoice: 'rhodes',
+        drop: true,
+        layers: {},
+      },
+    ],
+  },
+  {
+    title: 'Onsen C Fusion',
+    sketch: true,
+    level: 1,
+    bpm: 120,
+    swing: 0,
+    kit: 'synthwave',
+    transitions: 'drums',
+    room: 'plate',
+    pump: 0.4,
+    voices: { lead: 'brass', counter: 'soft', arp: 'pluck', bass: 'bassSlap', pad: 'synth' },
+    sections: [
+      {
+        name: 'hook',
+        tier: 'groove',
+        chords: FUSION_CHORDS,
+        bass: 'funk',
+        arpLine: cycle(FUSION_CELLS, euclid(9, 16)),
+        drums: 'break',
+        pad: 'hold',
+        stabs: 'push',
+        stabsVoice: 'brass',
+        layers: {},
+      },
+      {
+        name: 'hot',
+        tier: 'high',
+        chords: FUSION_CHORDS,
+        bass: 'drive',
+        arpLine: cycle(FUSION_CELLS),
+        drums: 'drive',
+        fill: 'roll',
+        pad: 'hold',
+        stabs: 'fanfare',
+        stabsVoice: 'brass',
+        drop: true,
+        layers: {},
+      },
+    ],
+  },
+];
 
 /**
  * The soundtrack. Every song has a calm part for the menus, parts to play over and a peak for
@@ -996,7 +1198,6 @@ const SONG_DEFS: SongDef[] = [
     bpm: 96,
     swing: 0,
     level: -2.75,
-    scene: 'fuji',
     kit: 'japan',
     transitions: 'drums',
     // Open air with far slopes answering late; the big pad all but still, the space it paints
@@ -1581,6 +1782,7 @@ const SONG_DEFS: SongDef[] = [
       },
     ],
   },
+  ...ONSEN_SKETCHES,
 ];
 
 export const SONGS: Song[] = SONG_DEFS.map(compileSong);

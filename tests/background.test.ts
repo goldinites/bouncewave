@@ -56,7 +56,7 @@ describe('BackgroundRenderer', () => {
   });
 
   it('deals every background once before any comes round again, never one twice running', () => {
-    const scenes: SceneId[] = ['lasers', 'neonCity', 'fuji'];
+    const scenes: SceneId[] = ['lasers', 'neonCity', 'onsen'];
     const renderer = new BackgroundRenderer(
       scenes.map((scene) => fakeBackground(0.1, false, scene)),
     );
@@ -75,7 +75,7 @@ describe('BackgroundRenderer', () => {
   });
 
   it('flicks through other channels in static before settling on the match’s own', () => {
-    const backgrounds = (['lasers', 'fuji', 'neonCity'] as SceneId[]).map((scene) =>
+    const backgrounds = (['lasers', 'onsen', 'neonCity'] as SceneId[]).map((scene) =>
       fakeBackground(0.1, false, scene),
     );
     const renderer = new BackgroundRenderer(backgrounds);
@@ -97,12 +97,25 @@ describe('BackgroundRenderer', () => {
     expect(renderer.isSurfing).toBe(false);
   });
 
+  it('prepares the next channel while the first one is still playing', () => {
+    const first = fakeBackground(0.1, true, 'lasers');
+    const second = fakeBackground(0.2, true, 'onsen');
+    first.prepareNext = vi.fn();
+    const renderer = new BackgroundRenderer([first, second], () => 0);
+    renderer.switchChannel(true, 'onsen');
+    draw(renderer, 0);
+    expect(second.render).toHaveBeenCalledOnce();
+    expect(first.prepareNext).toHaveBeenCalledOnce();
+    expect(first.render).not.toHaveBeenCalled();
+    expect(first.advance).not.toHaveBeenCalled();
+  });
+
   it('tunes straight to the chosen backdrop with one short burst of static', () => {
-    const scenes: SceneId[] = ['lasers', 'fuji', 'neonCity'];
+    const scenes: SceneId[] = ['lasers', 'onsen', 'neonCity'];
     const renderer = new BackgroundRenderer(
       scenes.map((scene) => fakeBackground(0.1, false, scene)),
     );
-    renderer.choose(renderer.scene === 'fuji' ? 'lasers' : 'fuji');
+    renderer.choose(renderer.scene === 'onsen' ? 'lasers' : 'onsen');
     const tuned = renderer.tune();
     expect(renderer.scene).toBe(tuned);
     expect(renderer.isSurfing).toBe(true);
@@ -123,19 +136,31 @@ describe('BackgroundRenderer', () => {
   });
 
   it('keeps a pinned background through every match', () => {
-    const scenes: SceneId[] = ['lasers', 'fuji', 'neonCity'];
+    const scenes: SceneId[] = ['lasers', 'onsen', 'neonCity'];
     const renderer = new BackgroundRenderer(
       scenes.map((scene) => fakeBackground(0.1, false, scene)),
     );
 
-    expect(renderer.pin('fuji')).toBe(true);
+    expect(renderer.pin('onsen')).toBe(true);
     expect(renderer.isPinned).toBe(true);
-    expect(renderer.switchChannel(true)).toBe('fuji');
-    expect(renderer.switchChannel(false)).toBe('fuji');
+    expect(renderer.switchChannel(true)).toBe('onsen');
+    expect(renderer.switchChannel(false)).toBe('onsen');
+  });
+
+  it.each([0, 0.4, 0.9])('keeps the random opening scene until match setup (draw %s)', (draw) => {
+    const scenes: SceneId[] = ['lasers', 'neonCity', 'onsen'];
+    const renderer = new BackgroundRenderer(
+      scenes.map((scene) => fakeBackground(0.1, false, scene)),
+      () => draw,
+    );
+    renderer.choose('onsen');
+    expect(renderer.scene).toBe(scenes[Math.floor(draw * scenes.length)]);
+    expect(renderer.switchChannel(false)).toBe('onsen');
+    renderer.dispose();
   });
 
   it('switches to the background the player chose, every match, until they choose random', () => {
-    const scenes: SceneId[] = ['lasers', 'fuji', 'neonCity'];
+    const scenes: SceneId[] = ['lasers', 'onsen', 'neonCity'];
     const renderer = new BackgroundRenderer(
       scenes.map((scene) => fakeBackground(0.1, false, scene)),
     );
@@ -155,17 +180,17 @@ describe('BackgroundRenderer', () => {
   it('gives way to a developer’s pin over the player’s choice', () => {
     const renderer = new BackgroundRenderer([
       fakeBackground(0.1, false, 'lasers'),
-      fakeBackground(0.1, false, 'fuji'),
+      fakeBackground(0.1, false, 'onsen'),
     ]);
 
-    renderer.pin('fuji');
+    renderer.pin('onsen');
     renderer.choose('lasers');
-    expect(renderer.switchChannel(false)).toBe('fuji');
+    expect(renderer.switchChannel(false)).toBe('onsen');
   });
 
   it('refuses to pin a background it does not have', () => {
     const renderer = new BackgroundRenderer([fakeBackground(0.1, false, 'lasers')]);
-    expect(renderer.pin('fuji')).toBe(false);
+    expect(renderer.pin('onsen')).toBe(false);
     expect(renderer.isPinned).toBe(false);
   });
 
@@ -174,18 +199,35 @@ describe('BackgroundRenderer', () => {
     expect(draw(renderer, 0).fillStyle).toBe('rgba(10, 2, 32, 0.42)');
   });
 
-  it('advances and bursts every background that has the hooks, shown or not', () => {
-    const plain = fakeBackground(0.1);
-    const lively = fakeBackground(0.3, true);
-    const renderer = new BackgroundRenderer([plain, lively]);
-
+  it('only advances and sends match reactions to the channel on screen', () => {
+    const hidden = fakeBackground(0.1, true, 'lasers');
+    const live = fakeBackground(0.3, true, 'onsen');
+    hidden.onGoal = vi.fn();
+    live.onGoal = vi.fn();
+    const renderer = new BackgroundRenderer([hidden, live], () => 0);
+    renderer.pin('onsen');
     draw(renderer, 0);
     draw(renderer, 0.05);
     renderer.triggerDrop();
+    renderer.onGoal();
+    expect(live.advance).toHaveBeenLastCalledWith(expect.closeTo(0.05), 0, 0.6, null);
+    expect(live.triggerDrop).toHaveBeenCalledOnce();
+    expect(live.onGoal).toHaveBeenCalledOnce();
+    expect(hidden.advance).not.toHaveBeenCalled();
+    expect(hidden.triggerDrop).not.toHaveBeenCalled();
+    expect(hidden.onGoal).not.toHaveBeenCalled();
+  });
 
-    // Heat is the stronger of climax and celebration
-    expect(lively.advance).toHaveBeenLastCalledWith(expect.closeTo(0.05), 0, 0.6);
-    expect(lively.triggerDrop).toHaveBeenCalledOnce();
+  it('lists and chooses channels without constructing any of them', () => {
+    const create = vi.fn(() => fakeBackground(0.2, true, 'onsen'));
+    const renderer = new BackgroundRenderer([{ scene: 'onsen', create }]);
+    expect(renderer.scenes).toEqual(['onsen']);
+    renderer.choose('onsen');
+    renderer.switchChannel(false);
+    expect(create).not.toHaveBeenCalled();
+    draw(renderer, 0);
+    draw(renderer, 0.05);
+    expect(create).toHaveBeenCalledOnce();
   });
 
   describe('with a layer of its own', () => {
@@ -240,7 +282,7 @@ describe('BackgroundRenderer', () => {
 
 describe('the unknown channel (random picked)', () => {
   const setup = () => {
-    const backgrounds = (['lasers', 'fuji', 'neonCity'] as SceneId[]).map((scene) =>
+    const backgrounds = (['lasers', 'onsen', 'neonCity'] as SceneId[]).map((scene) =>
       fakeBackground(0.1, false, scene),
     );
     const renderer = new BackgroundRenderer(backgrounds);
@@ -281,7 +323,7 @@ describe('the unknown channel (random picked)', () => {
 
   it('does not cover a developer’s pinned background', () => {
     const { renderer } = setup();
-    renderer.pin('fuji');
+    renderer.pin('onsen');
     renderer.showMystery();
     expect(renderer.isShowingMystery).toBe(false);
   });
@@ -314,7 +356,7 @@ describe('the unknown channel (random picked)', () => {
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
         ctx as unknown as RenderingContext,
       );
-      const backgrounds = (['lasers', 'fuji', 'neonCity'] as SceneId[]).map((scene) =>
+      const backgrounds = (['lasers', 'onsen', 'neonCity'] as SceneId[]).map((scene) =>
         fakeBackground(0.1, false, scene),
       );
       const renderer = new BackgroundRenderer(backgrounds);
@@ -337,13 +379,31 @@ describe('the unknown channel (random picked)', () => {
       expect(renderer.isDissolving).toBe(false);
     });
 
+    it.each([1.45, 1.5, 1.55])(
+      'settles on the stronger scene at %s seconds without static',
+      (time) => {
+        const { renderer } = layered();
+        draw(renderer, 0);
+        const before = renderer.scene;
+        const next = renderer.dissolve();
+        for (let i = 1; i <= Math.round(time * 20); i++) draw(renderer, i / 20);
+        const expected = time < 1.5 ? before : next;
+        expect(renderer.settleMenuScene()).toBe(expected);
+        expect(renderer.isDissolving).toBe(false);
+        renderer.choose(expected);
+        expect(renderer.tune()).toBe(expected);
+        expect(renderer.isSurfing).toBe(false);
+        renderer.dispose();
+      },
+    );
+
     it('never dissolves over a developer’s pin or the unknown channel', () => {
       const { renderer } = layered();
       renderer.showMystery();
       expect(renderer.dissolve()).toBe(renderer.scene);
       expect(renderer.isDissolving).toBe(false);
-      renderer.pin('fuji');
-      expect(renderer.dissolve()).toBe('fuji');
+      renderer.pin('onsen');
+      expect(renderer.dissolve()).toBe('onsen');
       expect(renderer.isDissolving).toBe(false);
     });
 

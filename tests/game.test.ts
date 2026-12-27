@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Game } from '@/app/Game';
+import { I18nManager } from '@/i18n/I18nManager';
+import { Renderer } from '@/render/Renderer';
 import { MatchEvent, MatchFlow } from '@/match/MatchFlow';
 import { getDefaultProfile } from '@/profile/Profile';
 import { PROFILE_KEY } from '@/profile/ProfileStore';
@@ -147,7 +149,7 @@ describe('Game', () => {
     expect(isMenuOpen()).toBe(true);
   });
 
-  it('keeps the quick match set up as it was left for the next visit', () => {
+  it('keeps the match length but takes the new opening backdrop on the next visit', () => {
     buttons()[0].click();
     screenButton('QUICK MATCH').click();
     const nextArrows = () => document.querySelectorAll<HTMLButtonElement>('[aria-label="Next"]');
@@ -159,30 +161,37 @@ describe('Game', () => {
     document.body.innerHTML = BODY;
     game = new Game($<HTMLCanvasElement>('#gameCanvas'));
     game.init();
+    const { renderer } = game as unknown as { renderer: Renderer };
+    const scene = renderer.scene;
     buttons()[0].click();
     screenButton('QUICK MATCH').click();
     expect(choice('POINTS')).toBe('7');
-    expect(choice('BACKGROUND')).toBe('LASERS');
+    if (!isPickableScene(scene)) throw new Error('Expected a match backdrop');
+    expect(choice('BACKGROUND')).toBe(new I18nManager('en').getBackgroundName(scene));
   });
+
+  it.each(['QUICK MATCH', '2 PLAYERS'])(
+    'keeps the menu backdrop through %s setup and start',
+    (mode) => {
+      const { renderer } = game as unknown as { renderer: Renderer };
+      if (mode === 'QUICK MATCH') buttons()[0].click();
+      const scene = renderer.scene;
+      if (!isPickableScene(scene)) throw new Error('Expected a match backdrop');
+      screenButton(mode).click();
+      expect(choice('BACKGROUND')).toBe(new I18nManager('en').getBackgroundName(scene));
+      expect(renderer.isSurfing).toBe(false);
+      screenButton('START').click();
+      expect(renderer.scene).toBe(scene);
+      expect(renderer.isSurfing).toBe(false);
+    },
+  );
 
   it('leaves the story off the PLAY menu of a build without it', () => {
     buttons()[0].click(); // play
     expect(labels()).toEqual(['QUICK MATCH', 'CHALLENGE', 'TUTORIAL', 'BACK']);
   });
 
-  it('leaves the classic look out of a build without it: the Konami code does nothing', () => {
-    for (const code of KONAMI) press(code);
-    expect(labels()).toEqual(['PLAY', '2 PLAYERS', 'STATISTICS', 'SETTINGS']);
-  });
-
-  it('plays the classic look as Pong was, in a build that has it: no Overdrive, no skills', () => {
-    game.dispose();
-    document.body.innerHTML = BODY;
-    game = new Game($<HTMLCanvasElement>('#gameCanvas'), undefined, {
-      classicLook: true,
-      story: false,
-    });
-    game.init();
+  it('switches to the classic look from the main menu without Overdrive or skills', () => {
     const flow = (game as unknown as { flow: MatchFlow }).flow;
     play();
     expect(flow.overdriveCharges[0]).toBe(0);
@@ -293,7 +302,8 @@ describe('Game', () => {
     };
     buttons()[0].click(); // play
     screenButton('QUICK MATCH').click();
-    expect(renderer.isShowingMystery).toBe(true); // random, the default
+    for (let i = 0; i < 3 && !renderer.isShowingMystery; i++) screenButton('Next').click();
+    expect(renderer.isShowingMystery).toBe(true);
     press('Escape');
     expect(renderer.isShowingMystery).toBe(false);
     expect(renderer.background.surf).toBeNull();
@@ -430,8 +440,9 @@ describe('Game', () => {
   it('turns the music off on M, and back on at the volume it had', () => {
     const saved = () => JSON.parse(localStorage.getItem(PROFILE_KEY)!).settings.musicVolume;
     buttons()[3].click(); // settings
-    const music = document.querySelector('#gameScreen .option-row')!;
-    music.querySelector<HTMLButtonElement>('[aria-label="Previous"]')!.click();
+    const music = $<HTMLInputElement>('#gameScreen input[type=range]');
+    music.value = '90';
+    music.dispatchEvent(new Event('input', { bubbles: true }));
     expect(saved()).toBe(90);
 
     press('KeyM');

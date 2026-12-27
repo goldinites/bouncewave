@@ -58,6 +58,7 @@ test('opens on the main menu with the court drawn behind it', async ({ page }) =
 
   await expect(button(page, 'PLAY')).toBeVisible();
   await expect(button(page, 'SETTINGS')).toBeVisible();
+  await expect(page.locator('#gameStage')).toBeInViewport({ ratio: 1 });
   const canvas = await page.locator('#gameCanvas').boundingBox();
   expect(canvas?.width).toBeGreaterThan(0);
   expect(canvas?.height).toBeGreaterThan(0);
@@ -140,11 +141,47 @@ test('plays a match of two from 2 PLAYERS, both steering at once', async ({ page
   await page.keyboard.up('ArrowDown');
 });
 
-test('lists the modes behind PLAY, the story left out of this build', async ({ page }) => {
+test('switches the classic look on and off from the main menu', async ({ page, hasTouch }) => {
+  if (hasTouch) await page.clock.install();
+  await page.goto('');
+  await expect(button(page, 'PLAY')).toBeVisible();
+  if (hasTouch) {
+    // Let the loader finish its animation before taking control of the frame clock.
+    await expect(page.locator('#boot')).toBeHidden();
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
+  }
+  const toggle = async () => {
+    if (hasTouch) {
+      // Playwright's actionability checks alone can exceed the 500 ms tap gap on CI.
+      for (let i = 0; i < 5; i++) {
+        await page.locator('#gameTitle').tap();
+        await page.clock.fastForward(100);
+      }
+    } else {
+      for (const key of ['Up', 'Up', 'Down', 'Down', 'Left', 'Right', 'Left', 'Right']) {
+        await page.keyboard.press('Arrow' + key);
+      }
+      await page.keyboard.press('KeyB');
+      await page.keyboard.press('KeyA');
+    }
+  };
+  await toggle();
+  await expect(button(page, 'QUICK MATCH')).toBeVisible();
+  await expect(page.locator('#gameCanvas')).toHaveCSS('box-shadow', 'none');
+  await toggle();
+  await expect(button(page, 'PLAY')).toBeVisible();
+  const canvas = page.locator('#gameCanvas');
+  await expect(canvas).not.toHaveCSS('box-shadow', 'none');
+  await expect(page.locator('.game__border')).toHaveCSS('animation-name', 'none');
+  const error = await canvas.evaluate((el) => Math.abs((el.clientWidth * 5) / 8 - el.clientHeight));
+  expect(error).toBeLessThanOrEqual(1);
+});
+
+test('lists the available modes behind PLAY', async ({ page }) => {
   await page.goto('');
 
   await openModes(page);
-  await expect(button(page, 'STORY')).toHaveCount(0);
+  await expect(button(page, 'TUTORIAL')).toBeEnabled();
   await expect(button(page, 'CHALLENGE')).toBeEnabled();
   await expect(button(page, 'QUICK MATCH')).toBeEnabled();
   // Down to BACK, on the court in every orientation (on a portrait phone both are turned)
@@ -159,9 +196,11 @@ test('sets up a quick match, its background coming up behind the menu', async ({
 
   await openModes(page);
   await button(page, 'QUICK MATCH').click();
-  // The arrows step a choice either way
+  const background = choice(page, 'BACKGROUND');
+  const opening = await background.getAttribute('aria-valuetext');
+  expect(opening).toMatch(/^(LASERS|NEON CITY|MONKEY LEAGUE)$/);
   await button(page, 'Next').first().click();
-  await expect(choice(page, 'BACKGROUND')).toHaveAttribute('aria-valuetext', 'LASERS');
+  await expect(background).not.toHaveAttribute('aria-valuetext', opening!);
   await button(page, 'Previous').last().click();
   await expect(choice(page, 'POINTS')).toHaveAttribute('aria-valuetext', '3');
   await expectOnCourt(page, button(page, 'BACK'));
@@ -208,13 +247,21 @@ test('opens the settings, switches the language and comes back', async ({ page }
   await page.goto('');
 
   await button(page, 'SETTINGS').click();
-  await expect(choice(page, 'SOUND EFFECTS')).toHaveAttribute('aria-valuetext', '100%');
+  const sound = page.getByRole('slider', { name: 'SOUND EFFECTS' });
+  const music = page.getByRole('slider', { name: 'MUSIC' });
+  await expect(sound).toHaveValue('100');
   await expect(button(page, /^DIFFICULTY/)).toHaveCount(0);
 
-  // The volumes' and the language's rows each have one: the language's is the last
-  await button(page, 'Previous').first().click();
-  await expect(choice(page, 'MUSIC')).toHaveAttribute('aria-valuetext', '90%');
-  await button(page, 'Next').last().click();
+  await music.press('ArrowLeft');
+  await expect(music).toHaveAttribute('aria-valuetext', '90%');
+  await sound.scrollIntoViewIfNeeded();
+  const box = await sound.boundingBox();
+  const middle = { x: box!.width / 2, y: box!.height / 2 };
+  if (test.info().project.use.hasTouch) await sound.tap({ position: middle });
+  else await sound.click({ position: middle });
+  await expect(sound).toHaveValue('50');
+  await button(page, 'Next').click();
+  await expect(page.getByRole('slider').last()).toHaveValue('50');
   await expect(choice(page, 'ЯЗЫК')).toHaveAttribute('aria-valuetext', 'РУССКИЙ');
   await button(page, 'НАЗАД').click();
   await expect(button(page, 'ИГРАТЬ')).toBeVisible();
@@ -259,7 +306,7 @@ test('brings settings saved before the profile into it', async ({ page }) => {
   await expect(choice(page, 'ОЧКИ')).toHaveAttribute('aria-valuetext', '7');
   const profile = await page.evaluate(() => localStorage.getItem('bouncewave_profile'));
   // The music off is no music volume
-  expect(JSON.parse(profile ?? '{}')).toMatchObject({ version: 5, settings: { musicVolume: 0 } });
+  expect(JSON.parse(profile ?? '{}')).toMatchObject({ version: 6, settings: { musicVolume: 0 } });
 });
 
 test('shows the statistics on the court, and comes back', async ({ page }) => {

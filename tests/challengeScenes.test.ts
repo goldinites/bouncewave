@@ -24,7 +24,7 @@ describe("the challenges' own scenes", () => {
       expect(isPickableScene(scene)).toBe(false);
       expect(BACKGROUND_CHOICES).not.toContain(scene);
     }
-    expect(isPickableScene('fuji')).toBe(true);
+    expect(isPickableScene('onsen')).toBe(true);
   });
 
   it('go one to a tier: six challenges each, in the order of the list', () => {
@@ -39,23 +39,23 @@ describe("the challenges' own scenes", () => {
 describe('a match asking for its own scene', () => {
   const backgrounds = () => [
     fakeBackground('lasers'),
-    fakeBackground('fuji'),
+    fakeBackground('onsen'),
     fakeBackground('warehouse'),
   ];
 
   it('is played on it, and the next match on the player’s again', () => {
     const renderer = new BackgroundRenderer(backgrounds(), () => 0.5);
-    renderer.choose('fuji');
+    renderer.choose('onsen');
 
     expect(renderer.switchChannel(false, 'warehouse')).toBe('warehouse');
     expect(renderer.switchChannel(false, 'warehouse')).toBe('warehouse'); // stays
-    expect(renderer.switchChannel(false)).toBe('fuji');
+    expect(renderer.switchChannel(false)).toBe('onsen');
   });
 
   it('gets the player’s when its scene has no background yet', () => {
-    const renderer = new BackgroundRenderer([fakeBackground('lasers'), fakeBackground('fuji')]);
-    renderer.choose('fuji');
-    expect(renderer.switchChannel(false, 'dojo')).toBe('fuji');
+    const renderer = new BackgroundRenderer([fakeBackground('lasers'), fakeBackground('onsen')]);
+    renderer.choose('onsen');
+    expect(renderer.switchChannel(false, 'dojo')).toBe('onsen');
   });
 
   it('never has a challenge’s scene dealt for a quick match, nor opens on one', () => {

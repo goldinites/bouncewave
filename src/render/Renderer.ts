@@ -259,6 +259,7 @@ export class Renderer {
   public flareBackdrop(): void {
     if (!this.showsEffects) return;
     this.mood.flare();
+    this.background.onGoal();
   }
 
   /** Victory: lasers flare and sweep through hues, every background bursts in its own way. */
@@ -271,6 +272,10 @@ export class Renderer {
   /** The backdrop on screen. */
   public get scene(): SceneId {
     return this.background.scene;
+  }
+
+  public get backgroundCacheBytes(): number {
+    return this.background.cacheBytes;
   }
 
   /** Every backdrop there is a background for: the pickable ones, then the modes' own. */
@@ -324,6 +329,10 @@ export class Renderer {
    */
   public dissolveBackground(): SceneId {
     return this.background.dissolve();
+  }
+
+  public settleMenuScene(): SceneId {
+    return this.background.settleMenuScene();
   }
 
   /** Whether channels are flicking past in static right now, on the way to the match's. */
@@ -420,6 +429,7 @@ export class Renderer {
   }
 
   public dispose(): void {
+    this.background.dispose();
     this.resizeObserver.disconnect();
     clearTimeout(this.settleTimer);
 

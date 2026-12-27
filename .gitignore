@@ -6,6 +6,7 @@ coverage/
 *.local
 .DS_Store
 .mcp.json
+.agents/settings.local.json
 
 # Editor directories and files
 .vscode/*

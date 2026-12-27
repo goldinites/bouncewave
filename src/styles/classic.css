@@ -10,6 +10,8 @@ body.classic-mode * {
 }
 
 body.classic-mode .game__stage {
+  --border-width: 2px;
+  --border-height: 2px;
   background: var(--black);
   box-shadow: none;
   border-radius: 0;
@@ -17,13 +19,15 @@ body.classic-mode .game__stage {
 
 body.classic-mode .game__border {
   background: var(--white);
-  animation: none;
+  box-shadow: none;
 }
 
 body.classic-mode .game__canvas {
+  box-shadow: none;
   border-radius: 0;
 }
 
+body.classic-mode .game__border::before,
 body.classic-mode .game__stage::after {
   content: none;
 }
@@ -68,6 +72,17 @@ body.classic-mode .game-button {
    buttons around it, its row's color dropped */
 body.classic-mode .option-row {
   --button-color: var(--white);
+}
+
+body.classic-mode .volume,
+body.classic-mode .volume__track > * {
+  border-radius: 0;
+  box-shadow: none;
+  font-family: 'Courier New', monospace;
+}
+
+body.classic-mode .volume__label {
+  text-shadow: none;
 }
 
 body.classic-mode .option-row__value {

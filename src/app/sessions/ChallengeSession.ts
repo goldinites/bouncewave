@@ -10,7 +10,6 @@ export class ChallengeSession implements Session {
   public readonly place = null;
   public readonly isTwoPlayers = false;
   public readonly isCounted = false;
-  public readonly isReplayed = true;
   public readonly perfectZoneMark = null;
 
   constructor(

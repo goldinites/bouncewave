@@ -1,6 +1,7 @@
 import { ButtonColor } from '@/ui/UIManager';
 import { MenuButton } from '@/ui/screens/MenuButton';
 import { Choice, OptionRow } from '@/ui/screens/OptionRow';
+import { VolumeSlider, VolumeSliderProps } from '@/ui/screens/VolumeSlider';
 
 /** A button that opens another screen from the settings (the controls). */
 export interface Link {
@@ -10,7 +11,10 @@ export interface Link {
   onClick: () => void;
 }
 
-export type SettingsItem = ({ kind: 'choice' } & Choice) | ({ kind: 'link' } & Link);
+export type SettingsItem =
+  | ({ kind: 'choice' } & Choice)
+  | ({ kind: 'link' } & Link)
+  | ({ kind: 'volume'; id: string } & VolumeSliderProps);
 
 export interface SettingsScreenProps {
   items: readonly SettingsItem[];
@@ -21,10 +25,7 @@ export interface SettingsScreenProps {
   onBack: () => void;
 }
 
-/**
- * The settings, top to bottom, then BACK: the ones stepped through values (the volumes, the
- * language) as rows stepped by their arrows, a screen of their own (the controls) as a button.
- */
+/** Keep slider identities stable while the store redraws the settings during a drag. */
 export function SettingsScreen({
   items,
   previousLabel,
@@ -39,6 +40,8 @@ export function SettingsScreen({
           <MenuButton key={item.id} color={item.color} onClick={item.onClick}>
             {item.label}
           </MenuButton>
+        ) : item.kind === 'volume' ? (
+          <VolumeSlider key={item.id} {...item} />
         ) : (
           <OptionRow
             key={item.id}

@@ -74,7 +74,10 @@ export class RangeBackground implements Background {
     this.dropAge = 0;
   }
 
-  /** Draws the paths on and moves the scan down, even while another backdrop is shown. */
+  public resume(seconds: number): void {
+    this.advance(seconds, 0, 0);
+  }
+
   public advance(dt: number, _pulse: number, heat: number): void {
     this.dropAge += dt;
     if (this.isStill) return;

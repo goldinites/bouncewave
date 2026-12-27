@@ -1,7 +1,5 @@
 import { effect, untracked } from '@preact/signals-core';
 import { FixedStep } from '@/app/FixedStep';
-import { MatchReplay } from '@/app/MatchReplay';
-import { Features, FEATURES } from '@/app/features';
 import { MenuBackdrops } from '@/app/MenuBackdrops';
 import { ChallengeSession } from '@/app/sessions/ChallengeSession';
 import { QuickMatchSession } from '@/app/sessions/QuickMatchSession';
@@ -125,8 +123,6 @@ export class Game {
   /** Cuts frame times into the match's fixed simulation steps. */
   private readonly simulation = new FixedStep();
   private readonly effects: EffectsDirector;
-  /** The point that won the match, shown again slowed before the finale when worth it. */
-  private readonly replay: MatchReplay;
   private readonly fpsMeter: FpsMeter;
   /**
    * The developer tools under the FPS line, loaded on their own the first time a developer asks
@@ -152,13 +148,8 @@ export class Game {
   /**
    * @param profile the player's profile, loaded before the game starts (`app/boot.ts`); read
    * from this browser's storage when left out
-   * @param features what this build offers (`app/features.ts`)
    */
-  constructor(
-    canvas: HTMLCanvasElement,
-    profile: ProfileStore = new ProfileStore(),
-    features: Features = FEATURES,
-  ) {
+  constructor(canvas: HTMLCanvasElement, profile: ProfileStore = new ProfileStore()) {
     this.profile = profile;
     this.settings = new SettingsStore(profile.settings);
     this.i18n = new I18nManager(this.settings.current.language);
@@ -174,11 +165,10 @@ export class Game {
     );
 
     this.renderer = new Renderer(canvas);
-    // The game opens on the background the player chose for their matches, if they chose one
+    // Keep the renderer's random opening scene until the player previews or starts a match.
     const choice = this.settings.current.matchBackground;
     this.renderer.chooseBackground(choice);
-    if (choice !== 'random') this.renderer.switchChannel(false);
-    // For developers: ?bg=fuji pins a background from the start, matches included, and the
+    // For developers: ?bg=onsen pins a background from the start, matches included, and the
     // debug overlay comes with a menu of them all
     const pinned = new URLSearchParams(window.location.search).get('bg');
     if (pinned && isSceneId(pinned)) this.renderer.pinBackground(pinned);
@@ -240,18 +230,7 @@ export class Game {
       },
       onToggleFullscreen: () => this.toggleFullscreen(),
       onToggleMusic: () => this.toggleMusic(),
-      // A press skips the replay first, then the finale
-      onPress: () => {
-        if (!this.replay.skip()) this.flow.skipFinale();
-      },
-    });
-
-    this.replay = new MatchReplay({
-      renderer: this.renderer,
-      paddles: () => this.paddles,
-      time: () => this.flow.time,
-      isEnabled: () => this.renderer.showsEffects && (this.session?.isReplayed ?? true),
-      label: () => this.i18n.t('replay'),
+      onPress: () => this.flow.skipFinale(),
     });
 
     this.effects = new EffectsDirector({
@@ -292,8 +271,7 @@ export class Game {
       ball: this.ball,
       input: this.inputHandler,
       getDifficulty: () => this.settings.current.difficulty,
-      // The finale's start waits while the point that won it is replayed
-      onEvent: (event) => this.replay.route(event, (e) => this.matchEvents.emit(e)),
+      onEvent: (event) => this.matchEvents.emit(event),
     });
 
     this.sessionContext = {
@@ -305,11 +283,10 @@ export class Game {
       skillsOf: (owner) => this.skillsOf(owner),
     };
 
-    // The classic look comes and goes only on the main menu, in a build that has it. Taps on the
-    // title are the phone's way in; a mouse has the Konami code's keyboard to hand
+    // Touch screens use the title in place of the keyboard sequence.
     const title = document.getElementById('gameTitle');
     this.classicSwitch = new ClassicSwitch(
-      () => features.classicLook && this.menuController.isOnMainMenu,
+      () => this.menuController.isOnMainMenu,
       window.matchMedia('(pointer: coarse)').matches ? title : null,
     );
 
@@ -335,7 +312,6 @@ export class Game {
             }),
           ),
         isTutorialOffered: () => this.profile.current.tutorial === null,
-        isModeOffered: (mode) => mode !== 'story' || features.story,
         onDeclineTutorial: () => this.profile.update({ tutorial: 'skipped' }),
         isChallengeMatch: () => (this.session?.challenge ?? null) !== null,
         isTwoPlayerMatch: () => this.session?.isTwoPlayers ?? false,
@@ -697,15 +673,10 @@ export class Game {
       const dt = realDt * this.effects.timeScale;
       // The match runs in whole steps of a fixed length; the effects, which only decorate it,
       // follow the frame's own smooth time
-      // A replay holds the match where its finale starts; the goal's own effects play on
-      if (!this.replay.isHolding) this.simulation.advance(dt, (step) => this.flow.update(step));
+      this.simulation.advance(dt, (step) => this.flow.update(step));
       this.effects.afterSimulation(dt, this.flow);
     }
     this.flow.interpolate(this.simulation.alpha);
-    if (!isPaused) {
-      this.replay.record(this.flow);
-      this.replay.update(realDt);
-    }
 
     this.menuBackdrops.update(realDt);
 
@@ -720,8 +691,7 @@ export class Game {
     // court on a phone on its side, which has no strip
     const condition = this.flow.isDemo ? null : (this.session?.condition() ?? null);
     this.conditionBar.update(condition, !this.isConditionOnCourt);
-    const live = this.buildRenderFrame(condition);
-    const frame = this.replay.isHolding ? this.replay.frame(live) : live;
+    const frame = this.buildRenderFrame(condition);
     if (!isPaused) {
       this.renderer.update(realDt, frame);
     }
@@ -774,16 +744,19 @@ export class Game {
     this.debugTools?.setScene(this.renderer.scene);
   }
 
-  /**
-   * The quick match's setup shows its background behind it: the one chosen when it opens, and
-   * the unknown channel for random. Left with the unknown channel on, a real backdrop is drawn at
-   * random and cut straight in: the channels flick past only when a match starts.
-   */
+  /** Both setups start with the visible backdrop. Random remains an explicit choice. */
   private onQuickMatchSetup(isShown: boolean): void {
     if (isShown) {
-      // The setup is where a backdrop is picked: the chosen one stays, the menus' music plays on
-      if (this.flow.phase === 'attract') this.menuBackdrops.setActive(false);
-      this.previewBackground(this.settings.current.matchBackground);
+      if (this.flow.phase !== 'attract') return;
+      this.menuBackdrops.setActive(false);
+      if (this.look === 'classic') return;
+      const scene = this.renderer.settleMenuScene();
+      // The tutorial's range and challenge backdrops cannot be selected in a regular match.
+      if (isPickableScene(scene) && scene !== this.settings.current.matchBackground) {
+        this.settings.update({ matchBackground: scene });
+      } else {
+        this.previewBackground(this.settings.current.matchBackground);
+      }
     } else if (this.renderer.isShowingMystery) {
       this.audio.music.enterScene(this.renderer.switchChannel(false));
       this.showDebugDetail();
@@ -839,7 +812,6 @@ export class Game {
     // In a match, the match's level (a challenge sets its own); behind the menus, the chosen one
     const difficulty = this.flow.isDemo ? this.settings.current.difficulty : this.flow.difficulty;
     return {
-      // The replay of the winning point plays on at full brightness: only the pause is muffled
       gameState: this.flow.gameState,
       serveTime: this.flow.serveTime,
       // The music builds with the fastest ball on court
@@ -901,7 +873,6 @@ export class Game {
       analyser: this.audio.music.getAnalyser(),
       beat: this.audio.music.getBeat(),
       isRotated: this.isPortraitView,
-      replay: null,
     };
   }
 

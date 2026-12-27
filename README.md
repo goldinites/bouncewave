@@ -1,48 +1,42 @@
-**English** · [Русский](README.ru.md)
+# BounceWave
 
-# Bouncewave
+Синтвейв‑понг, в котором музыка подстраивается под каждый розыгрыш.
 
-Synthwave Pong with music that plays along with every rally.
+**[Играть в браузере](https://goldinites.github.io/bouncewave/)**
 
-**Play:** https://goldinites.github.io/bouncewave/
+## Особенности
 
-## Features
+- **Живой саундтрек** — музыка нарастает вместе с розыгрышем, а каждый удар звучит нотой из песни.
+- **Фоны быстрого матча** — лазеры, неоновый город и онсэн-курорт. Все движутся в такт музыке.
+- **Режимы игры** — быстрый матч на четырёх уровнях сложности, 18 испытаний, обучение и игра вдвоём на одном устройстве.
+- **Ощущение игры** — идеальные удары, суперудар Overdrive, замедление на решающем очке, фейерверк при победе.
+- **Играйте где угодно** — клавиатура, мышь или касания, телефон в любой ориентации, русский или английский.
 
-- **Live soundtrack** — eleven synthwave songs; the music builds as the rally heats up and drops at its peak, and every hit plays a note of the song.
-- **Three backgrounds** — lasers, a neon city and Mount Fuji, all moving to the music, each with a song of its own that plays first whenever it comes up.
-- **Opponent that plays like a person** — three difficulty levels; it misreads shots and reacts with a delay, never perfectly.
-- **Game feel** — perfect hits, Overdrive power shots, slow motion on the deciding point, fireworks when you win.
-- **Plays anywhere** — keyboard, mouse or touch, phone in either orientation, English or Russian.
+## Как играть
 
-## How to play
+В быстром матче выберите цель в 3, 5 или 7 очков. Побеждает тот, кто первым её достигнет.
 
-First to 10 points wins.
+- Отбейте мяч **центром ракетки** — это идеальный удар.
+- Три идеальных удара подряд заряжают **Overdrive**. Следующий удар разгонит мяч, и противнику будет сложнее его отбить.
+- Угол отскока зависит от того, куда мяч попал на ракетке и как она в этот момент двигалась.
 
-- Hit the ball with the **center of the paddle** for a perfect shot.
-- Three perfect shots in a row charge **Overdrive**: your next hit becomes a power shot — faster and much harder to read.
-- The angle of your return depends on where the ball meets the paddle and on how the paddle is moving.
+| Действие            | Клавиатура        | Касание        |
+| ------------------- | ----------------- | -------------- |
+| Движение            | `W` `S` / `↑` `↓` | Ведите пальцем |
+| Пауза               | `Esc` / `P`       | Кнопка паузы   |
+| Музыка вкл/выкл     | `M`               | Настройки      |
+| Полноэкранный режим | `F`               | —              |
 
-| Action       | Keyboard          | Touch        |
-| ------------ | ----------------- | ------------ |
-| Move         | `W` `S` / `↑` `↓` | Drag         |
-| Pause        | `Esc` / `P`       | Pause button |
-| Music on/off | `M`               | Settings     |
-| Fullscreen   | `F`               | —            |
+**Игра вдвоём.** В главном меню выберите «2 ИГРОКА». На клавиатуре игрок слева управляет ракеткой клавишами `W` и `S`, игрок справа — стрелками `↑` и `↓`. На сенсорном экране каждый ведёт пальцем по своей половине корта.
 
-**Two players** on one device (**2 Players** on the main menu): the left one steers with `W` `S`, the right one with `↑` `↓`; on a touch screen each drags on their own half of the court.
+По меню можно ходить стрелками, `Enter` и `Esc`. Сложность выбирается перед матчем. Музыка, звуковые эффекты и язык — в **Настройках**.
 
-Menus work with the arrow keys, `Enter` and `Esc`. Difficulty, music, sound effects and language are in **Settings**.
+## Установка как приложение
 
-## Install as an app
+Игру можно установить и играть без интернета после первого запуска.
 
-The game can be installed and played offline after the first visit.
+- **iPhone / iPad** — откройте ссылку в Safari, нажмите «Поделиться», затем **«На экран „Домой“»**.
+- **Android** — откройте ссылку в Chrome и выберите **«Установить приложение»** в меню.
+- **Компьютер** — нажмите кнопку установки в адресной строке Chrome или Edge.
 
-- **iPhone / iPad** — open the link in Safari, tap Share, then **Add to Home Screen**.
-- **Android** — open the link in Chrome, then **Install app** in the menu.
-- **Desktop** — use the install button in the address bar of Chrome or Edge.
-
-Turn on "Reduce motion" in your system settings to switch off screen shake, flashes and camera zoom.
-
----
-
-Made with [Claude Code](https://claude.com/claude-code).
+Включите «Уменьшение движения» в настройках системы, чтобы отключить тряску экрана, вспышки и приближение камеры.

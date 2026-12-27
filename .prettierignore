@@ -3,7 +3,7 @@ dist-portal
 node_modules
 coverage
 package-lock.json
-.claude
+.agents
 test-results
 playwright-report
 docs/backgrounds

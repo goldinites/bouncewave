@@ -126,10 +126,10 @@ export class WarehouseBackground implements Background {
     return this.reducedMotion?.matches ?? false;
   }
 
-  /**
-   * Swings the lamps, drifts the smoke and sends the sign's square across on every beat, even
-   * while another background is shown. With reduced motion everything hangs still.
-   */
+  public resume(seconds: number): void {
+    this.advance(seconds, 0, 0);
+  }
+
   public advance(dt: number, pulse: number, heat: number): void {
     this.dropAge += dt;
     const isBeat = pulse > 0.8 && this.lastPulse <= 0.5;

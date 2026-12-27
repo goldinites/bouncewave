@@ -22,7 +22,7 @@ const makeRenderer = () => ({
   celebrate: vi.fn(),
   triggerVictoryEffect: vi.fn(),
   triggerCrtGlitch: vi.fn(),
-  switchChannel: vi.fn(() => 'fuji'),
+  switchChannel: vi.fn(() => 'onsen'),
   isSurfing: true,
   hideFinalScore: vi.fn(),
   showFinalScore: vi.fn(),
@@ -158,7 +158,7 @@ describe('EffectsDirector.handle', () => {
     handle(effects, { type: 'matchStart' });
 
     expect(renderer.switchChannel).toHaveBeenCalledOnce();
-    expect(audio.music.enterScene).toHaveBeenCalledExactlyOnceWith('fuji');
+    expect(audio.music.enterScene).toHaveBeenCalledExactlyOnceWith('onsen');
     // The match's song comes in with the picture, the chime ringing the chord it opens on
     expect(audio.music.openMatch).toHaveBeenCalledExactlyOnceWith(CHANNEL_SURF_TUNED_IN);
     expect(audio.sfx.playChannelSurf).toHaveBeenCalledExactlyOnceWith({

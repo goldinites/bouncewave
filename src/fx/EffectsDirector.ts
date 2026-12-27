@@ -411,15 +411,14 @@ export class EffectsDirector {
 
   /**
    * Moves what the effects draw on by `dt` s, the particles excepted: the paddles' glow, recoil
-   * and sparks, the balls' squash and heat, the embers off burning `balls` (those in flight). The
-   * match's frame calls it, and a replay (app/MatchReplay) on balls of its own.
+   * and sparks, the balls' squash and heat, and the embers off balls in flight.
    * @param charged whether each paddle's Overdrive is charged
    */
-  public animate(
+  private animate(
     dt: number,
     balls: readonly Ball[],
     rally: number,
-    charged: readonly boolean[] = [],
+    charged: readonly boolean[],
   ): void {
     this.balls = balls.length > 0 ? balls : this.balls;
     this.paddleFx.update(dt, this.paddles, this.particles, rally, charged);

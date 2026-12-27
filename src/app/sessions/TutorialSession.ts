@@ -33,7 +33,6 @@ export class TutorialSession implements Session {
   public readonly isTwoPlayers = false;
   public readonly challenge = null;
   public readonly isCounted = false;
-  public readonly isReplayed = false;
   /** The step whose moves the learner's paddle has (tutorialMechanics), to give the next ones. */
   private mechanicsStep: TutorialStep;
 

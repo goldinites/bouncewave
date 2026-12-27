@@ -16,8 +16,8 @@ test('every background draws a frame within the budget', async ({ page }) => {
   const result = (await page.evaluate(() => window.benchResult)) as BenchResult;
 
   const rows = Object.entries(result.scenes).map(
-    ([scene, { render, simulation }]) =>
-      `| ${scene} | ${render.p95.toFixed(1)} | ${render.mean.toFixed(1)} | ${simulation.mean.toFixed(3)} |`,
+    ([scene, { render, simulation, first, revisit, turn, cacheBytes }]) =>
+      `| ${scene} | ${render.p95.toFixed(1)} | ${render.mean.toFixed(1)} | ${simulation.mean.toFixed(3)} | ${first.toFixed(1)} | ${revisit.toFixed(1)} | ${turn.toFixed(1)} | ${(cacheBytes / 1048576).toFixed(2)} |`,
   );
   mkdirSync('test-results', { recursive: true });
   // One line for the run's notice, the table for its summary
@@ -34,9 +34,11 @@ test('every background draws a frame within the budget', async ({ page }) => {
       '',
       `Budget: drawing ${FRAME_BUDGET.RENDER_P95} at the 95th percentile, simulation ${FRAME_BUDGET.SIMULATION_MEAN} on average.`,
       '',
-      '| Background | Drawing p95 | Drawing mean | Simulation mean |',
-      '| --- | --- | --- | --- |',
+      '| Background | Drawing p95 | Drawing mean | Simulation mean | First | Return | Turn | Scene cache (MiB) |',
+      '| --- | --- | --- | --- | --- | --- | --- | --- |',
       ...rows,
+      '',
+      'First, return and portrait turn are individual frames outside the budget sample. Cache counts the active scene’s own canvases at four bytes per pixel before turning.',
       '',
     ].join('\n'),
   );

@@ -102,7 +102,6 @@ const baseFrame = ({ court, hud, drama }: FrameOverrides = {}): RenderFrame => {
     analyser: null,
     beat: null,
     isRotated: false,
-    replay: null,
   };
 };
 
@@ -179,10 +178,12 @@ describe('Renderer', () => {
       preferReducedMotion();
       const reduced = makeRenderer();
 
-      // A shake of 20 then moves the scene by exactly (10, 10); the zoom scales it by 1.2
-      vi.spyOn(Math, 'random').mockReturnValue(1);
+      // The first frame also builds the backdrop. Keep its random indices in range.
+      // A shake of 40 at 0.75 moves the scene by exactly (10, 10).
+      vi.spyOn(Math, 'random').mockReturnValue(0.75);
       const shakeAndZoom = ({ renderer, spies }: typeof normal) => {
-        renderer.addShake(20);
+        renderer.pinBackground('onsen');
+        renderer.addShake(40);
         renderer.render(baseFrame({ drama: { zoom: 1.2 } }), 0.016);
         return [
           spies.translate.mock.calls.some(([x, y]) => x === 10 && y === 10),

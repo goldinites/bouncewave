@@ -23,8 +23,8 @@ export interface SessionContext {
 }
 
 /**
- * What is being played: a quick match, two people's, a challenge, the tutorial (and in stage 9 the
- * story). It starts its match and its restarts, and answers whatever about the match depends on
+ * A quick match, two-player match, challenge or tutorial. A session starts the match
+ * and its restarts, and answers whatever about the match depends on
  * the mode, so `Game` never asks which mode it is. It lasts from the match's start until the
  * player leaves for the menus.
  */
@@ -42,8 +42,6 @@ export interface Session {
   readonly challenge: ChallengeId | null;
   /** Whether its matches count in the player's statistics. */
   readonly isCounted: boolean;
-  /** Whether the point that wins its match may be replayed. */
-  readonly isReplayed: boolean;
   /**
    * The paddle whose perfect zone is marked on the court (the tutorial's, while it teaches perfect
    * hits), or null.

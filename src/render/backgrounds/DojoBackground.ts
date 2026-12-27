@@ -6,7 +6,7 @@ import { COLORS } from '@/shared/palette';
 // The second tier of the challenges (docs/CHALLENGES.md): an exam of mastery in a martial arts
 // hall at night. Shoji glowing violet with bamboo shadows swaying on them, paper lanterns, tatami,
 // and in the alcove a scroll reading 試練, "trial", framed in neon; the belts of every rank on a
-// rack, a taiko drum that answers the beat. An interior, unlike Fuji's landscape
+// rack, a taiko drum that answers the beat. An interior, unlike the onsen's landscape
 
 // Where things stand, as shares of the frame's height (or width), so either orientation fits
 const LAYOUT = {
@@ -88,7 +88,10 @@ export class DojoBackground implements Background {
     return this.reducedMotion?.matches ?? false;
   }
 
-  /** Sways the lanterns and the bamboo and lifts the smoke, even while another is shown. */
+  public resume(seconds: number): void {
+    this.advance(seconds, 0, 0);
+  }
+
   public advance(dt: number, _pulse: number, heat: number): void {
     this.dropAge += dt;
     if (this.isStill) return;

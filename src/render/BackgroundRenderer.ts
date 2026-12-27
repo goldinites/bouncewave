@@ -1,17 +1,18 @@
 import { COURT } from '@/match/config';
 import { AudioSpectrum } from '@/render/backgrounds/AudioSpectrum';
-import { Background, BackgroundMood } from '@/render/backgrounds/Background';
+import { BackdropBall, Background, BackgroundMood } from '@/render/backgrounds/Background';
 import { BrokenNetBackground } from '@/render/backgrounds/BrokenNetBackground';
 import { DojoBackground } from '@/render/backgrounds/DojoBackground';
-import { FujiBackground } from '@/render/backgrounds/FujiBackground';
 import { LaserBackground } from '@/render/backgrounds/LaserBackground';
 import { MysteryBackground } from '@/render/backgrounds/MysteryBackground';
 import { NeonCityBackground } from '@/render/backgrounds/NeonCityBackground';
+import { OnsenBackground } from '@/render/backgrounds/OnsenBackground';
 import { RangeBackground } from '@/render/backgrounds/RangeBackground';
 import { WarehouseBackground } from '@/render/backgrounds/WarehouseBackground';
+import { SceneEngine, SceneSource } from '@/render/backgrounds/SceneEngine';
 import { CHANNEL_SURF } from '@/shared/channelSurf';
 import { clamp } from '@/shared/math';
-import { isPickableScene, SceneId } from '@/shared/scenes';
+import { ALL_SCENES, isPickableScene, SceneId } from '@/shared/scenes';
 
 // The share of its dark veil a backdrop sheds on a full beat (6.5)
 const BEAT_BREATH = 0.25;
@@ -28,6 +29,8 @@ const STATIC_COLORS = ['rgb(255, 255, 255)', 'rgb(25, 240, 255)', 'rgb(255, 43, 
 export const DISSOLVE = { DURATION: 3 } as const; // s
 
 interface Dissolve {
+  /** The scene behind the frozen frame, in case setup opens before the midpoint. */
+  previous: number;
   /** Seconds since it began. */
   age: number;
   /** The old backdrop's last frame, as the layer held it. */
@@ -49,15 +52,20 @@ interface Surf {
  * Every background there is; add new ones here. The quick match rotates through the pickable
  * ones; a mode's own (a challenge's) is shown only when a match asks for it.
  */
-const createBackgrounds = (): Background[] => [
-  new LaserBackground(),
-  new NeonCityBackground(),
-  new FujiBackground(),
-  new WarehouseBackground(),
-  new DojoBackground(),
-  new BrokenNetBackground(),
-  new RangeBackground(),
-];
+const factories: Record<SceneId, () => Background> = {
+  lasers: () => new LaserBackground(),
+  neonCity: () => new NeonCityBackground(),
+  onsen: () => new OnsenBackground(),
+  warehouse: () => new WarehouseBackground(),
+  dojo: () => new DojoBackground(),
+  brokenNet: () => new BrokenNetBackground(),
+  range: () => new RangeBackground(),
+};
+
+export const SCENE_SOURCES: readonly SceneSource[] = ALL_SCENES.map((scene) => ({
+  scene,
+  create: factories[scene],
+}));
 
 /**
  * Picks the active background, feeds it the music analysis and the game's mood.
@@ -69,7 +77,8 @@ const createBackgrounds = (): Background[] => [
  */
 export class BackgroundRenderer {
   private readonly spectrum = new AudioSpectrum();
-  private readonly backgrounds: Background[];
+  private readonly backgrounds: readonly (Background | SceneSource)[];
+  private readonly engine: SceneEngine;
   private backgroundIndex: number;
   private readonly random: () => number;
   /** Background indices still to come before the deck is shuffled again; the next is last. */
@@ -95,8 +104,12 @@ export class BackgroundRenderer {
    */
   private readonly pickable: number[];
 
-  constructor(backgrounds: Background[] = createBackgrounds(), random: () => number = Math.random) {
+  constructor(
+    backgrounds: readonly (Background | SceneSource)[] = SCENE_SOURCES,
+    random: () => number = Math.random,
+  ) {
     this.backgrounds = backgrounds;
+    this.engine = new SceneEngine(backgrounds);
     this.random = random;
     this.pickable = backgrounds.flatMap((background, i) =>
       isPickableScene(background.scene) ? [i] : [],
@@ -113,6 +126,7 @@ export class BackgroundRenderer {
     this.layerScale = scale;
 
     if (scale <= 0) {
+      if (this.layer) this.layer.canvas.width = this.layer.canvas.height = 0;
       this.layer = null;
       return;
     }
@@ -254,6 +268,7 @@ export class BackgroundRenderer {
     const index = this.backgrounds.findIndex((background) => background.scene === scene);
     if (index < 0) return false;
     this.backgroundIndex = index;
+    this._isShowingMystery = false;
     this._isPinned = true;
     this.surf = null;
     this.dissolving = null;
@@ -296,9 +311,17 @@ export class BackgroundRenderer {
       still.height = layer.canvas.height;
       still.getContext('2d')?.drawImage(layer.canvas, 0, 0);
       this.still = still;
-      this.dissolving = { age: 0, frame: still };
+      this.dissolving = { previous: this.backgroundIndex, age: 0, frame: still };
     }
     this.backgroundIndex = next;
+    return this.scene;
+  }
+
+  /** The smooth fade gives both scenes equal weight halfway through. Resume the stronger one. */
+  public settleMenuScene(): SceneId {
+    const fade = this.dissolving;
+    if (fade && fade.age < DISSOLVE.DURATION / 2) this.backgroundIndex = fade.previous;
+    this.dissolving = null;
     return this.scene;
   }
 
@@ -307,9 +330,24 @@ export class BackgroundRenderer {
     return this.dissolving !== null;
   }
 
-  /** Victory burst, for every background that has one. */
+  /** Only the backdrop on screen reacts to the match. */
   public triggerDrop(): void {
-    this.backgrounds.forEach((background) => background.triggerDrop?.());
+    this.engine.visible?.triggerDrop?.();
+  }
+
+  public onGoal(): void {
+    this.engine.visible?.onGoal?.();
+  }
+
+  public get cacheBytes(): number {
+    return this.engine.cacheBytes;
+  }
+
+  public dispose(): void {
+    this.engine.dispose();
+    if (this.layer) this.layer.canvas.width = this.layer.canvas.height = 0;
+    if (this.still) this.still.width = this.still.height = 0;
+    this.layer = this.still = this.dissolving = null;
   }
 
   public render(
@@ -321,6 +359,7 @@ export class BackgroundRenderer {
     mood: BackgroundMood,
     beat: number | null = null,
     breathes = false,
+    ball: BackdropBall = null,
   ): void {
     this.spectrum.update(analyser);
     const pulse = this.spectrum.getPulse(shake, beat);
@@ -328,7 +367,6 @@ export class BackgroundRenderer {
     const dt = this.lastTime === null ? 0 : clamp(time - this.lastTime, 0, 0.1);
     this.lastTime = time;
     const heat = Math.max(mood.climax, mood.celebration);
-    this.backgrounds.forEach((background) => background.advance?.(dt, pulse, heat));
 
     const layer = this.layer;
     const target = layer?.ctx ?? ctx;
@@ -341,9 +379,16 @@ export class BackgroundRenderer {
 
     const surf = this.advanceSurf(dt);
     const isMystery = this._isShowingMystery && (!surf || this.surf?.toMystery);
+    if (isMystery) this.engine.hide();
     const background = isMystery
       ? this.mystery
-      : this.backgrounds[surf?.channel ?? this.backgroundIndex];
+      : this.engine.show(surf?.channel ?? this.backgroundIndex, time, dt);
+    this.engine.visible?.advance?.(dt, pulse, heat, ball);
+    if (surf && !isMystery && this.surf) {
+      const next = Math.floor(this.surf.age / CHANNEL_SURF.STEP) + 1;
+      const upcoming = this.surf.channels[next];
+      if (upcoming !== undefined) this.engine.prepare(upcoming, target, isRotated);
+    }
 
     // At each switch the picture rolls down a little and settles, as an old set's would
     const roll = surf?.roll ?? 0;

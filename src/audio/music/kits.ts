@@ -146,7 +146,7 @@ export const KITS = {
     perc: 'shaker',
     impact: 'impact',
   },
-  // Japan (fuji): the great odaiko for the taiko, a plain crash, the gong a temple bell
+  // Japan (onsen): the great odaiko for the taiko, a plain crash, the gong a temple bell
   // (metal), wood for the rest
   japan: {
     kick: 'kickPunch',
@@ -189,7 +189,7 @@ export const KITS = {
     metal: 'clang',
     perc: 'bongo',
   },
-  // A Khmer temple (for the story's jungle temple to come), after the pinpeat ensemble of Angkor's courts: the chhing's
+  // A Khmer temple, after the pinpeat ensemble of Angkor's courts: the chhing's
   // cups for the hats (struck and pressed, or let ring), the skor's barrel drum for the big one,
   // the sampho's hand drum for the toms and the small percussion, a temple gong for the crash
   khmer: {

@@ -1,350 +1,448 @@
-# BounceWave architecture
+# Архитектура BounceWave
 
-How the game is put together, which part may depend on which, and how to add things without
-editing the code that is already there. `CLAUDE.md` keeps a short summary; the plan for what
-comes next is in [ROADMAP.md](ROADMAP.md).
+Здесь описаны устройство игры, зависимости между компонентами и способы расширения.
+Краткие правила собраны в [руководстве для Codex](../AGENTS.md), дальнейшие задачи —
+в [плане развития](ROADMAP.md).
 
-## The big picture
+## Общая схема
 
 ```
-            input ──► ┌──────────────┐  events (EventBus)  ┌───────────────┐
-                      │  match/      │ ──────────────────► │ fx/  ui/      │
- Game (app/) ──────►  │  rules +     │                     │ (effects,     │
-  frame loop          │  simulation  │ ◄── state, read ─── │  menus)       │
-                      └──────────────┘    every frame      └───────────────┘
-                             │                                     │
-                             ▼                                     ▼
-                      render/ (canvas)  ◄── RenderFrame ──  audio/ (music, sfx)
+Game (app/) ──► цикл кадров
+                    │
+input/ ─────────► match/ ──► события (EventBus) ──► fx/ и ui/
+                    │
+                    ├──────► RenderFrame ─────────► render/ (отрисовка)
+                    └──────► MusicState ──────────► audio/ (музыка и эффекты)
 ```
 
-- **`match/` is the game itself**: rules, simulation, AI. It knows nothing about pixels, sound or
-  the DOM. It tells the world what happened through events and lets everyone read its state.
-- **Everything else is presentation or plumbing**: it reacts to the match's events (`fx/`,
-  `ui/`), draws its state (`render/`), plays it (`audio/`), or feeds it input (`input/`).
-- **`app/Game.ts` is the composition root**: it builds every part, connects the listeners to the
-  match's events, and runs the frame loop. What is being played is a `Session`
-  (`app/sessions/`): `Game` holds the current one and never asks which mode it is.
+- **`match/`** отвечает за правила, симуляцию и ИИ. Слой сообщает о происходящем
+  через события и открывает состояние для чтения. Он ничего не знает о пикселях,
+  звуке и DOM.
+- **Ввод и представление игры.** Слой `input/` передаёт команды. Слои `fx/` и `ui/`
+  реагируют на события матча. `render/` рисует состояние по снимку `RenderFrame`,
+  `audio/` отвечает за музыку и звуковые эффекты.
+- **`app/Game.ts`** создаёт компоненты, подключает обработчики событий матча
+  и запускает цикл кадров. Текущую игру описывает `Session` из `app/sessions/`.
+  `Game` хранит сессию и работает с ней без проверки конкретного режима.
 
-## Layers and their dependencies
+## Слои и их зависимости
 
-| Directory    | Owns                                                                  | May import                                                                             |
-| ------------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `shared/`    | palette, math, fonts, scene ids, `EventBus`                           | nothing in the project                                                                 |
-| `match/`     | rules, simulation, AI, paddles, balls, sides                          | `match/`, `shared/`                                                                    |
-| `settings/`  | the player's settings and quick-match setup                           | `match/`, `i18n/` (language), `shared/`                                                |
-| `profile/`   | everything saved between visits: versions, migrations, statistics     | `settings/`, `match/` (events), `shared/`                                              |
-| `i18n/`      | texts in every language                                               | `match/` (difficulty, modes), `shared/` (scenes)                                       |
-| `input/`     | keyboard, pointer, touch, portrait rotation                           | `match/`, `shared/`                                                                    |
-| `audio/`     | the AudioContext, procedural music, sound effects                     | `match/`, `shared/`                                                                    |
-| `render/`    | the canvas: backgrounds, court, paddles, balls, HUD, camera, overlays | `match/`, `shared/`                                                                    |
-| `fx/`        | effects reacting to the match: shake, flash, particles, drama, climax | `match/`, `render/`, `audio/`, `shared/`                                               |
-| `ui/`        | menus as Preact screens on a stack, challenge condition, boot screen  | `match/`, `audio/`, `settings/`, `profile/` (progress, statistics), `i18n/`, `shared/` |
-| `debug/`     | FPS overlay, developer menus, the sound stand                         | `match/` (the stand's finale), `audio/`, `shared/`                                     |
-| `easterEgg/` | the classic look's switch                                             | `audio/`, `shared/`                                                                    |
-| `app/`       | `Game` (composition root, frame loop), sessions, `FixedStep`, replay  | anything                                                                               |
+| Каталог      | Зона ответственности                                                                  | Разрешённые импорты внутри проекта                                                     |
+| ------------ | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `shared/`    | Палитра, математика, шрифты, идентификаторы сцен, `EventBus`                          | Нет                                                                                    |
+| `match/`     | Правила, симуляция, ИИ, ракетки, мячи, стороны                                        | `match/`, `shared/`                                                                    |
+| `settings/`  | Настройки игрока и параметры быстрого матча                                           | `match/`, `i18n/` (язык), `shared/`                                                    |
+| `profile/`   | Сохранения между запусками, версии, миграции, статистика                              | `settings/`, `match/` (события), `shared/`                                             |
+| `i18n/`      | Тексты на всех языках                                                                 | `match/` (сложность, режимы), `shared/` (сцены)                                        |
+| `input/`     | Клавиатура, указатель, касания, поворот в портретной ориентации                       | `match/`, `shared/`                                                                    |
+| `audio/`     | `AudioContext`, процедурная музыка, звуковые эффекты                                  | `match/`, `shared/`                                                                    |
+| `render/`    | Отрисовка на Canvas, фоны, корт, ракетки, мячи, игровой интерфейс, камера и наложения | `match/`, `shared/`                                                                    |
+| `fx/`        | Реакции на матч, тряска, вспышки, частицы, драматические эффекты и накал              | `match/`, `render/`, `audio/`, `shared/`                                               |
+| `ui/`        | Стек экранов Preact, меню, условие испытания, экран загрузки                          | `match/`, `audio/`, `settings/`, `profile/` (прогресс, статистика), `i18n/`, `shared/` |
+| `debug/`     | Счётчик кадров в секунду, меню разработчика, звуковой стенд                           | `match/` (финал на стенде), `audio/`, `shared/`                                        |
+| `easterEgg/` | Переключение классического облика                                                     | `audio/`, `shared/`                                                                    |
+| `app/`       | `Game`, сборка компонентов, цикл кадров, сессии, `FixedStep`                          | Любые                                                                                  |
 
-`tests/architecture.test.ts` checks every row (its `LAYERS` is this table), dynamic imports
-included, and that every directory of `src/` has one; a new layer or a new dependency is a change
-to both.
+В `tests/architecture.test.ts` таблица `LAYERS` задаёт те же ограничения.
+Тест проверяет импорты, включая динамические, и учитывает каждый каталог в `src/`.
+При добавлении слоя или зависимости обнови и таблицу, и тест.
 
-`render/` never imports `fx/` (checked too): the effects drive the `Renderer` (shake, flash, stage
-effects) and fill in the particles, whose types (`render/particles.ts`) belong to what draws them.
+`render/` не импортирует `fx/`. Слой эффектов управляет тряской, вспышками и эффектами
+на игровом поле через `Renderer`, а также заполняет данные частиц. Типы частиц
+определяет слой отрисовки в `render/particles.ts`.
 
-## One frame
+## Один кадр
 
-`Game.runFrame`, every animation frame:
+В каждом кадре анимации `Game.runFrame` выполняет пять шагов.
 
-1. **Effects before the simulation** (`effects.beforeSimulation`), on wall-clock time: the
-   deciding point's drama and the rally climax, which may slow the simulation down.
-2. **The simulation** (`FixedStep.advance`): frame time, scaled by any slow motion, is cut into
-   steps of exactly 1/240 s; `MatchFlow.update` runs once per step and emits events as things
-   happen. Leftover time carries over to the next frame.
-3. **Effects after the simulation** (`effects.afterSimulation`), on the frame's smooth time:
-   particles, paddle sparks, embers, fireworks.
-4. **Interpolation** (`flow.interpolate`): balls and paddles get a draw position between the last
-   two steps, so motion stays smooth at any refresh rate.
-5. **Music** reads a `MusicState` snapshot; **the renderer** draws a `RenderFrame` snapshot
-   (`render/scene.ts`), grouped by who reads it: `court` (what is on it), `hud` (what is written
-   over it), `drama` (climax, vignette, zoom, glow). The `Renderer` keeps what lasts between frames
-   (shake, flash, the final score, the dimming, the backdrop's mood in `BackdropMood`) and hands
-   the frame to the look's `Scene`. The neon one (`NeonScene`) is an ordered list of layers, each
-   drawn in its space: `backdrop` under the camera's zoom, `court` under the zoom and the shake,
-   `screen` fixed over everything (dimming, vignette, flash). Between the court and the screen
-   `PostEffects` lays its finish: the bloom (the glowing layers drawn again small), a light CRT and,
-   for a moment, chromatic aberration.
+1. **Эффекты до симуляции.** `effects.beforeSimulation` по реальному времени
+   рассчитывает накал розыгрыша и эффекты решающего очка. Они могут замедлить симуляцию.
+2. **Симуляция.** `FixedStep.advance` учитывает замедление и делит время кадра
+   на шаги ровно по 1/240 с. На каждом шаге `MatchFlow.update` обновляет состояние
+   и отправляет события. Остаток времени переходит в следующий кадр.
+3. **Эффекты после симуляции.** `effects.afterSimulation` обновляет частицы, искры
+   ракеток, угольки и фейерверк с учётом времени кадра.
+4. **Интерполяция.** `flow.interpolate` вычисляет координаты мячей и ракеток
+   между двумя последними шагами, чтобы движение оставалось плавным при любой
+   частоте обновления экрана.
+5. **Музыка и отрисовка.** Музыка получает снимок `MusicState`, а рендерер —
+   `RenderFrame` из `render/scene.ts`. В `court` собраны объекты корта, в `hud` —
+   надписи и индикаторы, в `drama` — накал, виньетка, приближение и свечение.
 
-When the point that wins a match is worth seeing again, `MatchReplay` holds the finale's start
-back and the simulation with it (step 2 is skipped), and draws its own recording of the point
-slowed in the match's place until it is over or skipped.
+Между кадрами `Renderer` хранит тряску, вспышку, итоговый счёт, затемнение и состояние
+фона `BackdropMood`. Кадр получает `Scene` выбранного облика. Неоновая сцена
+`NeonScene` рисует слои в заданном порядке. На `backdrop` действует приближение камеры,
+на `court` — приближение и тряска. Затемнение, виньетка и вспышка в `screen` закреплены
+поверх остальных слоёв. Между кортом и экраном `PostEffects` добавляет свечение
+(повторную отрисовку светящихся слоёв в уменьшенном разрешении), лёгкий эффект ЭЛТ
+и краткую хроматическую аберрацию.
 
-Everything freezes while paused except the menu dimming. Because the steps are fixed and the
-simulation's randomness is injected, the same seed and inputs replay the same match
+После решающего очка `Game` сразу передаёт событие `finaleStart` подписчикам.
+
+На паузе замирает всё, кроме затемнения под меню. Фиксированный шаг и переданный
+извне источник случайности позволяют воспроизвести матч по зерну и вводу
 (`tests/fixedStep.test.ts`).
 
-## The match
+## Матч
 
-`MatchFlow` runs a match; its pieces each answer one question:
+`MatchFlow` ведёт матч. Каждый компонент отвечает за свою часть игры.
 
-| Question                             | Answer                                                                                                                                                                              |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What wins it, which mechanics are on | `MatchRules` (`rules.ts`): winning score by side, clock, rally goal, CPU ramp, Overdrive, balls                                                                                     |
-| Who has won it, and when it is over  | the `Referee` (`Referee.ts`): the score, the clock, the rally goal; it decides, `MatchFlow` plays the finale out                                                                    |
-| Which modifiers are in play now      | the `ModifierSchedule` (`modifiers/ModifierSchedule.ts`): the rules' own, a rotation's turn (Chaos)                                                                                 |
-| Who stands where                     | the paddles: a list, each with a `side` (`side.ts`: 0 left, 1 right)                                                                                                                |
-| What a paddle is like                | its `PaddleSpec` (`PaddleSpec.ts`): size, perfect zone, power, steer, speed                                                                                                         |
-| Who plays a paddle                   | the `Lineup`: a controller, an Overdrive flag, a paddle and a meter size (`meter`) per paddle                                                                                       |
-| How the ball moves and bounces       | `Physics.step`, one ball at a time; `forecastArrival` flies a copy ahead to where it will cross                                                                                     |
-| What a paddle can do beyond the base | its participant's skills (`match/skills/`), played through hooks by the match's `SkillSet`                                                                                          |
-| How the AI plays                     | `AiController` (reading each ball's shot through the physics, aiming, perfect swings, nerves), `AiForm` (form by score) and `fatigue` (worn by a long rally, `rules.rallyPressure`) |
+| Вопрос                                  | Компонент                                                                                                                                                                                                                   |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Как победить и какие механики включены? | `MatchRules` (`rules.ts`) задаёт победный счёт каждой стороны, время, цель розыгрыша, рост силы ИИ, Overdrive и мячи.                                                                                                       |
+| Кто победил и когда матч закончен?      | `Referee` (`Referee.ts`) следит за счётом, временем и целью розыгрыша. Судья определяет исход, `MatchFlow` проводит финал.                                                                                                  |
+| Какие модификаторы сейчас действуют?    | `ModifierSchedule` (`modifiers/ModifierSchedule.ts`) учитывает постоянные модификаторы правил и текущую очередь в «Хаосе».                                                                                                  |
+| Кто где стоит?                          | У каждой ракетки в списке есть `side` (`side.ts`). Значение 0 означает левую сторону, 1 — правую.                                                                                                                           |
+| Какие свойства у ракетки?               | `PaddleSpec` (`PaddleSpec.ts`) задаёт размер, идеальную зону, силу, доворот и скорость.                                                                                                                                     |
+| Кто управляет ракеткой?                 | `Lineup` задаёт участнику контроллер, доступность Overdrive, ракетку и ёмкость шкалы `meter`.                                                                                                                               |
+| Как летит и отскакивает мяч?            | `Physics.step` обрабатывает мячи по одному. `forecastArrival` моделирует полёт копии мяча до точки пересечения.                                                                                                             |
+| Какие дополнительные приёмы доступны?   | `SkillSet` матча вызывает обработчики навыков участника из `match/skills/`.                                                                                                                                                 |
+| Как играет ИИ?                          | `AiController` прогнозирует траектории, целится, выполняет идеальные удары и учитывает волнение. `AiForm` меняет форму в зависимости от счёта, `fatigue` отвечает за усталость в длинном розыгрыше (`rules.rallyPressure`). |
 
-Points belong to sides and are kept by the match's referee (`flow.scores`). Whatever changes
-mid-match how the match is won or what is in play (a story fight's script) goes to the referee
-and the schedule, not into `MatchFlow`. The first ball out wins the
-point and ends it for every ball. The demo behind the menus is a match with its own lineup of two
-AIs and one ball.
+Очки принадлежат сторонам. Счёт ведёт судья (`flow.scores`). Изменения условий
+победы по ходу матча реализуй в судье, смену модификаторов — в расписании.
+Первый вылетевший мяч определяет исход розыгрыша и завершает его для всех мячей.
+За меню идёт демонстрационный матч двух ИИ с одним мячом.
 
-Phases: `attract` (the demo) → `serving` → `rally` → … → `finale` → back to `attract`; `paused`
-can interrupt `serving` and `rally`.
+Фазы матча идут в порядке `attract` (демонстрация) → `serving` (подача) → `rally`
+(розыгрыш) → … → `finale` (финал) → `attract`. Пауза `paused` может прервать
+подачу и розыгрыш.
 
-### Events
+### События
 
-The match reports through one stream of `MatchEvent`s (`matchStart`, `serve`, `wallBounce`,
-`paddleHit`, `skill`, `score`, `finaleStart`, `gameOver`, `returnToMenu`). `Game` puts them on an
-`EventBus` (`matchEvents`); listeners subscribe to everything or to one type. A listener that
-throws is reported in the debug overlay and the others still hear the event, so presentation can
-never stop the match.
+Матч передаёт единый поток `MatchEvent`. В него входят `matchStart`, `serve`,
+`wallBounce`, `paddleHit`, `skill`, `score`, `finaleStart`, `gameOver` и `returnToMenu`.
+`Game` направляет их в шину `EventBus` (`matchEvents`). Можно подписаться на все
+события или на один тип. Исключение в обработчике видно на панели отладки.
+Остальные обработчики получают событие, матч продолжается.
 
-## How to add things
+## Как расширять игру
 
-Each of these works without editing the code that is already there, beyond one registration line.
+### Фон
 
-**A background.** Made with the user from sketches first (`docs/BACKGROUNDS.md`, which also holds
-its performance rules). A class implementing `Background` (`render/backgrounds/Background.ts`), added to
-`createBackgrounds()` (`render/BackgroundRenderer.ts`), its id added to `SCENES`
-(`shared/scenes.ts`) and its name in both languages (`backgrounds` in `i18n/translations.ts`);
-the quick match's setup offers it from then on. Draw for both orientations (`isRotated`); read
-`laserIntensity` through a floor so play stays lit; warm the palette with the heat (`climax`,
-`celebration`). Run
-`npm run test:visual -- --update-snapshots` for its new baselines, and look at them.
-A mode's own background (the challenges', later the story's) is the same, but its id goes to its
-mode's list in `EXCLUSIVE_SCENES`, not `SCENES`, and it needs no name: the quick match never
-offers it, nor does random deal it. The session sets the scene its matches are played on
-(`Session.scene`: a challenge's `scene`, `match/challenges.ts`), and the effects ask
-`switchChannel` for it on `matchStart`.
+Сначала согласуй с пользователем эскиз по [руководству по фонам](BACKGROUNDS.md).
+Там же заданы требования к производительности.
 
-**A song.** An entry in `SONG_DEFS` (`audio/music/songs.ts`); its `scene` ties it to a background,
-which then plays it first; its `place` (`menu`, `tutorial`) makes it the music of a place in the
-game instead, played there whatever the backdrop (`Game` calls `music.enterPlace` as the screens
-change), and nowhere else. Its `form` is the order its sections play in; the `Conductor` walks it,
-jumping to a peak (a build and its chorus) only on a hot rally and coming back after, a step
-at a time (a chorus into a groove part, a calm part only after a groove one). A match's song
-cuts in off the bar grid with the channel surf's picture (`music.openMatch`, from
-`EffectsDirector` on `matchStart`) and holds its intro until the ball is in play. A
-section's `layers` say from what intensity each part comes in; its `feel` (half- or double-time),
-`silence` (a break) and `drop` shape its texture. A part varies each time it comes back
-(`audio/music/variation.ts`): ghost notes, phrase fills, bass octaves, a shifted arpeggio, the
-counter answering a resting lead. Its id is its title in lower case with dashes; listen to it, part by
-part and layer by layer, on the debug overlay's sound stand (`debug/SoundStand.ts`,
-`?song=neon-cathedral&part=chorus&mute=drums`). Its `level` evens out its loudness against the others,
-measured on a render of it (`npm run render`). Its space is its own: `room` (a reverb from
-`audio/music/rooms.ts`, crossfaded in when the song comes up), `pump` (how deep the bass and pads
-dip under the kick) and `grit` (how hard the bass is driven into its saturation).
+1. Реализуй `Background` из `render/backgrounds/Background.ts` и зарегистрируй
+   фабрику в типизированной таблице `render/BackgroundRenderer.ts`.
+2. Добавь идентификатор в `SCENES` (`shared/scenes.ts`), название на обоих языках —
+   в `backgrounds` файла `i18n/translations.ts`. Фон появится в настройках быстрого матча.
+3. Поддержи обе ориентации (`isRotated`). Задай нижнюю границу яркости при чтении
+   `laserIntensity`, чтобы во время матча фон оставался освещённым. При росте
+   `climax` и `celebration` делай палитру теплее.
+4. Если объекты следят за мячом, получай его через `advance`. Тип `BackdropBall`
+   представляет ведущий мяч или `null`, когда его нужно скрыть. Для реакции на гол
+   реализуй `onGoal`. При каждом очке его вызывает `Renderer.flareBackdrop`.
+5. Задай зерно композиции в `e2e/stand/stand.ts`. Покажи кадры пользователю
+   и получи согласие перед обновлением эталонов командой
+   `npm run test:visual -- --update-snapshots`.
 
-**A sound.** Everything heard goes through `audio/Mixer.ts`: music, action sounds and menu sounds
-each on their bus, then the limiter. In the music, an instrument plays on its stem in `MusicGraph`
-(`drums`, `bass`, `pads`, `melody`), which gives it its saturation, sidechain and sends; an action
-sound plays on `sfx` (`menu` for menus), and a strong one dips the music (`Mixer.duckMusic`).
+`render/backgrounds/SceneEngine.ts` создаёт сцену при первом обращении. Видимый
+канал получает `advance` и реакции на матч. При возврате `resume(seconds)` один раз
+сдвигает таймеры перед первым видимым шагом. При переборе каналов `prepareNext`
+может готовить одну часть следующего фона за кадр. Прямой вход сразу показывает
+целую картину. Только текущий и один соседний канал хранят пиксельные буферы.
+Освобождай восстанавливаемые холсты в `releaseCache()`, сохраняя композицию
+и анимацию. Объём буферов указывай в `cacheBytes`. Дальнейшие шаги описаны в
+[плане движка сцен](SCENE_ENGINE.md).
 
-**An instrument.** A recipe in `audio/samples/`: a graph built in an offline context, rendered per
-variant into the `SampleBank`, one sound at a time, giving the main thread back between them. The
-action sounds and the transitions are rendered as the audio starts and kept all session; a song's
-own instruments (`soundsFor`, `audio/music/palette.ts`) are rendered for the song playing and the
-one coming up, after the action sounds (`SampleBank.renderFirst`), and released once neither needs
-them (`unneeded`). Its live synth in `Instruments` plays until it is rendered. A drum is a role in a kit (`audio/music/kits.ts`): a song picks its `kit`,
-the arrangement asks for roles. A pitched instrument is rendered at a few roots and played from
-the nearest at the right speed, through a live envelope and filter; a sustained one loops, its
-oscillators tuned to whole cycles of the loop (`tune`) so the join is seamless. A transition
-(`audio/samples/transitions.ts`) marks the song's form: a swell is placed to end on the downbeat it
-leads into (`Instruments.transition`), and the arrangement picks it from the section and the tier
-the music came from (`Conductor.cameFrom`). Hear each on the sound stand; `e2e/samples.spec.ts`
-renders them all in Chromium against the budgets, and plays every song in the game itself to
-check it is heard on its rendered sounds, not its live synths.
+Для собственного фона испытаний или обучения добавь идентификатор в список режима
+в `EXCLUSIVE_SCENES` вместо `SCENES`. Название не нужно, поскольку этот фон недоступен
+в быстром матче и при случайном выборе. Сцена задаётся через `Session.scene`.
+Для испытания это поле `scene` в `match/challenges.ts`. При `matchStart` слой
+эффектов передаёт сцену в `switchChannel`.
 
-**A setting.** A field in `UserSettings` and its entry in `SETTINGS`
-(`settings/UserSettings.ts`), an entry in `SETTINGS_MENU` (`ui/menus/choices.ts`), or in
-`QUICK_MATCH_SETUP` if it sets up the match rather than the game (a `choice` stepped by
-arrows: one from a list, or a volume), and its texts in both
-languages (`i18n/translations.ts`). The compiler insists on all of them; the profile checks
-and saves it with no change there. Saved settings
-from before it get its default.
+### Трек
 
-**Something else to save** (statistics, unlocks). A field in `profileSchema`
-(`profile/Profile.ts`) with a fallback, so a bad or missing value never costs the rest; raise
-`PROFILE_VERSION` and add the step from the version before to `MIGRATIONS`
-(`profile/migrations.ts`), with a test that a profile of that version loads. Write it with
-`profile.update`.
+Добавь запись в `SONG_DEFS` (`audio/music/songs.ts`). Поле `scene` связывает трек
+с фоном, на котором он заиграет первым. Поле `place` (`menu`, `tutorial`)
+закрепляет музыку за конкретным разделом игры независимо от фона. За пределами
+раздела она не играет. При смене экранов `Game` вызывает `music.enterPlace`.
 
-**A kind of paddle.** A `PaddleSpec`: trade-offs as multipliers against `STANDARD_PADDLE` (one
-strength, one weakness), brought to a match by its participant in the `Lineup` (`paddle`, or
-`flow.playerVsCpu([left, right])`); the paddle takes it on (`useSpec`) for that match.
+`form` задаёт порядок частей. `Conductor` идёт по форме и переходит к пику
+(разгону и припеву) только при высоком накале розыгрыша. Обратно он спускается
+постепенно, от припева к ритмичной части и только затем к спокойной. При `matchStart`
+`EffectsDirector` вызывает `music.openMatch`. Трек матча начинается вместе с появлением
+нужного канала, без привязки к тактовой сетке. Вступление длится до ввода мяча в игру.
 
-**A set of rules (the core of a mode).** A `MatchRules` value, started with
-`flow.startMatch(rules, lineup, difficulty)`; read the winning scores (each side its own), the
-clock (`flow.timeLeft`) and the deciding point from the match (`flow.rules`,
-`flow.isDecidingPoint`), never from `WINNING_SCORE`, and its level from `flow.difficulty`, not
-the settings.
+Поле `layers` указывает, при какой интенсивности вступает каждая партия.
+На фактуру влияют `feel` (ощущение половинного или двойного темпа), `silence`
+(пауза) и `drop` (резкое вступление). При каждом возвращении части
+`audio/music/variation.ts` добавляет вариации — тихие промежуточные ноты, сбивки
+в конце фразы, октавные ходы баса, смещение арпеджио, ответы второй мелодии
+в паузах основной.
 
-**A challenge.** An entry in `CHALLENGES` (`match/challenges.ts`): rules, difficulty, both
-paddles and a goal; its name and goal in both languages (`challenges` in
-`i18n/translations.ts`). The list is in the order they open. A new kind of goal is a case in
-`ChallengeGoal` and in `ChallengeJudge` (`match/ChallengeJudge.ts`), which counts what goals need
-from the match's events and gives a verdict on every finished attempt; it never changes the
-match. The menus start one (`onStartChallenge`), a `ChallengeSession` plays it and its restarts
-(`?challenge=<id>` makes every quick match one, for developers); the verdict goes to the profile
-(`challenges.passed`, `profile/ChallengeProgress.ts`; every challenge is open from the start)
-and to the result screen in place of the game-over menu. Challenges stay out of the statistics
-(`StatsRecorder`'s `isCounted`).
+Идентификатор — название в нижнем регистре с дефисами. Слушай трек по частям
+и слоям на звуковом стенде (`debug/SoundStand.ts`, `?song=neon-cathedral&part=chorus&mute=drums`).
+Выравнивай громкость относительно других треков через `level` по замерам
+`npm run render`. Поле `room` задаёт реверберацию из `audio/music/rooms.ts`,
+которая плавно сменяется при переходе к треку. `pump` задаёт глубину приглушения
+баса и подкладов под бочку, `grit` — степень насыщения баса.
 
-**A tutorial step.** A name in `TUTORIAL_STEPS` (`match/tutorial.ts`) and, if it opens on a card, in
-`TUTORIAL_CARDS` with its example (`ui/screens/TutorialCardScreen.tsx`); what counts for it in
-`TutorialCoach` (from the match's events and the learner's paddle; it only watches), and its line
-and hint in both languages (`tutorial` in `i18n/translations.ts`). The tutorial is a match of
-`TUTORIAL_RULES` against `TrainerController`, played by `TutorialSession`; its line takes the
-challenge condition's place (`ui/tutorialTexts.ts`). Whether it was gone through or turned down is
-the profile's `tutorial`.
+### Звук
 
-**A game mode.** An entry in `MODES` (`match/modes.ts`), its name in both languages (`modes`
-in `i18n/translations.ts`) and its button color (`MODE_COLORS` in `ui/menus/ModeMenus.ts`).
-The PLAY menu lists it if the build offers it (`FEATURES`, `app/features.ts`: the story is off for
-now), switched off until `isPlayable`; picking it (`ModeMenus.pick`) opens
-its screen. What plays it is a `Session` (`app/sessions/Session.ts`): it starts its match and
-its restarts (rules, line-up, level) and answers what depends on the mode — its backdrop and
-music, the line over the court, whether it counts in the statistics, whether its winning point
-is replayed, what it does each frame — and `Game` plays it (`play`) from the menu's action. The
-quick match is the model: a setup screen whose choices are settings, and `QuickMatchSession`
-building its `MatchRules` from them (`quickMatchRules`).
+Весь звук проходит через `audio/Mixer.ts`. У музыки, звуков действий и меню
+свои шины, затем сигнал идёт в лимитер. Каждый инструмент играет в своей группе
+`MusicGraph` (`drums`, `bass`, `pads`, `melody`). Там применяются насыщение,
+сайдчейн и посылы на эффекты. Для действий используется шина `sfx`, для меню —
+`menu`. Сильные звуки приглушают музыку через `Mixer.duckMusic`.
 
-**A screen.** A Preact component in `ui/screens/` (`.tsx`), taking its texts ready to show and
-its actions as props. A section of the menus (`ui/menus/`: main, modes, tutorial, challenges,
-settings, match) describes it as a `ScreenEntry` (`ui/ScreenStack.ts`), built from the
-`MenuContext` every section shares (texts, settings, the game's actions, the stack, `routes` to
-the other sections' screens): an `id`, a `view()` building its title, subtitle and
-`h(Screen, props)`, and the backdrop it wants. A new section (the story's, the hub's apps) is a
-class of its own there; `MenuController` keeps the stack, draws its top and is the way in from
-outside the menus (`showChallengeCard`, `showPauseMenu`…). A
-button opens it over the screen on show (`stack.push`), its BACK and Esc step back down
-(`stack.back`), and a way in from outside the menus resets the stack to the way down to it. The
-screen on show is drawn in an effect: whatever signal `view()` reads (`settings.current`,
-`profile.current`) draws it again when it changes, with nothing to call. The menu keys walk its
-buttons (skipping the disabled ones and those with `tabIndex` -1) and any other element it marks
-`data-menu-item` (a quick match choice). Lay its buttons out in a `.screen-buttons` column
-(`MenuButton`, or `ButtonMenu` for a plain column).
+### Инструмент
 
-**A different line-up.** `flow.startMatch(rules, lineup)` with a participant per paddle: two
-`HumanController`s for two players, an `AiPaddleController` with a difficulty for each CPU.
-A new kind of player (a replay, a remote player) is a new `PaddleController`.
+Опиши синтез в `audio/samples/`. В автономном аудиоконтексте строится граф
+и каждый вариант записывается в `SampleBank`. Звуки обрабатываются по одному,
+между ними управление возвращается основному потоку.
 
-**A look.** The whole game's presentation, a `Look` (`shared/look.ts`): neon, or the classic
-look `ClassicSwitch` (`easterEgg/`) turns on and off from the main menu only, in a build whose
-`FEATURES` (`app/features.ts`) have it (off for now: ROADMAP 8.2). `Game` follows its
-signal and hands the look to the `Renderer` (the classic one draws its own flat `ClassicScene` and
-shows no effects: `renderer.showsEffects`), the `UIManager` (the menus' chrome, `classic.css`) and
-the `AudioEngine` (which music `playMusic` plays), and plays its matches as Pong was: no Overdrive
-and no skills for anyone (`Game.forLook`, `skillsOf`); the menus read it to offer only what the look can
-play. The neon drawing code never asks which look is on. A new look is a value of `Look`, a scene
-that draws it, and its chrome.
+Звуки действий и переходы готовятся при запуске аудио и хранятся до конца сеанса.
+После звуков действий (`SampleBank.renderFirst`) готовятся инструменты текущего
+и следующего треков (`soundsFor` в `audio/music/palette.ts`). Когда инструмент
+не нужен ни одному из них, его ресурсы освобождаются (`unneeded`).
+До готовности записи `Instruments` синтезирует звук в реальном времени.
 
-**Something that reacts to the match** (statistics, achievements). A class with
-`listenTo(events: EventBus<MatchEvent>)` that subscribes, called where `Game` wires the effects and
-the menus. It never changes the match.
+- Для ударного инструмента задай роль в наборе (`audio/music/kits.ts`).
+  Трек выбирает `kit`, а аранжировка запрашивает роли.
+- Инструмент с определённой высотой звука записывается на нескольких опорных нотах.
+  Ближайшая запись воспроизводится с нужной скоростью через огибающую и фильтр.
+  У протяжных звуков есть петля. `tune` подстраивает генераторы под целое число
+  периодов внутри петли, чтобы стык был незаметен.
+- Переходы (`audio/samples/transitions.ts`) подчёркивают форму трека.
+  `Instruments.transition` размещает нарастание так, чтобы оно закончилось
+  на первой доле следующего такта. Аранжировка выбирает переход по части
+  и предыдущей ступени интенсивности (`Conductor.cameFrom`).
 
-**Something drawn on the court** (a modifier's darkness, a skill's hint). A `Layer` in
-`NeonScene`'s list, in the space and place it belongs; what it reads goes into the `RenderFrame`
-group it belongs to. The classic look draws its own `ClassicScene` and leaves out what it has no
-place for.
+Прослушай каждый инструмент на стенде. `e2e/samples.spec.ts` рендерит их в Chromium,
+проверяет бюджеты и запускает в игре каждый трек, чтобы убедиться, что он играет
+на подготовленных записях и не остался на временном синтезе.
 
-**A skill** (docs/PROGRESSION.md). A class implementing `Skill` (`match/skills/Skill.ts`), its id
-in `SKILL_IDS` (and `IMPLANTS` if it runs on energy: its owner's meter then has a core) and its
-maker in `SKILLS` (`match/skills/SkillSet.ts`). It is built for the paddle whose participant
-lists it (`Participant.skills`) and sees the match through its `SkillHost`: the paddles, the
-balls, its owner's meter (`spend`), the ball's pace. Its hooks run inside the fixed step:
-`beforeStep`, `afterHit`, `timeScale` (how fast a paddle or the balls move this step; Reflex
-slows the world but its owner) and `onServe`; a skill that shows its owner something keeps it
-in `read` (Analyzer's read shot, `flow.shotReads`). What changes the flight is the ball's own state,
-moved by `Physics` (`ball.spin`, which Arc sets), so `forecastArrival` and the AI see it too; a
-paddle's `perfectZoneScale` widens its perfect zone for a hit. It never changes the rules or the
-score, and it reports what the player should notice with `host.report`, a `skill` event the
-effects give its sound and burst. What lasts on court is drawn by layers (`SkillRenderer`): the
-spin's streaks and trail, the slowed world's cast (`flow.timeWarp`), a read shot's wireframe and
-sight; skills have no written labels, so each must look and sound like no other. For developers,
-`?skills=arc,analyzer,reflex` gives the player those skills in every match against the CPU,
-`?cpuSkills=` the CPU, and the debug overlay's skill menu (`debug/SkillMenu.ts`) switches both at
-once (`flow.giveSkills`) and counts their uses in the match. A CPU plays its skills as a person
-does: they go off from its play (its swings spin the ball, Reflex judges by its level's top
-speed, `controller.topSpeed`), and what they tell their owner reaches it through
-`controller.onSkillUse` (its Analyzer's read sharpens its eye; nothing of it is drawn). A
-modifier joins the same hooks.
+### Настройка
 
-**A modifier** (docs/CHALLENGES.md). A rule of the match in `rules.modifiers`: its id in
-`MODIFIER_IDS` (`match/modifiers/Modifier.ts`) and its maker in `MODIFIERS`
-(`match/modifiers/modifiers.ts`). The match's `ModifierSet` starts it with the match and ends it
-when the match is left, so whatever it changed is put back; between, it plays through the same
-hooks as a skill (`beforeStep`, `afterHit`, `onServe`). What the court does to the ball lives in
-`CourtConditions` (`match/court.ts`: wind, turbo, posts), which every ball carries and `Physics`
-applies, so a forecast and the AI fly through it too; a paddle's `grip` (it slides) and `confine`
-(a stretch of the court) serve the others. A modifier that only changes what is drawn (Darkness,
-the invisible band) needs no hooks: its layer reads `court.modifiers`. Two opponents is set up by
-the match itself: a second paddle for the CPU while the match lasts (`withSecondOpponent`; the
-shared paddle list grows and shrinks, as the balls do). Layers are in `ModifierRenderer`. For
-developers, `?mods=wind,darkness` and the debug overlay's modifier menu play quick matches with
-them.
+Добавь поле в `UserSettings` и запись в `SETTINGS` (`settings/UserSettings.ts`).
+Зарегистрируй вариант в `SETTINGS_MENU` (`ui/menus/choices.ts`).
+Для параметра конкретного матча используй `QUICK_MATCH_SETUP`. Элемент `choice`
+позволяет стрелками выбирать значение из списка. Элемент `volume` выводит ползунок с делениями.
+Добавь тексты на обоих языках в `i18n/translations.ts`. Полноту проверяет
+компилятор. Профиль проверит и сохранит настройку автоматически.
+В старых сохранениях она получит значение по умолчанию.
 
-**Planned, not there yet** (see the roadmap): story scenes as typed data, without Ink (9.1).
+### Новые данные профиля
 
-## Starting up and the builds
+Для статистики или открытого контента добавь поле в `profileSchema`
+(`profile/Profile.ts`). Задай запасное значение, чтобы при отсутствии или повреждении
+одного поля сохранялись остальные. Увеличь `PROFILE_VERSION`, добавь переход
+с предыдущей версии в `MIGRATIONS` (`profile/migrations.ts`) и тест загрузки
+профиля этой версии. Записывай данные через `profile.update`.
 
-`index.ts` waits for `app/boot.ts` (the player's profile; a portal's SDK starts there first, its
-saves coming asynchronously), then builds the `Game`, which takes the profile it is given. The
-developer tools (`debug/DebugTools.ts`: the dock, its menus, the sound stand) are a chunk of their
-own, loaded the first time they are asked for (`?debug`, F3, a link to the sound stand); the FPS
-line and the errors it reports are always there. `npm run build` builds for GitHub Pages
-(`/bouncewave/`, installable, offline); `npm run build:portal` builds for a web game portal
-(`dist-portal/`, relative paths, no service worker). Both are the arcade edition. **Planned**
-(ROADMAP 8.2): the edition becomes a build mode (`arcade`, `steam`) that `FEATURES` is derived
-from, so what an edition lacks is dropped at build time, and the Steam edition's modules (the
-story, the career, the classic look) are loaded with `import()` behind its flags, leaving no chunk
-of theirs in the arcade build. Flags are read only at the root (`app/boot.ts`, `Game`, the
-menus); `match/` knows nothing of editions.
+### Ракетка
 
-## The stands
+Опиши `PaddleSpec` множителями относительно `STANDARD_PADDLE`. У каждой ракетки
+есть сильная и слабая стороны. Передай характеристики через поле `paddle` участника
+в `Lineup` либо через `flow.playerVsCpu([left, right])`. Ракетка применяет их
+на время матча через `useSpec`.
 
-Pages in `e2e/` served by the dev server and never built, each running the game's own code —
-simulation, effects, `Renderer`, mixer — with `Math.random` seeded before anything is imported, so
-every run gives the same frames:
+### Правила режима
 
-| Stand        | What it does                                                                                     | Run by                                  |
-| ------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `e2e/stand`  | draws one background the same way every time                                                     | `npm run test:visual`                   |
-| `e2e/bench`  | plays every background AI against AI and times the frame against `e2e/frameBudget.ts`            | `npm run test:perf`                     |
-| `e2e/render` | plays a song's whole form offline through the mixer and turns it into pictures and numbers       | `npm run render` (`scripts/render.mjs`) |
-| `e2e/impact` | a scripted rally filmed frame by frame around each kind of hit, the replay included              | `npm run render:impact`                 |
-| `e2e/video`  | a video of `e2e/video/videos.ts`: shots cut on the song's bars, sound rendered offline, −14 LUFS | `npm run video` (`scripts/video.mjs`)   |
+Создай `MatchRules` и запусти матч через `flow.startMatch(rules, lineup, difficulty)`.
+Победный счёт каждой стороны бери из `flow.rules`, время — из `flow.timeLeft`,
+признак решающего очка — из `flow.isDecidingPoint`. Не обращайся к `WINNING_SCORE`.
+Текущую сложность читай из `flow.difficulty`, поскольку она может отличаться
+от выбранной в настройках.
 
-The filming stands play their rallies with `e2e/shared/ScriptedController.ts`: a paddle that
-meets the ball at the spot on its face the script asks for, or lets it past.
+### Испытание
 
-## Rules of thumb
+Добавь в `CHALLENGES` (`match/challenges.ts`) правила, сложность, обе ракетки
+и цель. Название и цель на обоих языках помести в `challenges` файла
+`i18n/translations.ts`. Все испытания доступны сразу, порядок списка задаёт
+кривую сложности.
 
-- Randomness in the simulation is injected (`random` in `MatchFlow`, the AI, `Ball.serve`), so a
-  match replays; presentation may use `Math.random`.
-- Draw `ball.drawX/drawY` and `paddle.drawY`, never `x`/`y`: those are the simulated positions.
-- Everything with listeners or timers has `dispose()`; DOM listeners go through an
-  `AbortController`.
-- Every new string exists in both languages; every new screen effect honours
-  `prefers-reduced-motion`; everything works on a phone in either orientation.
-- Every paddle that charges Overdrive draws its meter (`flow.overdriveCharges`): a person's, and
-  a CPU's at a level that does where the rules let it (`rules.cpuOverdrive`, the quick match).
-  A match of two (`flow.isTwoPlayer`) ends in a win, the winner named; otherwise, outside the
-  match, the left side is still taken to be the player: whose win the finale and the menus show.
-- If a feature needs `Game.ts`, `MatchFlow.ts`, `RenderFrame` and `EffectsDirector` changed all at
-  once, a building block is missing: add it first, then the feature.
+Для нового типа цели расширь `ChallengeGoal` и `ChallengeJudge`
+(`match/ChallengeJudge.ts`). Судья подсчитывает нужные показатели по событиям,
+оценивает каждую завершённую попытку и не вмешивается в матч.
+Из меню испытание запускает `onStartChallenge`, попытками и перезапусками управляет
+`ChallengeSession`. Для отладки `?challenge=<id>` заменяет каждый быстрый матч
+этим испытанием. Результат попадает в профиль (`challenges.passed`,
+`profile/ChallengeProgress.ts`) и на экран итогов вместо обычного меню завершения
+матча. Испытания исключены из общей статистики через `isCounted` в `StatsRecorder`.
+
+### Шаг обучения
+
+Добавь идентификатор в `TUTORIAL_STEPS` (`match/tutorial.ts`). Если шаг начинается
+с карточки, добавь его в `TUTORIAL_CARDS` и подготовь пример в
+`ui/screens/TutorialCardScreen.tsx`. В `TutorialCoach` опиши условия выполнения
+по событиям матча и действиям ракетки ученика. Тренер только наблюдает.
+Инструкцию и подсказку на двух языках помести в `tutorial` файла `i18n/translations.ts`.
+
+Обучение проводит `TutorialSession` по правилам `TUTORIAL_RULES` против
+`TrainerController`. Строка инструкции занимает место условия испытания
+(`ui/tutorialTexts.ts`). Поле `tutorial` в профиле хранит прохождение или отказ.
+
+### Режим игры
+
+Добавь запись в `MODES` (`match/modes.ts`), название на двух языках в `modes`
+файла `i18n/translations.ts` и цвет кнопки в `MODE_COLORS` (`ui/menus/ModeMenus.ts`).
+Меню «Играть» показывает режим, но кнопка остаётся неактивной до `isPlayable`.
+`ModeMenus.pick` открывает экран режима.
+
+Реализуй `Session` (`app/sessions/Session.ts`). Сессия отвечает за запуск и перезапуск
+матча с нужными правилами, составом и сложностью. Она определяет фон, музыку, строку
+над кортом, учёт статистики и действия на каждом кадре.
+По команде меню `Game` запускает сессию через `play`. Образец — быстрый матч.
+Его экран сохраняет параметры в настройках, а `QuickMatchSession` собирает из них
+`MatchRules` через `quickMatchRules`.
+
+### Экран
+
+Создай компонент Preact в `ui/screens/` (`.tsx`). Передавай готовые тексты и действия
+через свойства компонента. Раздел меню в `ui/menus/` (главное меню, режимы, обучение,
+испытания, настройки, матч) описывает экран как `ScreenEntry` (`ui/ScreenStack.ts`).
+У всех разделов общий `MenuContext` с текстами, настройками, действиями игры,
+стеком и маршрутами `routes` к экранам других разделов. Запись экрана содержит
+`id`, требуемый фон и функцию `view()`, которая собирает заголовок, подзаголовок
+и `h(Screen, props)`.
+
+Для нового раздела создай отдельный класс. `MenuController` хранит стек, рисует
+его вершину и открывает меню по внешним вызовам (`showChallengeCard`, `showPauseMenu`).
+Кнопка добавляет экран поверх текущего через `stack.push`. Кнопка «Назад» и Esc
+возвращают предыдущий экран через `stack.back`. При входе извне стек перестраивается
+так, чтобы по нему можно было вернуться назад.
+
+Отрисовка текущего экрана происходит в реактивном эффекте. Изменение любого сигнала,
+который читает `view()` (например, `settings.current` или `profile.current`),
+само вызывает перерисовку. Клавиатурная навигация обходит кнопки, пропуская
+неактивные и элементы с `tabIndex` −1. Другие элементы, например параметр быстрого
+матча, помечай `data-menu-item`. Размещай кнопки в колонке `.screen-buttons`
+через `MenuButton` или используй `ButtonMenu` для простой колонки.
+
+### Состав участников
+
+Передай в `flow.startMatch(rules, lineup)` по участнику на каждую ракетку.
+Для двоих нужны два `HumanController`, для каждого противника под управлением ИИ —
+`AiPaddleController` со своей сложностью. Для нового источника управления,
+например записи или удалённого игрока, реализуй `PaddleController`.
+
+### Облик игры
+
+`Look` (`shared/look.ts`) определяет оформление всей игры. В главном меню
+`ClassicSwitch` из `easterEgg/` переключает неоновый и классический облики
+по коду Konami или пяти быстрым касаниям заголовка на сенсорном экране.
+
+`Game` следит за сигналом и передаёт облик в `Renderer`, `UIManager` и `AudioEngine`.
+Классическая сцена `ClassicScene` рисует плоскую графику без эффектов
+(`renderer.showsEffects`). За оформление меню отвечает `classic.css`,
+за выбор музыки — `playMusic`. В классическом режиме у всех отключены Overdrive
+и навыки (`Game.forLook`, `skillsOf`). Меню показывает только доступные режимы.
+Код неоновой сцены не проверяет текущий облик. Для нового облика добавь значение
+`Look`, сцену отрисовки и оформление интерфейса.
+
+### Обработчик событий матча
+
+Для статистики или достижений создай класс с методом подписки
+`listenTo(events: EventBus<MatchEvent>)`. Вызови его там, где `Game` подключает
+эффекты и меню. Обработчик не должен влиять на матч.
+
+### Слой корта
+
+Для тьмы от модификатора или подсказки навыка добавь `Layer` в список `NeonScene`.
+Выбери систему координат и место в порядке отрисовки. Помести данные
+в соответствующую группу `RenderFrame`. В классическом облике `ClassicScene`
+самостоятельно рисует только нужные ему элементы.
+
+### Навык
+
+См. [развитие игрока](PROGRESSION.md). Реализуй `Skill` из `match/skills/Skill.ts`,
+добавь идентификатор в `SKILL_IDS`, а фабрику — в `SKILLS` (`match/skills/SkillSet.ts`).
+Если навык расходует энергию, добавь его в `IMPLANTS`. Тогда у шкалы владельца
+появится ядро.
+
+Навык создаётся для ракетки, у участника которой он указан в `Participant.skills`.
+Через `SkillHost` ему доступны ракетки, мячи, темп мяча и шкала владельца
+с методом `spend`. Внутри фиксированного шага работают `beforeStep`, `afterHit`,
+`timeScale` и `onServe`. `timeScale` задаёт скорость ракетки или мячей на текущем шаге.
+Например, Рефлекс замедляет всё, кроме владельца. Подсказка хранится в `read`,
+как прогноз Анализатора в `flow.shotReads`.
+
+Изменение траектории задавай через состояние мяча, которое обрабатывает `Physics`.
+Например, Дуга задаёт `ball.spin`. Тогда `forecastArrival` и ИИ тоже учитывают
+изменение. `perfectZoneScale` расширяет идеальную зону ракетки на один удар.
+
+Навык не меняет правила или счёт. О заметном для игрока действии он сообщает через
+`host.report`. На событие `skill` слой эффектов отвечает звуком и всплеском.
+Длительные эффекты рисуют слои `SkillRenderer`. Это полосы и след вращения, оттенок
+замедленного мира (`flow.timeWarp`), сетка траектории и прицел Анализатора.
+У навыков нет текстовых подписей. Каждый должен узнаваться по виду и звуку.
+
+Для отладки `?skills=arc,analyzer,reflex` выдаёт навыки игроку в каждом матче против
+ИИ, `?cpuSkills=` — самому ИИ. Меню `debug/SkillMenu.ts` переключает навыки обеих
+сторон через `flow.giveSkills` и считает применения за матч.
+
+Навыки ИИ срабатывают от его действий по тем же правилам, что у человека. Взмах
+закручивает мяч, Рефлекс учитывает предельную скорость на данном уровне
+(`controller.topSpeed`). Подсказки передаются через `controller.onSkillUse`.
+Анализатор повышает точность прогноза ИИ без отображения подсказки на экране.
+
+### Модификатор
+
+См. [испытания](CHALLENGES.md). Модификатор входит в `rules.modifiers`.
+Зарегистрируй идентификатор в `MODIFIER_IDS` (`match/modifiers/Modifier.ts`),
+а фабрику — в `MODIFIERS` (`match/modifiers/modifiers.ts`). `ModifierSet`
+включает модификатор при старте матча и отменяет изменения при выходе.
+Во время матча доступны те же обработчики, что у навыков, — `beforeStep`,
+`afterHit` и `onServe`.
+
+Ветер, турбо и столбы описаны в `CourtConditions` (`match/court.ts`).
+Каждый мяч хранит условия корта, а `Physics` применяет их. Прогнозы и ИИ тоже
+учитывают их влияние. У ракеток `grip` отвечает за сцепление, `confine`
+ограничивает доступный участок корта.
+
+Для чисто визуальных модификаторов, таких как тьма и невидимая полоса,
+обработчики не нужны. Слой читает `court.modifiers`. В режиме с двумя противниками
+матч временно добавляет вторую ракетку ИИ через `withSecondOpponent`. Общий список
+ракеток растёт и сокращается, как список мячей. Отрисовка находится в `ModifierRenderer`.
+Для проверки в быстром матче используй `?mods=wind,darkness` или меню модификаторов
+на панели отладки.
+
+## Запуск и сборки
+
+`index.ts` ждёт загрузки локального профиля в `app/boot.ts` и передаёт его в `Game`.
+Инструменты разработчика из `debug/DebugTools.ts` (панель, меню и звуковой стенд)
+собраны в отдельный модуль. Он загружается при первом обращении через `?debug`,
+F3 или ссылку на стенд. Счётчик кадров и регистрация ошибок доступны постоянно.
+
+- `npm run build` собирает устанавливаемую версию для GitHub Pages с базовым путём
+  `/bouncewave/` и поддержкой работы без интернета.
+- `npm run build:portal` создаёт автономную сборку для игрового портала
+  в `dist-portal/` с относительными путями и без сервис-воркера.
+
+## Стенды
+
+Страницы из `e2e/` доступны на сервере разработки и не попадают в сборку.
+Они используют ту же симуляцию, эффекты, `Renderer` и микшер, что и игра.
+Зерно `Math.random` фиксируется до импорта модулей игры, чтобы кадры воспроизводились.
+
+| Стенд        | Назначение                                                                                                                                         | Команда                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `e2e/studio` | Scene Studio для просмотра слоёв онсэна и эскизов собора. [Управление](SCENE_ENGINE.md#7б0в-редактор-сцен)                                         | `npm run dev`                           |
+| `e2e/stand`  | Рисует один фон при заданных условиях для сравнения с эталоном.                                                                                    | `npm run test:visual`                   |
+| `e2e/bench`  | Запускает матч ИИ против ИИ. Измеряет первый кадр, возврат, поворот и время прогретых кадров. Для последних действует бюджет `e2e/frameBudget.ts`. | `npm run test:perf`                     |
+| `e2e/render` | В автономном режиме пропускает всю форму трека через микшер и строит графики с числовым отчётом.                                                   | `npm run render` (`scripts/render.mjs`) |
+| `e2e/impact` | Покадрово снимает заданный розыгрыш с каждым видом удара, отскоком и голом.                                                                        | `npm run render:impact`                 |
+| `e2e/video`  | Снимает ролик из `e2e/video/videos.ts`. Монтаж привязан к тактам трека, звук подготовлен отдельно с громкостью −14 LUFS.                           | `npm run video` (`scripts/video.mjs`)   |
+
+Стенды съёмки используют `e2e/shared/ScriptedController.ts`. Контроллер подставляет
+под мяч указанную точку ракетки или намеренно пропускает его.
+
+## Основные правила
+
+- Источник случайности симуляции передаётся извне через `random` в `MatchFlow`,
+  ИИ и `Ball.serve`. Это обеспечивает повторяемость матча. При отрисовке допустим `Math.random`.
+- Рисуй по `ball.drawX`, `ball.drawY` и `paddle.drawY`. Координаты `x` и `y`
+  отражают состояние симуляции до интерполяции.
+- Для объектов с подписками или таймерами реализуй `dispose()`. Обработчики DOM
+  подключай через `AbortController`.
+- Добавляй строки интерфейса на обоих языках. Учитывай `prefers-reduced-motion`
+  в новых экранных эффектах. Проверяй обе ориентации телефона.
+- Показывай шкалу каждой ракетки, которая заряжает Overdrive (`flow.overdriveCharges`).
+  В быстром матче это касается и ИИ, когда разрешает `rules.cpuOverdrive`.
+- В игре вдвоём (`isTwoPlayers` у сессии, `flow.isTwoPlayer`) финал всегда победный
+  и называет победителя. В остальных режимах финал и меню считают игроком левую сторону.
+- Если для одной функции приходится одновременно менять `Game.ts`, `MatchFlow.ts`,
+  `RenderFrame` и `EffectsDirector`, сначала выдели недостающий общий компонент.

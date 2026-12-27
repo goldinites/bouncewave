@@ -33,17 +33,17 @@ export default defineConfig({
     {
       // The rendered instruments are checked once, on the desktop: the browser renders them alike
       name: 'desktop',
-      testMatch: ['smoke.spec.ts', 'samples.spec.ts'],
+      testMatch: ['smoke.spec.ts', 'samples.spec.ts', 'studio.spec.ts'],
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'phone-portrait',
-      testMatch: 'smoke.spec.ts',
+      testMatch: ['smoke.spec.ts', 'studio.spec.ts'],
       use: { ...devices['Pixel 7'] },
     },
     {
       name: 'phone-landscape',
-      testMatch: 'smoke.spec.ts',
+      testMatch: ['smoke.spec.ts', 'studio.spec.ts'],
       use: { ...devices['Pixel 7 landscape'] },
     },
     {
