@@ -1,6 +1,7 @@
 import { BackdropBall, Background, BackgroundFrame } from '@/scenes/Background';
 import { FallingParticles } from '@/scenes/FallingParticles';
 import { Mist } from '@/scenes/Mist';
+import { RippleSource, Ripples, WaterReflection } from '@/scenes/Water';
 import { GlowSprite, halo, rgba, SceneLighting } from '@/scenes/SceneLighting';
 import { newCanvas, SceneLayers, SceneLayout, sceneLayout } from '@/scenes/SceneLayers';
 import {
@@ -107,7 +108,15 @@ const STEAM = {
   fogPulse: 0.06,
 } as const;
 const GONDOLAS = { COUNT: 5, SPEED: 0.012 } as const; // cable lengths/s
-const RIPPLES = { COUNT: 8, LIFE: 1.6 } as const; // s
+const RIPPLES = {
+  count: 8,
+  life: 1.6,
+  color: PAL.SNOW_LIGHT,
+  opacity: 0.35,
+  spread: 30,
+  height: 2,
+  rise: 6,
+} as const;
 // A goal startles the bathers and wakes the sleeper; the win makes the young one dive
 const STARTLE = { FADE: 1.2, WAKE: 3 } as const; // 1/s, s
 const DIVE = { DOWN: 0.35, UP_FROM: 2.1, UP: 0.6, END: 3.2, SPLASH: 1.2 } as const; // s
@@ -242,16 +251,12 @@ interface Plan extends SceneLayout {
   vend: { x: number; y: number; w: number; h: number };
   hall: { x: number; y: number; w: number; h: number };
   bathers: readonly Bather[];
+  reflection: WaterReflection;
+  rippleSources: readonly RippleSource[];
   /** Lit windows a glow is laid over, every few of them. */
   glows: [number, number][];
   /** The vertical sign's top and its letters' cell, px. */
   signCell: number;
-}
-
-/** A ring spreading on the water: from the spout (-1) or round a bather (its index). */
-interface Ripple {
-  source: number;
-  age: number;
 }
 
 const X = (plan: Plan, share: number) => MARGIN + share * plan.width;
@@ -290,6 +295,8 @@ function makePlan(isPortrait: boolean): Plan {
   const hotelSize = P ? { w: 210, h: 220 } : { w: 236, h: 176 };
   const hotel = { x: at(P ? -0.008 : -0.01), y: bank - hotelSize.h + 6, ...hotelSize };
 
+  const spout = { x: at(P ? 0.8 : 0.78), y: bank - 20 };
+  const bathers = makeBathers(W, H, P);
   const plan: Plan = {
     ...layout,
     horizon,
@@ -311,10 +318,33 @@ function makePlan(isPortrait: boolean): Plan {
     boulders: [],
     waterStones: [],
     door: { x: hotel.x + hotel.w * 0.42, w: hotel.w * 0.2 },
-    spout: { x: at(P ? 0.8 : 0.78), y: bank - 20 },
+    spout,
     boom: { x: at(P ? 0.15 : 0.098), y: H - (P ? 44 : 40) },
     vend: { x: at(1) - (P ? 72 : 79), y: 0, w: P ? 38 : 45, h: P ? 84 : 88 },
-    bathers: makeBathers(W, H, P),
+    bathers,
+    // Source zero is the spout. The bathers follow in the same order in both layouts.
+    rippleSources: [
+      { x: spout.x - 16, y: bank + 18, radius: 6, depth: DEPTH.BANK },
+      ...bathers.map((m) => ({
+        x: at(m.x),
+        y: H * m.y + m.size * 0.8,
+        radius: m.size * 1.3,
+        depth: DEPTH.BATHERS,
+      })),
+    ],
+    // Only the hotel casts a tall reflection. Crop the strips to the inlet.
+    reflection: new WaterReflection({
+      line: bank,
+      height: bank - horizon + 20,
+      slices: 16,
+      gap: 7,
+      compression: 0.9,
+      left: (y) => at(Math.max(0, 1 - Math.cbrt((y - bank) / (H * 0.102))) * 0.5),
+      right: hotel.x + hotel.w + 98,
+      opacity: 0.19,
+      fade: 0.006,
+      wobble: { rate: 1.4, phase: 0.8, amplitude: 1, growth: 0.35 },
+    }),
     hall: { x: hotel.x + 6, y: bank - (P ? 139 : 107), w: P ? 157 : 175, h: P ? 32 : 27 },
     glows: [],
     signCell: P ? 22 : 24,
@@ -1748,11 +1778,8 @@ export class OnsenBackground implements Background {
     stamp: this.lighting.stamp.bind(this.lighting),
   });
   private readonly gondolas = Array.from({ length: GONDOLAS.COUNT }, (_, i) => i / GONDOLAS.COUNT);
-  private readonly ripples: Ripple[] = Array.from({ length: RIPPLES.COUNT }, () => ({
-    source: -1,
-    age: RIPPLES.LIFE,
-  }));
-  private nextRipple = 0;
+  private readonly ripples = new Ripples(RIPPLES);
+  private readonly layerOffset = this.layers.offset.bind(this.layers);
   private readonly pose: Pose = {
     mood: 'calm',
     startle: 0,
@@ -1821,7 +1848,7 @@ export class OnsenBackground implements Background {
     for (let i = 0; i < this.gondolas.length; i++) {
       this.gondolas[i] = (this.gondolas[i] + dt * GONDOLAS.SPEED * (1 + heat)) % 1;
     }
-    for (const ripple of this.ripples) ripple.age += dt;
+    this.ripples.advance(dt);
 
     this.startle = Math.max(0, this.startle - dt * STARTLE.FADE);
     this.wake = Math.max(0, this.wake - dt);
@@ -1837,16 +1864,8 @@ export class OnsenBackground implements Background {
   /** On a beat: the spout drips a ring every other beat, and one bather in turn stirs the water. */
   private onBeat(): void {
     this.beat++;
-    if (this.beat % 2 === 0) this.addRipple(-1);
-    this.addRipple(this.beat % this.layers.landscape.bathers.length);
-  }
-
-  /** Starts a ring in the oldest slot; where it spreads, each orientation says as it draws. */
-  private addRipple(source: number): void {
-    const ripple = this.ripples[this.nextRipple];
-    this.nextRipple = (this.nextRipple + 1) % this.ripples.length;
-    ripple.source = source;
-    ripple.age = 0;
+    if (this.beat % 2 === 0) this.ripples.emit(0);
+    this.ripples.emit(1 + (this.beat % this.layers.landscape.bathers.length));
   }
 
   public render(frame: BackgroundFrame): void {
@@ -2021,8 +2040,7 @@ export class OnsenBackground implements Background {
       ctx.globalAlpha = 1;
       if (isOn) this.lighting.stamp(ctx, this.glows.amber, x, bank - 32, 7, 0.6, true);
     }
-    const bathers = this.layers.offset(DEPTH.BATHERS);
-    this.renderWater(ctx, plan, b, bathers, time, neon, lights);
+    this.renderWater(ctx, plan, b, time, neon, lights);
   }
 
   private animateFog({ ctx, time, heat, pulse }: ResortFrame, plan: Plan, b: number): void {
@@ -2148,69 +2166,27 @@ export class OnsenBackground implements Background {
     ctx: CanvasRenderingContext2D,
     plan: Plan,
     b: number,
-    bathers: number,
     time: number,
     neon: number,
     lights: number,
   ): void {
-    const { height: H, bank, horizon, hotel, door, spout } = plan;
-    // Only the hotel casts a tall reflection. Crop each strip to the inlet
-    // instead of masking a full-width copy of the shore on every frame.
-    const cached = this.layers.cached(PLANES.bank);
-    if (cached) {
-      const slices = 16;
-      const sliceH = (bank - horizon + 20) / slices;
-      const scale = cached.scale;
-      const rows = Math.round(sliceH * scale);
-      const right = Math.round((hotel.x + hotel.w + 98) * scale);
-      for (let i = 0; i < slices; i++) {
-        const to = bank + 7 + i * sliceH * 0.9;
-        const inset = Math.max(0, 1 - Math.cbrt((to - bank) / (H * 0.102)));
-        const left = Math.round((MARGIN + plan.width * inset * 0.5) * scale);
-        const wobble = Math.sin(time * 1.4 + i * 0.8) * (1 + i * 0.35);
-        const from = Math.round((bank - cached.top) * scale) - (i + 1) * rows;
-        ctx.globalAlpha = 0.19 - i * 0.006;
-        ctx.drawImage(
-          cached.canvas,
-          left,
-          from,
-          right - left,
-          rows,
-          Math.round((b + wobble) * scale + left) / scale,
-          Math.round(to * scale) / scale,
-          (right - left) / scale,
-          rows / scale,
-        );
-      }
-      ctx.globalAlpha = 1;
-    }
+    const { height: H, bank, hotel, door, spout, reflection } = plan;
+    reflection.render(ctx, this.layers.cached(PLANES.bank), b, time);
     const neonA = Math.min(1, neon);
-    this.streak(ctx, plan, b + hotel.x + hotel.w / 2, PAL.PINK, 0.45 * neonA, 60, time);
-    this.streak(
+    reflection.streak(ctx, b + hotel.x + hotel.w / 2, H, 24, PAL.PINK, 0.45 * neonA, 60, time);
+    reflection.streak(
       ctx,
-      plan,
       b + hotel.x + hotel.w + 2 + plan.signCell / 2,
+      H,
+      10,
       PAL.CYAN,
       0.3 * neonA,
       18,
       time,
     );
-    this.streak(ctx, plan, b + door.x + door.w / 2, PAL.WINDOW_WARM, 0.3 * lights, 16, time);
+    reflection.streak(ctx, b + door.x + door.w / 2, H, 24, PAL.WINDOW_WARM, 0.3 * lights, 16, time);
+    this.ripples.render(ctx, plan.rippleSources, this.layerOffset);
 
-    ctx.strokeStyle = PAL.SNOW_LIGHT;
-    ctx.lineWidth = 1;
-    for (const r of this.ripples) {
-      if (r.age >= RIPPLES.LIFE) continue;
-      const k = r.age / RIPPLES.LIFE;
-      const bather = r.source >= 0 ? plan.bathers[r.source] : null;
-      const x = bather ? bathers + X(plan, bather.x) : b + spout.x - 16;
-      const y = bather ? H * bather.y + bather.size * 0.8 : bank + 18;
-      const wide = bather ? bather.size * 1.3 : 6;
-      ctx.globalAlpha = 0.35 * (1 - k);
-      ctx.beginPath();
-      ctx.ellipse(x, y, wide + k * 30, 2 + k * 6, 0, 0, TWO_PI);
-      ctx.stroke();
-    }
     ctx.globalAlpha = 0.7;
     ctx.strokeStyle = '#e0f0ff';
     ctx.lineWidth = 2.4;
@@ -2221,31 +2197,6 @@ export class OnsenBackground implements Background {
     ctx.quadraticCurveTo(b + spout.x - 14, spout.y + 4, b + spout.x - 16, bank + 16);
     ctx.stroke();
     ctx.setLineDash(NO_DASH);
-    ctx.globalAlpha = 1;
-  }
-
-  /** A light's streak down the water, made of short wavering strokes. */
-  private streak(
-    ctx: CanvasRenderingContext2D,
-    plan: Plan,
-    x: number,
-    color: string,
-    alpha: number,
-    width: number,
-    time: number,
-  ): void {
-    const { bank, height: H } = plan;
-    ctx.fillStyle = color;
-    const start = bank + (color === PAL.CYAN ? 10 : 24);
-    for (let y = start; y < H; y += 4) {
-      const k = (y - bank) / (H - bank);
-      const w =
-        width *
-        (0.6 + k) *
-        (0.52 + 0.37 * Math.sin(y * 0.5 + time * 3) + 0.11 * Math.sin(y * 11.4));
-      ctx.globalAlpha = alpha * (1 - k * 0.7);
-      ctx.fillRect(x - w / 2 + Math.sin(y * 0.3 + time * 2) * 3, y, w, 1.6);
-    }
     ctx.globalAlpha = 1;
   }
 
