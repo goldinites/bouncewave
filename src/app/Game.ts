@@ -1,6 +1,5 @@
 import { effect, untracked } from '@preact/signals-core';
 import { FixedStep } from '@/app/FixedStep';
-import { MatchReplay } from '@/app/MatchReplay';
 import { MenuBackdrops } from '@/app/MenuBackdrops';
 import { ChallengeSession } from '@/app/sessions/ChallengeSession';
 import { QuickMatchSession } from '@/app/sessions/QuickMatchSession';
@@ -124,8 +123,6 @@ export class Game {
   /** Cuts frame times into the match's fixed simulation steps. */
   private readonly simulation = new FixedStep();
   private readonly effects: EffectsDirector;
-  /** The point that won the match, shown again slowed before the finale when worth it. */
-  private readonly replay: MatchReplay;
   private readonly fpsMeter: FpsMeter;
   /**
    * The developer tools under the FPS line, loaded on their own the first time a developer asks
@@ -234,18 +231,7 @@ export class Game {
       },
       onToggleFullscreen: () => this.toggleFullscreen(),
       onToggleMusic: () => this.toggleMusic(),
-      // A press skips the replay first, then the finale
-      onPress: () => {
-        if (!this.replay.skip()) this.flow.skipFinale();
-      },
-    });
-
-    this.replay = new MatchReplay({
-      renderer: this.renderer,
-      paddles: () => this.paddles,
-      time: () => this.flow.time,
-      isEnabled: () => this.renderer.showsEffects && (this.session?.isReplayed ?? true),
-      label: () => this.i18n.t('replay'),
+      onPress: () => this.flow.skipFinale(),
     });
 
     this.effects = new EffectsDirector({
@@ -286,8 +272,7 @@ export class Game {
       ball: this.ball,
       input: this.inputHandler,
       getDifficulty: () => this.settings.current.difficulty,
-      // The finale's start waits while the point that won it is replayed
-      onEvent: (event) => this.replay.route(event, (e) => this.matchEvents.emit(e)),
+      onEvent: (event) => this.matchEvents.emit(event),
     });
 
     this.sessionContext = {
@@ -689,15 +674,10 @@ export class Game {
       const dt = realDt * this.effects.timeScale;
       // The match runs in whole steps of a fixed length; the effects, which only decorate it,
       // follow the frame's own smooth time
-      // A replay holds the match where its finale starts; the goal's own effects play on
-      if (!this.replay.isHolding) this.simulation.advance(dt, (step) => this.flow.update(step));
+      this.simulation.advance(dt, (step) => this.flow.update(step));
       this.effects.afterSimulation(dt, this.flow);
     }
     this.flow.interpolate(this.simulation.alpha);
-    if (!isPaused) {
-      this.replay.record(this.flow);
-      this.replay.update(realDt);
-    }
 
     this.menuBackdrops.update(realDt);
 
@@ -712,8 +692,7 @@ export class Game {
     // court on a phone on its side, which has no strip
     const condition = this.flow.isDemo ? null : (this.session?.condition() ?? null);
     this.conditionBar.update(condition, !this.isConditionOnCourt);
-    const live = this.buildRenderFrame(condition);
-    const frame = this.replay.isHolding ? this.replay.frame(live) : live;
+    const frame = this.buildRenderFrame(condition);
     if (!isPaused) {
       this.renderer.update(realDt, frame);
     }
@@ -831,7 +810,6 @@ export class Game {
     // In a match, the match's level (a challenge sets its own); behind the menus, the chosen one
     const difficulty = this.flow.isDemo ? this.settings.current.difficulty : this.flow.difficulty;
     return {
-      // The replay of the winning point plays on at full brightness: only the pause is muffled
       gameState: this.flow.gameState,
       serveTime: this.flow.serveTime,
       // The music builds with the fastest ball on court
@@ -893,7 +871,6 @@ export class Game {
       analyser: this.audio.music.getAnalyser(),
       beat: this.audio.music.getBeat(),
       isRotated: this.isPortraitView,
-      replay: null,
     };
   }
 

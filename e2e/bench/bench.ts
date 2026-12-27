@@ -193,7 +193,6 @@ function bench(scene: SceneId) {
       analyser: null,
       beat: null,
       isRotated: false,
-      replay: null,
     };
     if (i === 0) {
       // Pay for shared court sprites and browser startup on a different channel.

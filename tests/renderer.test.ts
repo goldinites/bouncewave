@@ -102,7 +102,6 @@ const baseFrame = ({ court, hud, drama }: FrameOverrides = {}): RenderFrame => {
     analyser: null,
     beat: null,
     isRotated: false,
-    replay: null,
   };
 };
 

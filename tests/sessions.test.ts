@@ -72,7 +72,6 @@ describe('sessions', () => {
       isTwoPlayers: false,
       challenge: null,
       isCounted: true,
-      isReplayed: true,
       perfectZoneMark: null,
     });
   });
@@ -125,7 +124,6 @@ describe('sessions', () => {
         scene: 'range',
         place: 'tutorial',
         isCounted: false,
-        isReplayed: false,
         perfectZoneMark: null,
       });
     });

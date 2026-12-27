@@ -8,7 +8,6 @@ export class QuickMatchSession implements Session {
   public readonly isTwoPlayers = false;
   public readonly challenge = null;
   public readonly isCounted = true;
-  public readonly isReplayed = true;
   public readonly perfectZoneMark = null;
 
   constructor(private readonly context: SessionContext) {}

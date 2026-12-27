@@ -42,8 +42,6 @@ export interface Session {
   readonly challenge: ChallengeId | null;
   /** Whether its matches count in the player's statistics. */
   readonly isCounted: boolean;
-  /** Whether the point that wins its match may be replayed. */
-  readonly isReplayed: boolean;
   /**
    * The paddle whose perfect zone is marked on the court (the tutorial's, while it teaches perfect
    * hits), or null.

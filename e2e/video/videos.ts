@@ -25,7 +25,7 @@ export interface Shot {
    */
   left: Stroke[];
   right: Stroke[];
-  /** The first point wins the match: its finale, and its replay if it is worth one. */
+  /** The first point wins the match and starts the finale. */
   win?: boolean;
   /** The left side's power shot goes past the right paddle, whatever its strokes say. */
   finish?: 'power';

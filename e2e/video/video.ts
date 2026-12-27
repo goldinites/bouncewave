@@ -68,7 +68,6 @@ const { MatchFlow } = await import('@/match/MatchFlow');
 const { Paddle } = await import('@/match/Paddle');
 const { firstTo, STANDARD_RULES } = await import('@/match/rules');
 const { FixedStep } = await import('@/app/FixedStep');
-const { MatchReplay } = await import('@/app/MatchReplay');
 const { EffectsDirector } = await import('@/fx/EffectsDirector');
 const { ParticleSystem } = await import('@/fx/ParticleSystem');
 const { Renderer } = await import('@/render/Renderer');
@@ -243,25 +242,17 @@ function playShot(f: Filming, index: number): ShotPlay {
   const right = new ScriptedController(() =>
     def.finish === 'power' && ball.isPowerShot ? null : offsetOf(strokeOf(def.right, hits[1])),
   );
-  const replay = new MatchReplay({
-    renderer,
-    paddles: () => paddles,
-    time: () => flow.time,
-    isEnabled: () => true,
-    label: () => 'REPLAY',
-  });
   const flow: InstanceType<typeof MatchFlow> = new MatchFlow({
     paddles,
     ball,
     input: { pollPlayerMovement: () => {} },
     getDifficulty: () => LEVELS[def.level ?? 'hard'],
-    onEvent: (event: MatchEvent) =>
-      replay.route(event, (published) => {
-        if (published.type === 'paddleHit') hits[published.paddleIndex]++;
-        const moment = momentOf(published);
-        if (moment) f.log.push(`- ${now().toFixed(2)} s, shot ${index + 1}: ${moment}`);
-        effects.handle(published);
-      }),
+    onEvent: (event: MatchEvent) => {
+      if (event.type === 'paddleHit') hits[event.paddleIndex]++;
+      const moment = momentOf(event);
+      if (moment) f.log.push(`- ${now().toFixed(2)} s, shot ${index + 1}: ${moment}`);
+      effects.handle(event);
+    },
     random: Math.random,
   });
   flow.startMatch(
@@ -279,20 +270,16 @@ function playShot(f: Filming, index: number): ShotPlay {
     const slow = def.slow?.find((s) => local >= s.from && local < s.to)?.scale ?? 1;
     effects.beforeSimulation(FRAME, flow);
     const dt = FRAME * effects.timeScale * slow;
-    if (!replay.isHolding) simulation.advance(dt, (s) => flow.update(s));
+    simulation.advance(dt, (s) => flow.update(s));
     effects.afterSimulation(dt, flow);
     flow.interpolate(simulation.alpha);
-    replay.record(flow);
-    replay.update(FRAME);
-    const live = frameOf(f, flow, effects, particles, paddles, simulation.lag);
-    const shown = replay.isHolding ? replay.frame(live) : live;
-    renderer.update(FRAME, shown);
-    renderer.render(shown, FRAME);
+    const frame = frameOf(f, flow, effects, particles, paddles, simulation.lag);
+    renderer.update(FRAME, frame);
+    renderer.render(frame, FRAME);
     f.states.push({
       at: now(),
       state: {
-        // Muffled while the winning point is replayed, as behind the pause
-        gameState: replay.isShowing ? 'paused' : flow.gameState,
+        gameState: flow.gameState,
         serveTime: flow.serveTime,
         ballSpeed: Math.max(...flow.balls.map((b) => b.speed)),
         maxBallSpeed: DIFFICULTY_CONFIGS[flow.difficulty].maxSpeed,
@@ -387,7 +374,6 @@ function frameOf(
     analyser: null,
     beat: time < START_DELAY ? 0 : Math.exp(-sinceBeat / BEAT_DECAY),
     isRotated: f.video.format === 'vertical',
-    replay: null,
   };
 }
 

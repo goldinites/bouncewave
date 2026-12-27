@@ -16,7 +16,6 @@ export class TwoPlayerSession implements Session {
   public readonly isTwoPlayers = true;
   public readonly challenge = null;
   public readonly isCounted = false;
-  public readonly isReplayed = true;
   public readonly perfectZoneMark = null;
 
   constructor(private readonly context: SessionContext) {}
