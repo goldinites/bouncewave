@@ -36,6 +36,7 @@ interface Region<T> {
 interface Fog<T> extends Region<T> {
   top: number;
   edgeDrop: number;
+  wispAlpha?: number;
   pulse: number;
 }
 
@@ -110,7 +111,7 @@ export class Mist<T> {
 
   private drawFog(
     ctx: CanvasRenderingContext2D,
-    { time, heat, pulse, left, top, width, edgeDrop, color }: Fog<T>,
+    { time, heat, pulse, left, top, width, edgeDrop, color, wispAlpha = 1 }: Fog<T>,
   ) {
     const { stamp, fogOpacity, fogHeat, fogPulse } = this.options;
     const alpha = fogOpacity + fogHeat * heat + fogPulse * pulse;
@@ -123,7 +124,7 @@ export class Mist<T> {
       const w = 62 + 17 * Math.cos(i * 13 + time * 0.56);
       stamp(ctx, hue, x, y, w, alpha * (0.5 + Math.abs(u - 0.5)), true, 0.39);
       stamp(ctx, color, x + 9, y - 14, w * 0.83, 0.21, false, 0.23);
-      if (i % WISPS.EVERY === 0) {
+      if (wispAlpha > 0 && i % WISPS.EVERY === 0) {
         // Narrow wisps peel off the fog bank before dispersing above it.
         for (let j = 0; j < WISPS.COUNT; j++) {
           const phase = (time * 0.21 + i * 0.23 + j * 0.037) % 1;
@@ -134,7 +135,7 @@ export class Mist<T> {
             x + dx,
             y - phase * 74,
             6 + phase * 19,
-            0.145 * (1 - phase),
+            0.145 * (1 - phase) * wispAlpha,
             false,
             1.52,
           );

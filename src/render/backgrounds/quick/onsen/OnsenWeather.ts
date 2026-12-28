@@ -113,8 +113,10 @@ export class OnsenWeather {
       const [first, second] = this.curtains;
       if (first && second) {
         g.globalCompositeOperation = 'screen';
-        g.globalAlpha = s.peak * 0.32;
-        g.drawImage(second, -80 + 30 * cos(time * 0.18), -10 + 4 * sin(time * 0.27));
+        if (s.secondary > 0) {
+          g.globalAlpha = s.peak * 0.32 * s.secondary;
+          g.drawImage(second, -80 + 30 * cos(time * 0.18), -10 + 4 * sin(time * 0.27));
+        }
         g.globalAlpha = s.peak * 0.47;
         g.drawImage(first, -80 + 45 * sin(time * 0.22), 3 * cos(time * 0.43));
       }
@@ -130,6 +132,9 @@ export class OnsenWeather {
     g.save();
     g.translate(margin, 0);
     for (let i = 0; i < this.vapourCount; i++) {
+      // Keep pairs on both banks, and retain each puff's phase when it returns.
+      const weight = i % 4 >= 2 ? s.fine : i % 8 >= 4 ? s.secondary : 1;
+      if (!weight) continue;
       const seed = i * 17.19,
         near = i >= 58;
       const u = (s.vapour * (0.59 + 0.17 * cos(seed)) + i * 0.618) % 1;
@@ -144,6 +149,7 @@ export class OnsenWeather {
       const rx = (near ? 34 : 49) * (1 + 0.52 * u + 0.28 * sin(seed * 4));
       const ry = (near ? 7 : 10) + u * (near ? 10 : 17);
       g.globalAlpha =
+        weight *
         (0.048 + 0.08 * s.build + 0.04 * s.peak) *
         smooth(0, 0.14, u) *
         (1 - smooth(0.25, 1 - 0.18 * s.drive, u));

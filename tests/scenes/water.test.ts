@@ -79,3 +79,16 @@ it('replaces the oldest ring at capacity and expires all hidden ripples in one s
   ripples.render(ctx, SOURCES, () => 0);
   expect(spies.ellipse).toHaveBeenCalledTimes(2);
 });
+
+it('keeps the same phase and position for surviving reflection strokes', () => {
+  const water = new WaterReflection(MIRROR);
+  const strokes = (layers: number) => {
+    const { ctx, spies } = fakeContext();
+    water.streak(ctx, 100, 96, 4, '#fff', 0.4, 10, 1, layers);
+    return spies.fillRect.mock.calls;
+  };
+  const full = strokes(2);
+  expect(full).toHaveLength(8);
+  expect(strokes(1)).toEqual(full.filter((_, i) => i % 2 === 0));
+  expect(strokes(0)).toEqual(full.filter((_, i) => i % 4 === 0));
+});

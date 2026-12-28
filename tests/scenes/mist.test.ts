@@ -92,3 +92,16 @@ describe('Mist', () => {
     expect(ctx.imageSmoothingEnabled).toBe(true);
   });
 });
+
+it('fades fog wisps before skipping their stamps without moving the base layer', () => {
+  const { ctx, mist, stamp } = setup();
+  mist.fog(ctx, fog);
+  const full = stamp.mock.calls.slice();
+  stamp.mockClear();
+  mist.fog(ctx, { ...fog, wispAlpha: 0.5 });
+  expect(stamp.mock.calls[2][5]).toBeCloseTo(full[2][5] / 2);
+  stamp.mockClear();
+  mist.fog(ctx, { ...fog, wispAlpha: 0 });
+  expect(stamp.mock.calls).toHaveLength(8);
+  expect(stamp.mock.calls[0].slice(1)).toEqual(full[0].slice(1));
+});

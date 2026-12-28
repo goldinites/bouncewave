@@ -113,6 +113,7 @@ interface ResortFrame extends BackgroundFrame {
 export class OnsenBackground implements Background {
   public readonly scene = 'onsen';
   public readonly overlayTint = 0.32;
+  public readonly adaptiveDetail = true;
   public readonly steadyTint = true;
   private readonly weather = new OnsenWeather();
   private readonly stage = new OnsenHeat();
@@ -249,6 +250,7 @@ export class OnsenBackground implements Background {
     if (this.reduced?.matches) frame = { ...frame, pulse: 0 };
     const { pulse, climax, celebration, laserIntensity } = frame;
     const heat = Math.max(climax, celebration, this.flash);
+    this.stage.setDetail(frame.detailReduction ?? 0);
     this.stage.sample(heat, !!this.reduced?.matches);
     const lights = LIGHT_INTENSITY_FLOOR + (1 - LIGHT_INTENSITY_FLOOR) * laserIntensity;
     const neon = clamp(0.6 + pulse * 0.098 + this.flash * 0.12, 0, 1.4);
@@ -266,8 +268,17 @@ export class OnsenBackground implements Background {
   private animateBank({ ctx, lights, neon }: ResortFrame, plan: Plan, b: number): void {
     const { bank, hotel, door } = plan;
     const scale = this.layers.scale;
-    for (const [x, y] of plan.glows)
-      this.lighting.stamp(ctx, this.glows.amber, b + x, y, 14, 0.18 * lights, true);
+    if (this.stage.fine > 0)
+      for (const [x, y] of plan.glows)
+        this.lighting.stamp(
+          ctx,
+          this.glows.amber,
+          b + x,
+          y,
+          14,
+          0.18 * lights * this.stage.fine,
+          true,
+        );
     const hall = plan.hall;
     this.league.hall(ctx, b + hall.x, hall.y, hall.w, hall.h, this.stage.indoor);
     const signX = b + hotel.x + hotel.w * 0.39;
@@ -356,6 +367,7 @@ export class OnsenBackground implements Background {
       width: plan.width,
       top: plan.bank + 22,
       edgeDrop: plan.height * 0.09,
+      wispAlpha: this.stage.fine,
     });
   }
 
@@ -485,7 +497,18 @@ export class OnsenBackground implements Background {
     const { height: H, bank, hotel, door, spout, reflection } = plan;
     reflection.render(ctx, this.layers.cached(PLANES.bank), b, time, 1 + 0.75 * this.stage.drive);
     const neonA = Math.min(1, neon);
-    reflection.streak(ctx, b + hotel.x + hotel.w / 2, H, 24, PAL.PINK, 0.45 * neonA, 60, time);
+    const detail = this.stage.fine + this.stage.secondary;
+    reflection.streak(
+      ctx,
+      b + hotel.x + hotel.w / 2,
+      H,
+      24,
+      PAL.PINK,
+      0.45 * neonA,
+      60,
+      time,
+      detail,
+    );
     reflection.streak(
       ctx,
       b + hotel.x + hotel.w + 2 + plan.signCell / 2,
@@ -495,8 +518,19 @@ export class OnsenBackground implements Background {
       0.3 * neonA,
       18,
       time,
+      detail,
     );
-    reflection.streak(ctx, b + door.x + door.w / 2, H, 24, PAL.WINDOW_WARM, 0.3 * lights, 16, time);
+    reflection.streak(
+      ctx,
+      b + door.x + door.w / 2,
+      H,
+      24,
+      PAL.WINDOW_WARM,
+      0.3 * lights,
+      16,
+      time,
+      detail,
+    );
     this.ripples.render(ctx, plan.rippleSources, this.layerOffset);
 
     ctx.globalAlpha = 0.7;

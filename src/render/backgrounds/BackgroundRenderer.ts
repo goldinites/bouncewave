@@ -146,6 +146,12 @@ export class BackgroundRenderer {
     this.setScale(scale);
   }
 
+  public detailReduction = 0;
+  public get adaptiveScene() {
+    const visible = this.engine.visible;
+    return visible?.adaptiveDetail && !this.isSurfing ? visible.scene : undefined;
+  }
+
   /** The actual channel can differ from the destination while surfing. */
   public get displayedScene(): string {
     return this.engine.visible?.scene ?? 'mystery';
@@ -403,7 +409,15 @@ export class BackgroundRenderer {
       target.save();
       target.translate(0, roll);
     }
-    background.render({ ...mood, ctx: target, spectrum: this.spectrum, pulse, time, isRotated });
+    background.render({
+      ...mood,
+      detailReduction: this.adaptiveScene ? this.detailReduction : 0,
+      ctx: target,
+      spectrum: this.spectrum,
+      pulse,
+      time,
+      isRotated,
+    });
     if (roll > 0) target.restore();
 
     // On every beat the dark veil over the backdrop lifts a little: the whole picture breathes with

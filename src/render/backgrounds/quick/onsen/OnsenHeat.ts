@@ -5,6 +5,13 @@ export function smooth(a: number, b: number, n: number) {
 }
 // Integrate rates so changes in rally intensity never rewind a moving object.
 export class OnsenHeat {
+  // Preserve the main silhouettes and fade secondary work in two independent groups.
+  fine = 1;
+  secondary = 1;
+  setDetail(reduction: number) {
+    this.fine = 1 - smooth(0, 1, reduction);
+    this.secondary = 1 - smooth(1, 2, reduction);
+  }
   heat = 0;
   build = 0;
   drive = 0;

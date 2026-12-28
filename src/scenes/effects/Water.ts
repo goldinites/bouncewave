@@ -78,17 +78,21 @@ export class WaterReflection {
     alpha: number,
     width: number,
     time: number,
+    layers = 2,
   ): void {
     const { line } = this.options;
     ctx.save();
     ctx.fillStyle = color;
-    for (let y = line + gap; y < bottom; y += 4) {
+    // Thin the same moving strokes in place so the reflection never changes phase.
+    for (let y = line + gap, i = 0; y < bottom; y += 4, i++) {
+      const weight = i % 2 ? Math.max(0, layers - 1) : i % 4 ? Math.min(1, layers) : 1;
+      if (!weight) continue;
       const k = (y - line) / (bottom - line);
       const w =
         width *
         (0.6 + k) *
         (0.52 + 0.37 * Math.sin(y * 0.5 + time * 3) + 0.11 * Math.sin(y * 11.4));
-      ctx.globalAlpha = alpha * (1 - k * 0.7);
+      ctx.globalAlpha = alpha * (1 - k * 0.7) * weight;
       ctx.fillRect(x - w / 2 + Math.sin(y * 0.3 + time * 2) * 3, y, w, 1.6);
     }
     ctx.restore();

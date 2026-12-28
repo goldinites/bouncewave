@@ -1,3 +1,4 @@
+import { OnsenBackground } from '@/render/backgrounds/quick/onsen/OnsenBackground';
 import { Mock, afterEach, describe, expect, it, vi } from 'vitest';
 import { Ball } from '@/match/physics/Ball';
 import { CourtConditions } from '@/match/physics/court';
@@ -105,6 +106,27 @@ const baseFrame = ({ court, hud, drama }: FrameOverrides = {}): RenderFrame => {
 };
 
 describe('Renderer', () => {
+  it('sends a gradual detail reduction only to the active resort without resizing the court', () => {
+    const { renderer, canvas } = makeRenderer();
+    const draw = vi.spyOn(OnsenBackground.prototype, 'render');
+    try {
+      renderer.pinBackground('onsen');
+      renderer.render(baseFrame(), 0.016);
+      const width = canvas.width;
+      for (let i = 0; i < 127; i++) expect(renderer.trackFrameTime(25)).toBe(false);
+      renderer.render(baseFrame(), 0.016);
+      expect(draw.mock.calls.at(-1)?.[0].detailReduction).toBeCloseTo(0.5);
+      expect(canvas.width).toBe(width);
+      renderer.setLook('classic');
+      renderer.trackFrameTime(16);
+      renderer.setLook('neon');
+      renderer.render(baseFrame(), 0.016);
+      expect(draw.mock.calls.at(-1)?.[0].detailReduction).toBe(0);
+    } finally {
+      draw.mockRestore();
+      renderer.dispose();
+    }
+  });
   afterEach(() => {
     document.body.innerHTML = '';
   });

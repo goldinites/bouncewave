@@ -20,14 +20,14 @@ export class OnsenSlope {
     this.gondolas.advance(dt, 1 + heat);
   }
   chase(g: CanvasRenderingContext2D, p: Plan, x: number, s: OnsenHeat) {
-    if (!s.build) return;
+    if (!s.build || !s.secondary) return;
     const time = s.time;
     g.save();
     g.translate(x, 0);
     for (let i = 0; i < 3; i++) {
       const u = (s.travel / PISTE.DESCENT + i / 3) % 1;
       p.lamps.forEach(([lx, ly], j) => {
-        const a = s.build * unit(1 - Math.abs(u - j / p.lamps.length) * 6);
+        const a = s.build * s.secondary * unit(1 - Math.abs(u - j / p.lamps.length) * 6);
         if (a <= 0.01) return;
         this.lighting.stamp(g, this.glows.amber, lx, ly, 16, 0.55 * a, true);
         g.globalAlpha = a * 0.92;
@@ -38,7 +38,7 @@ export class OnsenSlope {
     for (let j = 0; j < 36; j++) {
       const lx = (j * p.planeWidth) / 35;
       const a = unit(1 - Math.abs(j - ((time * 0.32) % 1) * 44 + 4) / 4);
-      g.globalAlpha = s.peak * (0.12 + 0.75 * a);
+      g.globalAlpha = s.peak * s.secondary * (0.12 + 0.75 * a);
       g.fillStyle = '#81ebd7';
       g.fillRect(lx - 1.4, cableY(p, lx) - 0.8, 2.8, 1.8);
     }

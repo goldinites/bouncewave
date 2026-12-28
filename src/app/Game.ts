@@ -661,8 +661,11 @@ export class Game {
 
   private runFrame(timestamp: number): void {
     this.fpsMeter.tick(timestamp);
+    const isPaused = this.flow.phase === 'paused';
     if (
-      this.renderer.trackFrameTime(timestamp - this.lastTimestamp) ||
+      (!isPaused &&
+        !document.hidden &&
+        this.renderer.trackFrameTime(timestamp - this.lastTimestamp)) ||
       this.renderer.scene !== this.debugScene
     ) {
       this.showDebugDetail();
@@ -672,7 +675,6 @@ export class Game {
     this.lastTimestamp = timestamp;
 
     // Everything freezes while paused; only the menu dimming keeps its own clock
-    const isPaused = this.flow.phase === 'paused';
     if (!isPaused) {
       this.effects.beforeSimulation(realDt, this.flow);
       // Match-point slow motion scales the simulation, not the screen effects

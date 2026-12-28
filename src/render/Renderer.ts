@@ -161,7 +161,12 @@ export class Renderer {
    * @returns true when the canvas resolution changed
    */
   public trackFrameTime(frameMs: number): boolean {
-    if (!this.resolution.tick(frameMs)) return false;
+    const changed = this.resolution.tick(
+      frameMs,
+      this.look === 'neon' ? this.background.adaptiveScene : undefined,
+    );
+    this.background.detailReduction = this.resolution.detailReduction;
+    if (!changed) return false;
     this.fitToDisplay();
     return true;
   }

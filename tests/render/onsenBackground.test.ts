@@ -13,6 +13,7 @@ const renderFrame = (
   isRotated: boolean,
   celebration = 0,
   pylons?: number[],
+  detailReduction = 0,
 ) => {
   const { ctx, spies } = fakeContext();
   if (pylons)
@@ -32,6 +33,7 @@ const renderFrame = (
     laserIntensity: 1,
     climax: 0,
     celebration,
+    detailReduction,
   });
   return spies;
 };
@@ -39,6 +41,26 @@ const renderFrame = (
 const ball = (drawX: number, drawY: number) => ({ drawX, drawY });
 
 describe('OnsenBackground', () => {
+  it.each([false, true])(
+    'keeps the rally and the hotel while thinning secondary effects (portrait %s)',
+    (portrait) => {
+      const scene = new OnsenBackground(seededRandom(17));
+      const draw = (level: number) => {
+        const spies = renderFrame(scene, portrait, 1, undefined, level);
+        expect(spies.strokeText).toHaveBeenCalledWith('HOTEL SARU', 0, 0);
+        const ball = spies.ellipse.mock.calls.find(([, , r]) => r === 2.35);
+        expect(ball).toBeDefined();
+        return { ball, rects: spies.fillRect.mock.calls.length };
+      };
+      const full = draw(0),
+        medium = draw(1),
+        low = draw(2);
+      expect(medium.rects).toBeLessThan(full.rects);
+      expect(low.rects).toBeLessThan(medium.rects);
+      expect(low.ball).toEqual(full.ball);
+      expect(draw(0)).toEqual(full);
+    },
+  );
   it('raises steam and wind before the aurora and never rewinds the animation on cooling', () => {
     const heat = new OnsenHeat();
     heat.sample(0.65, false);
