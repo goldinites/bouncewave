@@ -18,6 +18,11 @@ if (
 function summary(rows) {
   const sorted = rows.map((r) => r.interval).sort((a, b) => a - b);
   const percentile = (p) => sorted[Math.ceil(sorted.length * p) - 1]?.toFixed(1);
+  const median = (key) =>
+    rows
+      .map((r) => r[key])
+      .sort((a, b) => a - b)
+      [Math.ceil(rows.length / 2) - 1]?.toFixed(2);
   return {
     frames: rows.length,
     p95: percentile(0.95),
@@ -25,6 +30,9 @@ function summary(rows) {
     max: percentile(1),
     over25: rows.filter((r) => r.interval > 25).length,
     over50: rows.filter((r) => r.interval > 50).length,
+    workP50: median('work'),
+    postP50: median('postMs'),
+    splitFrames: rows.filter((r) => r.splitPx > 0).length,
   };
 }
 
@@ -55,6 +63,7 @@ async function measure(browser, base, portrait, run) {
     console.info(file, {
       rally: summary(rally),
       resize: summary(rows.filter((r) => r.resized)),
+      plain: impact('plain'),
       perfect: impact('perfect'),
       power: impact('power'),
       peakCacheMiB: (Math.max(...rows.map((r) => r.bytes)) / 1048576).toFixed(2),

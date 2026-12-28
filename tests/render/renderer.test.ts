@@ -7,6 +7,7 @@ import { Paddle } from '@/match/paddles/Paddle';
 import { ParticleSystem } from '@/fx/ParticleSystem';
 import { EntityRenderer } from '@/render/court/EntityRenderer';
 import { Renderer } from '@/render/Renderer';
+import { PostEffects } from '@/render/pipeline/PostEffects';
 import { ModifierRenderer } from '@/render/court/ModifierRenderer';
 import { SkillRenderer } from '@/render/court/SkillRenderer';
 import { CourtView, DramaView, HudView, RenderFrame } from '@/render/scene';
@@ -106,6 +107,41 @@ const baseFrame = ({ court, hud, drama }: FrameOverrides = {}): RenderFrame => {
 };
 
 describe('Renderer', () => {
+  it.each(['onsen', 'lasers'] as const)(
+    'cancels the colour split when %s drops quality and only starts a new one after recovery',
+    (scene) => {
+      const { renderer, canvas } = makeRenderer();
+      const post = vi.spyOn(PostEffects.prototype, 'apply').mockImplementation(() => {});
+      const draw = () => {
+        renderer.render(baseFrame(), 0.016);
+        return post.mock.lastCall?.[1].aberration;
+      };
+      try {
+        renderer.pinBackground(scene);
+        const width = canvas.width;
+        renderer.addAberration(5, 0.18);
+        expect(draw()).toBe(5);
+        // The resort fades detail first. Lasers can only lower the output resolution.
+        for (let i = 0; i < 127; i++) renderer.trackFrameTime(25);
+        if (scene === 'onsen') expect(canvas.width).toBe(width);
+        else expect(canvas.width).toBeLessThan(width);
+        expect(draw()).toBe(0);
+        renderer.addAberration(4, 0.25);
+        expect(draw()).toBe(0);
+        // Advance the adaptive clock alone so a suspended split would still be alive.
+        for (let i = 0; i < 700; i++) renderer.trackFrameTime(16);
+        expect(draw()).toBe(0);
+        renderer.addAberration(4, 0.25);
+        expect(draw()).toBe(4);
+        renderer.update(0.125, baseFrame());
+        expect(draw()).toBeCloseTo(2);
+      } finally {
+        post.mockRestore();
+        renderer.dispose();
+      }
+    },
+  );
+
   it('keeps the original background cache scale when the court resolution drops', () => {
     const { renderer, canvas } = makeRenderer(629);
     const draw = vi.spyOn(OnsenBackground.prototype, 'render');
@@ -211,6 +247,19 @@ describe('Renderer', () => {
       renderer.addFlash(1.0);
       renderer.render(baseFrame(), 0.016);
       expect(ctx.fillStyle).not.toMatch(/^rgba\(255, 255, 255,/);
+    });
+
+    it('never splits the colours even at full resolution', () => {
+      preferReducedMotion();
+      const { renderer } = makeRenderer();
+      const post = vi.spyOn(PostEffects.prototype, 'apply').mockImplementation(() => {});
+      try {
+        renderer.addAberration(5, 0.18);
+        renderer.render(baseFrame(), 0.016);
+        expect(post.mock.lastCall?.[1].aberration).toBe(0);
+      } finally {
+        renderer.dispose();
+      }
     });
 
     it("doesn't shake or zoom the camera", () => {

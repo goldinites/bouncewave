@@ -173,6 +173,8 @@ export class Renderer {
       this.look === 'neon' ? this.background.adaptiveScene : undefined,
     );
     this.background.detailReduction = this.resolution.detailReduction;
+    // Cancel a running split so recovery cannot bring it back halfway through a shot.
+    if (this.aberration.left > 0 && !this.canSplitColors) this.aberration.left = 0;
     if (!changed) return false;
     this.fitToDisplay();
     return true;
@@ -245,9 +247,19 @@ export class Renderer {
     this.impactFrame = Math.max(this.impactFrame, duration);
   }
 
+  // Splitting the red channel copies the whole court even for a subpixel offset.
+  private get canSplitColors(): boolean {
+    return (
+      this.showsEffects &&
+      !this.reducedMotion.matches &&
+      this.resolution.isAtBest &&
+      this.resolution.detailReduction === 0
+    );
+  }
+
   /** A big moment splits the picture's colours `px` apart, closing over `duration` s. */
   public addAberration(px: number, duration: number): void {
-    if (!this.showsEffects || this.reducedMotion.matches) return;
+    if (!this.canSplitColors) return;
     if (this.aberration.left > 0 && this.aberrationNow() > px) return;
     Object.assign(this.aberration, { px, duration, left: duration });
   }
@@ -436,7 +448,7 @@ export class Renderer {
     state.kick.x = this.kick.x * push;
     state.kick.y = this.kick.y * push;
     state.isImpactFrame = this.impactFrame > 0;
-    // The bloom is the first thing to go when frames run slow, before any sharpness is
+    // Bloom follows the court resolution, independently of background detail.
     state.bloom = this.resolution.isAtBest;
     state.aberration = this.aberrationNow();
     state.mood = this.mood.current(frame.drama.climax);

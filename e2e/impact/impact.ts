@@ -82,6 +82,7 @@ const { firstTo, STANDARD_RULES } = await import('@/match/rules/rules');
 const { EffectsDirector } = await import('@/fx/EffectsDirector');
 const { ParticleSystem } = await import('@/fx/ParticleSystem');
 const { Renderer } = await import('@/render/Renderer');
+const { PostEffects } = await import('@/render/pipeline/PostEffects');
 const { gameFont } = await import('@/shared/fonts');
 const { COLORS } = await import('@/shared/palette');
 const { ScriptedController } = await import('../shared/ScriptedController');
@@ -280,6 +281,16 @@ async function measureRally({ scene, portrait }: { scene: string; portrait: bool
   const clock = new FixedStep();
   const next = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
   const rows = [];
+  // Only this standalone page needs timers around post-processing. Keep them out of the game.
+  const apply = PostEffects.prototype.apply;
+  let postMs: number;
+  let splitPx: number;
+  PostEffects.prototype.apply = function (ctx, state) {
+    splitPx = state.aberration;
+    const start = performance.now();
+    apply.call(this, ctx, state);
+    postMs = performance.now() - start;
+  };
   let timestamp = await next();
   let interval = FRAME * 1000;
   let hit = 'serve';
@@ -303,6 +314,7 @@ async function measureRally({ scene, portrait }: { scene: string; portrait: bool
       }
       refreshFrame();
       renderer.update(dt, frame);
+      postMs = splitPx = 0;
       renderer.render(frame, dt);
       const work = performance.now() - start;
       const now = await next();
@@ -312,6 +324,8 @@ async function measureRally({ scene, portrait }: { scene: string; portrait: bool
         age,
         interval,
         work,
+        postMs,
+        splitPx,
         resized,
         ratio: renderer.pixelRatio,
         bytes: renderer.backgroundCacheBytes,
@@ -323,6 +337,7 @@ async function measureRally({ scene, portrait }: { scene: string; portrait: bool
     if (!ended() || hit !== 'power') throw new Error('Rally did not finish with Overdrive');
     return rows;
   } finally {
+    PostEffects.prototype.apply = apply;
     renderer.dispose();
   }
 }
