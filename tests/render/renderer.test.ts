@@ -106,6 +106,25 @@ const baseFrame = ({ court, hud, drama }: FrameOverrides = {}): RenderFrame => {
 };
 
 describe('Renderer', () => {
+  it('keeps the original background cache scale when the court resolution drops', () => {
+    const { renderer, canvas } = makeRenderer(629);
+    const draw = vi.spyOn(OnsenBackground.prototype, 'render');
+    try {
+      renderer.pinBackground('onsen');
+      renderer.render(baseFrame(), 0.016);
+      const width = canvas.width;
+      const scale = draw.mock.lastCall?.[0].cacheScale;
+      expect(scale).toBeGreaterThan(0);
+      for (let i = 0; i < 400 && canvas.width === width; i++) renderer.trackFrameTime(25);
+      expect(canvas.width).toBeLessThan(width);
+      renderer.render(baseFrame(), 0.016);
+      expect(draw.mock.lastCall?.[0].cacheScale).toBe(scale);
+    } finally {
+      draw.mockRestore();
+      renderer.dispose();
+    }
+  });
+
   it('sends a gradual detail reduction only to the active resort without resizing the court', () => {
     const { renderer, canvas } = makeRenderer();
     const draw = vi.spyOn(OnsenBackground.prototype, 'render');

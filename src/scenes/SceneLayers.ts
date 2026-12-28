@@ -13,11 +13,11 @@ export function newCanvas(width: number, height: number): HTMLCanvasElement | nu
   return canvas.getContext('2d') ? canvas : null;
 }
 
-/** The background's scale in canvas pixels per game unit, from the transform it is drawn under. */
+/** Standalone previews use the scale of their drawing surface. */
 function scaleOf(ctx: CanvasRenderingContext2D): number {
   const transform = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
   if (!transform || typeof transform.a !== 'number') return 1;
-  return clamp(Math.round(Math.hypot(transform.a, transform.b) * 100) / 100, 0.25, MAX_CACHE_SCALE);
+  return Math.hypot(transform.a, transform.b);
 }
 
 export interface SceneLayout {
@@ -68,7 +68,7 @@ function drawStill<P extends SceneLayout>(
   paint: (ctx: CanvasRenderingContext2D, plan: P) => void,
 ): void {
   if (cached) {
-    // On whole pixels of its canvas, so the copy is a plain one, never filtered
+    // Snap to the source grid even when the destination is downsampled.
     const { scale } = cached;
     const left = Math.round(x * scale) / scale;
     ctx.drawImage(cached.canvas, left, cached.top, plan.planeWidth, cached.height);
@@ -152,8 +152,13 @@ export class SceneLayers<P extends SceneLayout, F extends BackgroundFrame = Back
     this.current = undefined;
   }
 
-  prepare(ctx: CanvasRenderingContext2D, portrait: boolean, count = this.stills.length): P {
-    const scale = scaleOf(ctx);
+  prepare(
+    ctx: CanvasRenderingContext2D,
+    portrait: boolean,
+    count = this.stills.length,
+    cacheScale = scaleOf(ctx),
+  ): P {
+    const scale = clamp(Math.round(cacheScale * 100) / 100, 0.25, MAX_CACHE_SCALE);
     const plan = portrait ? this.portrait : this.landscape;
     if (this.current !== plan || this.resolution !== scale) {
       this.releaseCache();
@@ -187,7 +192,7 @@ export class SceneLayers<P extends SceneLayout, F extends BackgroundFrame = Back
 
   render(frame: F): void {
     const { ctx, time, isRotated } = frame;
-    const plan = this.prepare(ctx, isRotated);
+    const plan = this.prepare(ctx, isRotated, this.stills.length, frame.cacheScale);
     this.pan = Math.sin(time * this.view.DRIFT_RATE) * this.view.DRIFT + this.lean * this.view.LEAN;
     ctx.save();
     if (isRotated) {

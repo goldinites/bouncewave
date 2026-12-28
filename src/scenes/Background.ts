@@ -19,6 +19,8 @@ export type BackdropBall = Readonly<{ drawX: number; drawY: number }> | null;
 
 /** What a background needs to draw one frame. */
 export interface BackgroundFrame extends BackgroundMood {
+  /** Pixels per game unit for stills, independent of the adaptive output resolution. */
+  cacheScale?: number;
   /** Zero at full detail, one at medium and two at low, including intermediate fades. */
   detailReduction?: number;
   ctx: CanvasRenderingContext2D;
@@ -53,7 +55,7 @@ export interface Background {
   resume?(seconds: number): void;
 
   /** Prepare one part of a known upcoming scene before it comes on screen. */
-  prepareNext?(ctx: CanvasRenderingContext2D, portrait: boolean): void;
+  prepareNext?(ctx: CanvasRenderingContext2D, portrait: boolean, cacheScale?: number): void;
 
   /** Drop rebuildable pixel storage without losing the layout or animation state. */
   releaseCache?(): void;

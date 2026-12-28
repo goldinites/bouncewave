@@ -98,6 +98,7 @@ export class BackgroundRenderer {
 
   private layer: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null = null;
   private layerScale = 0;
+  private cacheScale?: number;
   /**
    * The backgrounds a quick match may get, by index: the pickable ones. The challenges' own are
    * shown only when a match asks for them by name, never dealt nor flicked past.
@@ -121,7 +122,8 @@ export class BackgroundRenderer {
    * Canvas pixels per game unit for the background layer; 0 (the default) draws the background
    * straight onto the scene instead.
    */
-  public setScale(scale: number): void {
+  public setScale(scale: number, cacheScale?: number): void {
+    this.cacheScale = cacheScale;
     if (scale === this.layerScale) return;
     this.layerScale = scale;
 
@@ -143,7 +145,7 @@ export class BackgroundRenderer {
     if (this.layerScale <= 0) return;
     const scale = this.layerScale;
     this.layerScale = 0;
-    this.setScale(scale);
+    this.setScale(scale, this.cacheScale);
   }
 
   public detailReduction = 0;
@@ -398,7 +400,7 @@ export class BackgroundRenderer {
     if (surf && !isMystery && this.surf) {
       const next = Math.floor(this.surf.age / CHANNEL_SURF.STEP) + 1;
       const upcoming = this.surf.channels[next];
-      if (upcoming !== undefined) this.engine.prepare(upcoming, target, isRotated);
+      if (upcoming !== undefined) this.engine.prepare(upcoming, target, isRotated, this.cacheScale);
     }
 
     // At each switch the picture rolls down a little and settles, as an old set's would
@@ -412,6 +414,7 @@ export class BackgroundRenderer {
     background.render({
       ...mood,
       detailReduction: this.adaptiveScene ? this.detailReduction : 0,
+      cacheScale: this.cacheScale,
       ctx: target,
       spectrum: this.spectrum,
       pulse,

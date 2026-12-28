@@ -566,7 +566,7 @@ export class OnsenBackground implements Background {
     this.bathers.releaseCache();
   }
 
-  public prepareNext(ctx: CanvasRenderingContext2D, portrait: boolean): void {
-    this.weather.prepare(this.layers.prepare(ctx, portrait, 1));
+  public prepareNext(ctx: CanvasRenderingContext2D, portrait: boolean, cacheScale?: number): void {
+    this.weather.prepare(this.layers.prepare(ctx, portrait, 1, cacheScale));
   }
 }

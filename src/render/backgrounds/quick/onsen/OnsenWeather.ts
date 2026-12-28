@@ -5,12 +5,13 @@ import { skyline } from '@/render/backgrounds/quick/onsen/OnsenMountains';
 import { OnsenHeat, smooth } from '@/render/backgrounds/quick/onsen/OnsenHeat';
 type Brush = CanvasRenderingContext2D;
 const { sin, cos, PI: pi } = Math;
-function aurora(p: Plan, band: number) {
+// Spread thousands of blended strokes over the lead-in to the first long rally.
+const AURORA = { BANDS: 2, STROKES_PER_FRAME: 48 } as const;
+function* aurora(p: Plan, band: number, canvas: HTMLCanvasElement) {
   const w = p.planeWidth + 160,
-    canvas = newCanvas(w, 240),
-    g = canvas?.getContext('2d'),
+    g = canvas.getContext('2d'),
     rand = seededRandom(141 + band);
-  if (!g) return null;
+  if (!g) return;
   const sc = p.isPortrait ? 1.38 : 1;
   const ink = g.createLinearGradient(0, -110, 0, 10);
   const palette = band
@@ -19,6 +20,7 @@ function aurora(p: Plan, band: number) {
   [0, 0.38, 0.76, 0.915, 1].forEach((stop, i) => ink.addColorStop(stop, palette[i]));
   g.fillStyle = ink;
   g.globalCompositeOperation = 'screen';
+  let strokes = 0;
   for (let i = -190; i < w * 2 + 190; i++) {
     const t = i * 0.5,
       u = t / w,
@@ -32,8 +34,8 @@ function aurora(p: Plan, band: number) {
       (0.33 + 0.095 * cos(f) + 0.08 * sin(f * 4) + 0.04 * sin(f * 18)) * (0.48 + 0.52 * rand());
     g.setTransform(1, 0, 0.24 + 0.11 * sin(a), length, x, y);
     g.fillRect(0, -110, 1.35, 120);
+    if (++strokes % AURORA.STROKES_PER_FRAME === 0) yield;
   }
-  return canvas;
 }
 function puff() {
   const canvas = newCanvas(96, 96),
@@ -54,9 +56,21 @@ export class OnsenWeather {
   private cold?: HTMLCanvasElement;
   private cloud?: HTMLCanvasElement | null;
   private readonly curtains: (HTMLCanvasElement | null)[] = [];
-  prepare(p: Plan) {
-    if (!this.curtains.length && typeof Path2D !== 'undefined' && !!Path2D.prototype.moveTo)
-      this.curtains.push(aurora(p, 0), aurora(p, 1));
+  private painting?: Generator<void>;
+  prepare(p: Plan, finish = false) {
+    if (typeof Path2D === 'undefined' || !Path2D.prototype.moveTo) return;
+    // A direct entry at peak heat still needs the complete image on its first frame.
+    while (this.painting || this.curtains.length < AURORA.BANDS) {
+      if (!this.painting) {
+        const band = this.curtains.length;
+        const canvas = newCanvas(p.planeWidth + 160, 240);
+        this.curtains.push(canvas);
+        if (!canvas) continue;
+        this.painting = aurora(p, band, canvas);
+      }
+      if (this.painting.next().done) this.painting = undefined;
+      if (!finish) break;
+    }
   }
   get cacheBytes() {
     let bytes = this.cloud ? this.cloud.width * this.cloud.height * 4 : 0;
@@ -65,6 +79,7 @@ export class OnsenWeather {
     return bytes;
   }
   release() {
+    this.painting = undefined;
     this.path = undefined;
     if (this.cold) this.cold.width = this.cold.height = 0;
     this.cold = undefined;
@@ -92,6 +107,7 @@ export class OnsenWeather {
     return cold;
   }
   night(g: Brush, p: Plan, x: number, s: OnsenHeat, source: CachedPlane | null | undefined) {
+    this.prepare(p, s.peak > 0);
     if (!s.build || typeof Path2D === 'undefined' || !Path2D.prototype.moveTo) return;
     const path = (this.path ??= skyline(p)),
       time = s.time * 0.5;
@@ -109,7 +125,6 @@ export class OnsenWeather {
     g.fillStyle = '#061943';
     g.fillRect(0, 0, w, p.horizon + 80);
     if (s.peak > 0) {
-      this.prepare(p);
       const [first, second] = this.curtains;
       if (first && second) {
         g.globalCompositeOperation = 'screen';

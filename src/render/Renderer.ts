@@ -26,6 +26,9 @@ const MAX_PIXEL_RATIO = 2;
 // The background is drawn at this share of the scene's resolution (about half the pixels), but
 // never below one canvas pixel per CSS pixel unless the scene itself is
 const BACKGROUND_RESOLUTION = 0.7;
+function backgroundRatio(ratio: number): number {
+  return Math.max(Math.min(ratio, 1), ratio * BACKGROUND_RESOLUTION);
+}
 // The offscreen canvases are rebuilt once the canvas has kept its size this long
 const RESIZE_SETTLE_MS = 500;
 
@@ -50,9 +53,8 @@ export class Renderer {
   /** Set by the ResizeObserver; the canvas is refitted on the next frame, at most once. */
   private needsFit = false;
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
-  private readonly resolution = new AdaptiveResolution(
-    Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO),
-  );
+  private readonly maxRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  private readonly resolution = new AdaptiveResolution(this.maxRatio);
 
   private readonly background = new BackgroundRenderer();
   private readonly mood = new BackdropMood();
@@ -132,7 +134,8 @@ export class Renderer {
 
   public fitToDisplay(): void {
     const ratio = this.resolution.pixelRatio;
-    const width = Math.round(this.canvas.clientWidth * ratio);
+    const displayWidth = this.canvas.clientWidth;
+    const width = Math.round(displayWidth * ratio);
     const height = Math.round(this.canvas.clientHeight * ratio);
 
     // Assigning a size reallocates the canvas even when it is the same one
@@ -141,8 +144,12 @@ export class Renderer {
 
     this.scale = this.canvas.width / COURT.WIDTH;
 
-    const backgroundRatio = Math.max(Math.min(ratio, 1), ratio * BACKGROUND_RESOLUTION);
-    this.background.setScale((this.scale * backgroundRatio) / ratio);
+    // Keep painted scenery at the sharpest background size across adaptive steps.
+    const maxWidth = Math.round(displayWidth * this.maxRatio);
+    this.background.setScale(
+      (this.scale * backgroundRatio(ratio)) / ratio,
+      Math.round((maxWidth * backgroundRatio(this.maxRatio)) / this.maxRatio) / COURT.WIDTH,
+    );
   }
 
   /** Reallocates the background layer and the sprites, in case iOS failed to during a resize. */

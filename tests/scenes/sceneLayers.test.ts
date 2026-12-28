@@ -46,6 +46,49 @@ describe('SceneLayers', () => {
     expect([layers.focusX, layers.focusY, layers.offset(1)]).toEqual([187.5, 300, -17]);
   });
 
+  it('keeps prewarmed planes and sprites across output changes until rotation or eviction', () => {
+    const { ctx, spies } = fakeContext();
+    const canvases = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(ctx as unknown as RenderingContext);
+    try {
+      const bank = { rows: () => [10, 30], paint: vi.fn() };
+      const front = { rows: () => [30, 40], paint: vi.fn() };
+      const sprites = { prepare: vi.fn(), release: vi.fn() };
+      const layers = new SceneLayers(
+        layout,
+        view,
+        [
+          { depth: 0, still: bank },
+          { depth: 1, still: front },
+        ],
+        sprites,
+      );
+      layers.prepare(ctx, false, 1, 1.5);
+      const source = layers.cached(bank);
+      expect(source?.scale).toBe(1.5);
+      expect(front.paint).not.toHaveBeenCalled();
+      const draw = { ...frame(), ctx, cacheScale: 1.5 };
+      for (const a of [1, 0.75, 1.5]) {
+        spies.getTransform.mockReturnValue({ a, b: 0 });
+        layers.render(draw);
+        expect(layers.cached(bank)).toBe(source);
+      }
+      expect(bank.paint).toHaveBeenCalledOnce();
+      expect(front.paint).toHaveBeenCalledOnce();
+      expect(sprites.prepare).toHaveBeenCalledOnce();
+      expect(sprites.release).not.toHaveBeenCalled();
+      layers.render({ ...draw, isRotated: true });
+      expect(source?.canvas.width).toBe(0);
+      expect(bank.paint).toHaveBeenCalledTimes(2);
+      layers.releaseCache();
+      expect(layers.cacheBytes).toBe(0);
+      expect(sprites.release).toHaveBeenCalledTimes(2);
+    } finally {
+      canvases.mockRestore();
+    }
+  });
+
   it('rebuilds only the painted rows at the new scale and releases the old pixels', () => {
     const { ctx, spies } = fakeContext();
     const canvases = vi
