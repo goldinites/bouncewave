@@ -2,10 +2,20 @@ import { describe, expect, it, vi } from 'vitest';
 import { FallingParticles } from '@/scenes/FallingParticles';
 import { AudioSpectrum } from '@/scenes/AudioSpectrum';
 import { OnsenBackground } from '@/render/backgrounds/OnsenBackground';
+import { seededRandom } from '@/shared/random';
 import { fakeContext } from './helpers/fakeContext';
 
-const renderFrame = (background: OnsenBackground, isRotated: boolean, celebration = 0) => {
+const renderFrame = (
+  background: OnsenBackground,
+  isRotated: boolean,
+  celebration = 0,
+  pylons?: number[],
+) => {
   const { ctx, spies } = fakeContext();
+  if (pylons)
+    spies.fillRect.mockImplementation(() => {
+      if (ctx.fillStyle === '#ff4040') pylons.push(ctx.globalAlpha);
+    });
   spies.createLinearGradient.mockReturnValue({ addColorStop: vi.fn() });
   spies.createRadialGradient.mockReturnValue({ addColorStop: vi.fn() });
   const spectrum = new AudioSpectrum();
@@ -26,6 +36,64 @@ const renderFrame = (background: OnsenBackground, isRotated: boolean, celebratio
 const ball = (drawX: number, drawY: number) => ({ drawX, drawY });
 
 describe('OnsenBackground', () => {
+  it('keeps both seeded layouts through a turn and a cache rebuild', () => {
+    class Resort extends OnsenBackground {
+      layout(portrait: boolean) {
+        const { backCedars, frontCedars, windows } = portrait
+          ? this.layers.portrait
+          : this.layers.landscape;
+        return { backCedars, frontCedars, windows };
+      }
+    }
+    const random = vi.fn(seededRandom(17));
+    const resort = new Resort(random);
+    const reference = new Resort(seededRandom(17));
+    const other = new Resort(seededRandom(18));
+    random.mockClear();
+    for (const portrait of [false, true, false, true]) {
+      renderFrame(resort, portrait);
+      resort.releaseCache();
+      const layout = resort.layout(portrait);
+      expect(layout).toEqual(reference.layout(portrait));
+      expect(layout.frontCedars).not.toEqual(other.layout(portrait).frontCedars);
+      expect(layout.windows).toHaveLength(portrait ? 4 * 6 : 3 * 8);
+      expect(layout.windows[1].x).toBeGreaterThan(layout.windows[0].x);
+    }
+    expect(random).not.toHaveBeenCalled();
+  });
+
+  it('holds cable travel and the light chase with reduced motion, including hidden time', () => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced = vi.spyOn(media, 'matches', 'get').mockReturnValue(true);
+    const query = vi.spyOn(window, 'matchMedia').mockReturnValue(media);
+    try {
+      const resort = new OnsenBackground(seededRandom(19));
+      const sample = () => {
+        const pylons: number[] = [];
+        const frame = renderFrame(resort, false, 0, pylons);
+        const cabins = frame.roundRect.mock.calls.filter(([, , w, h]) => w === 20 && h === 16);
+        expect(cabins).toHaveLength(5);
+        // The camera pans independently of the cable. The height follows the cable alone.
+        expect(pylons.length).toBeGreaterThan(0);
+        return { heights: cabins.map(([, y]) => y), pylons };
+      };
+      const start = sample();
+      resort.advance(1, 1, 1);
+      resort.resume(30);
+      expect(sample()).toEqual(start);
+      reduced.mockReturnValue(false);
+      resort.advance(1, 1, 1);
+      const moving = sample();
+      expect(moving.heights).not.toEqual(start.heights);
+      expect(moving.pylons).not.toEqual(start.pylons);
+      resort.resume(30);
+      expect(sample().pylons).toEqual(moving.pylons);
+    } finally {
+      query.mockRestore();
+      reduced.mockRestore();
+    }
+  });
+
   it('reuses the resort across beats and rebuilds it when the phone turns', () => {
     const { ctx, spies } = fakeContext();
     spies.createLinearGradient.mockReturnValue({ addColorStop: vi.fn() });

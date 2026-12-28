@@ -1,3 +1,4 @@
+import { fillStone, StoneMaterial } from '@/scenes/StoneMaterial';
 import { halo } from '@/scenes/SceneLighting';
 import { mixHexColors, TWO_PI } from '@/shared/math';
 
@@ -32,27 +33,15 @@ export interface Boulder {
   drift: boolean;
 }
 
-interface StonePalette {
-  base: string;
-  shadow: string;
-  facets: readonly [string, string];
-  rimSide: number;
-  snow?: { base: string; shade: string; light: string };
-}
-
 /** A boulder with its snow cap, a highlight on the lit side and icicles under the cap. */
-export function paintBoulder(g: Brush, b: Boulder, palette: StonePalette, light?: string): void {
+export function paintBoulder(g: Brush, b: Boulder, palette: StoneMaterial, light?: string): void {
   const { x, y, rw, rh } = b;
-  const shade = g.createLinearGradient(0, y - rh, 0, y + rh * 0.4);
-  shade.addColorStop(0, mixHexColors(palette.base, '#ffffff', 0.08));
-  shade.addColorStop(1, palette.shadow);
-  g.fillStyle = shade;
   g.beginPath();
   g.moveTo(x - rw, y + rh * 0.3);
   g.bezierCurveTo(x - rw, y - rh * 0.6, x - rw * 0.4, y - rh, x, y - rh);
   g.bezierCurveTo(x + rw * 0.5, y - rh, x + rw, y - rh * 0.5, x + rw, y + rh * 0.3);
   g.closePath();
-  g.fill();
+  fillStone(g, b, palette);
   facet(
     g,
     palette.facets[0],

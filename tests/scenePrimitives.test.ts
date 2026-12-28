@@ -56,6 +56,45 @@ it('keeps the rock outline when adding a snow cap, rim light and icicles', () =>
   expect(ctx.globalAlpha).toBe(0.4);
 });
 
+it.each([
+  ['landscape', 34, 17],
+  ['portrait', 30, 16],
+] as const)('keeps the %s onsen stone and snow silhouette across materials', (_, rw, rh) => {
+  const stone = { x: 60, y: 50, rw, rh, icicles: [55, 4], drift: true };
+  function draw(base: string, seed: number) {
+    const { ctx, spies, stops } = canvas();
+    paintBoulder(ctx, stone, {
+      base,
+      shadow: '#111122',
+      facets: ['#222244', '#333355'],
+      rimSide: -1,
+      snow: { base, shade: '#aaaacc', light: '#ffffff' },
+      grain: { seed, density: 0.1, color: '#ffffff20' },
+    });
+    expect(spies.clip).toHaveBeenCalledOnce();
+    expect(spies.fillRect).toHaveBeenCalled();
+    expect(spies.restore.mock.invocationCallOrder[0]).toBeLessThan(
+      spies.ellipse.mock.invocationCallOrder[0],
+    );
+    return {
+      outline: [spies.moveTo, spies.bezierCurveTo, spies.lineTo, spies.ellipse].map(
+        (fn) => fn.mock.calls,
+      ),
+      grain: spies.fillRect.mock.calls,
+      shade: stops.mock.calls,
+    };
+  }
+  const original = draw('#123456', 7);
+  const recolored = draw('#654321', 7);
+  const reseeded = draw('#123456', 8);
+  expect(recolored.shade).not.toEqual(original.shade);
+  expect(recolored.grain).toEqual(original.grain);
+  expect(recolored.outline).toEqual(original.outline);
+  expect(reseeded.grain).not.toEqual(original.grain);
+  expect(reseeded.outline).toEqual(original.outline);
+  expect(draw('#123456', 7)).toEqual(original);
+});
+
 it('applies the lantern radius and the supplied paper gradient', () => {
   const { ctx, spies, stops } = canvas();
   paintLantern(ctx, 12, 25, 5, {
