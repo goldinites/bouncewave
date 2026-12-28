@@ -1,8 +1,11 @@
+import { OnsenHeat, smooth } from '@/render/backgrounds/quick/onsen/OnsenHeat';
+import { Plan } from '@/render/backgrounds/quick/onsen/OnsenPlan';
 import { facet as shape } from '@/scenes/composition/ScenePrimitives';
 import { SpriteSet } from '@/scenes/assets/SpriteSet';
 import { gameFont } from '@/shared/fonts';
 
 // The league uses KŌSEI blades. PRISM rentals have a hollow rim and a translucent membrane.
+const { sin, cos, abs, min, max, PI: pi } = Math;
 type Brush = CanvasRenderingContext2D;
 const ORANGE = '#ff842b',
   BLUE = '#6aa4ff';
@@ -34,12 +37,23 @@ function box(g: Brush, x: number, y: number, w: number, h: number, c: string) {
   g.fillStyle = c;
   g.fillRect(x, y, w, h);
 }
-function stroke(g: Brush, c: string, width: number, x: number, y: number, x2: number, y2: number) {
+function stroke(
+  g: Brush,
+  c: string,
+  width: number,
+  x: number,
+  y: number,
+  x2: number,
+  y2: number,
+  x3?: number,
+  y3?: number,
+) {
   g.strokeStyle = c;
   g.lineWidth = width;
   g.beginPath();
   g.moveTo(x, y);
   g.lineTo(x2, y2);
+  if (x3 !== undefined && y3 !== undefined) g.lineTo(x3, y3);
   g.stroke();
 }
 function label(g: Brush, name: string, x: number, y: number, size: number, c: string) {
@@ -161,10 +175,53 @@ export function paintHall(g: Brush, x: number, y: number, width: number, h: numb
   g.restore();
 }
 
+// The hand leads the racket into contact. The head and shoulders recover more slowly.
+function swing(phase: number, d: number) {
+  const t = ((phase + (d < 0 ? 1 : 0)) % 2) - 1;
+  const load = smooth(-0.62, -0.21, t) * (1 - smooth(-0.21, 0, t));
+  const reach = smooth(-0.21, 0.13, t) * (1 - smooth(0.16, 0.68, t));
+  const lean = smooth(-0.32, 0.08, t) * (1 - smooth(0.09, 0.77, t));
+  return { load, reach, lean, hit: 1 - smooth(0, 0.19, abs(t)) };
+}
+function volley(g: Brush, phase: number, range: number, y: number, rise: number, size: number) {
+  const f = phase % 1,
+    d = phase < 1 ? 1 : -1;
+  for (let j = 4; j >= 0; j--) {
+    const t = max(0, f - j * 0.019);
+    oval(
+      g,
+      d * range * (2 * t - 1),
+      y - 4 * rise * t * (1 - t),
+      size * (1 - j * 0.16),
+      size * (1 - j * 0.16),
+      j ? '#ffd69156' : '#ffeba6',
+    );
+  }
+  if (f < 0.21) {
+    g.save();
+    g.globalAlpha *= 1 - f / 0.21;
+    for (const a of [-1, 0, 1]) {
+      const r = size * (1.9 + f * 10);
+      stroke(
+        g,
+        '#ffeac5',
+        size * 0.61,
+        -d * (range - r * cos(a)),
+        y + r * sin(a),
+        -d * (range - (r + size) * cos(a)),
+        y + (r + size) * sin(a),
+      );
+    }
+    g.restore();
+  }
+}
 // The small rally runs on the background clock. A real goal interrupts it, and a
 // victory keeps the right-hand racket submerged until its owner surfaces.
 export class OnsenLeague {
-  private phase = 0;
+  private progress = 0;
+  get phase() {
+    return this.progress;
+  }
   private age: number = RALLY.RECOVER;
   private dropped = 0;
   public readonly blades = new SpriteSet([ORANGE, BLUE] as const, {
@@ -178,57 +235,147 @@ export class OnsenLeague {
   public get ballX() {
     return RALLY.REACH * (1 - 2 * Math.abs(this.phase - 1));
   }
-  private get ballY() {
-    return -6 + (this.phase < 1 ? -1 : 1) * 12 * (1 - Math.abs(2 * (this.phase % 1) - 1));
+  public pose(d: number, diving: boolean) {
+    return diving || this.age < RALLY.RECOVER
+      ? { load: 0, lean: 0, reach: 0, hit: 0 }
+      : swing(this.phase, d);
+  }
+  get playing() {
+    return this.age >= RALLY.RECOVER;
   }
   public drop() {
     this.dropped = this.ballX;
     this.age = 0;
   }
-  public advance(dt: number, diving: boolean) {
+  public advance(dt: number, diving: boolean, speed = 1) {
     this.age += dt;
     if (!diving && this.age >= RALLY.RECOVER)
-      this.phase = (this.phase + Math.min(dt, this.age - RALLY.RECOVER) / RALLY.CROSSING) % 2;
+      this.progress =
+        (this.phase + (Math.min(dt, this.age - RALLY.RECOVER) * speed) / RALLY.CROSSING) % 2;
   }
-  public hall(g: Brush, x: number, y: number, width: number, h: number, time: number) {
-    for (let i = 0; i < 2; i++) {
-      const t = time * 1.27 + i * 0.76;
-      const cx = x + width * (0.26 + 0.48 * i),
-        cy = y + h - 7;
-      for (const d of SIDES) {
-        const u = Math.sin(t * Math.PI) * d * 2;
-        oval(g, cx + d * 27, cy - 13 + 0.36 * u, 2.7, 3.2, INK);
-        stroke(g, INK, 5, cx + d * 27, cy - 10, cx + d * 29, cy - 3);
-        stroke(g, INK, 2, cx + d * 28, cy - 9, cx + d * 18, cy - 8 + u);
-        this.blades.draw(g, d < 0 ? ORANGE : BLUE, cx + d * 16, cy - 6 + u, 0.31, -d * 0.34);
-        stroke(g, INK, 2, cx + d * 26, cy - 3, cx + d * 23, cy + 4);
-        stroke(g, INK, 2, cx + d * 29, cy - 4, cx + d * 34, cy + 4);
+  public audience(g: Brush, p: Plan, b: number, s: OnsenHeat) {
+    const time = s.time;
+    let index = 0;
+    g.save();
+    g.translate(b, 0);
+    for (const room of p.windows) {
+      if (
+        room.who !== 'none' ||
+        (room.y + room.h > p.hall.y + 3 && room.y < p.hall.y + p.hall.h - 3)
+      )
+        continue;
+      const j = index++;
+      const { x, y, w, h, kind } = room;
+      const offset = ((j * 7) % 13) / 13;
+      const lit = smooth(0.03 + offset * 0.39, 0.25 + offset * 0.39, s.heat);
+      if (!lit) continue;
+      const height = h - 6;
+      if (kind !== 'lit') {
+        g.globalAlpha = 0.87 * lit;
+        g.fillStyle = j % 2 ? '#ffbf74' : '#ffa379';
+        g.fillRect(x + 1, y + 1, w - 2, height);
+        g.fillStyle = '#9f4d4a';
+        g.fillRect(x + 1, y + 1, w * 0.2, height);
+        g.fillRect(x + w * 0.8, y + 1, w * 0.2 - 1, height);
       }
-      box(g, cx - 18, cy - 5, 36, 3, '#193458');
-      box(g, cx - 15, cy - 18, 30, 13, '#1c173b88');
-      box(g, cx - 15, cy - 18, 15, 1, ORANGE);
-      box(g, cx, cy - 18, 15, 1, BLUE);
-      for (let j = 0; j < 3; j++) box(g, cx, cy - 17 + j * 4, 0.7, 2, '#dcd3ea');
-      oval(
-        g,
-        cx + 28 * (Math.abs((t % 2) - 1) - 0.5),
-        cy - 11 - 3 * (1 - Math.abs((t % 1) * 2 - 1)),
-        1.1,
-        1.1,
-        '#ffecb6',
-      );
+      const guest = smooth(0.28 + offset * 0.36, 0.52 + offset * 0.36, s.heat);
+      if (!guest) continue;
+      g.save();
+      g.globalAlpha = 0.98 * guest;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.rect(x + 1, y + 1, w - 2, height);
+      g.clip();
+      const t = (this.phase + 2 - (j % 2) - 0.08 - offset * 0.26) % 2;
+      const cheer = s.build * smooth(0, 0.23, t) * (1 - smooth(0.46, 1.08, t));
+      const sway = sin(j + time * 2) * 0.7 + cos(pi * this.phase) * 1.1;
+      g.translate(x + w * 0.5, y + height + 1 + (1 - guest) * 12);
+      g.scale(min(w / 17, height / 18), min(w / 17, height / 18));
+      const cx = sway,
+        cy = -9 - 2 * cheer + sin(t * 3 * pi) * cheer * 0.55;
+      stroke(g, INK, 6, 0, 1, cx, cy + 4);
+      oval(g, cx, cy, 2.85, 3.15, INK);
+      if (j % 3 === 0) oval(g, cx + 2, cy - 2, 1.6, 1.6, INK);
+      const clap = (0.5 + 0.5 * cos(6 * pi * t)) * cheer;
+      const scarf = j % 3 === 1;
+      const lift = scarf ? 0.52 + 0.48 * cheer : cheer;
+      for (const d of SIDES) {
+        const hx = j % 3 === 0 ? cx + d * (4.5 - 3.8 * clap) : cx + d * (4.8 + 1.6 * lift);
+        const hy = j % 3 === 0 ? cy + 5 - cheer : cy + 7 - 12 * lift + d * cheer * sin(t * 8);
+        stroke(
+          g,
+          INK,
+          1.95,
+          cx + d * 2,
+          cy + 5,
+          cx + d * (5 + lift),
+          cy + 7 - (j % 3 === 0 ? 0 : 6 * lift),
+          hx,
+          hy,
+        );
+        oval(g, hx, hy, 1.25, 1.3, INK);
+      }
+      if (scarf) {
+        const top = cy + 7 - 12 * lift,
+          angle = cheer * sin(t * 8);
+        stroke(
+          g,
+          j % 2 ? '#347bda' : '#da452e',
+          2.8,
+          cx - 7,
+          top - angle,
+          cx,
+          top + 1,
+          cx + 7,
+          top + angle,
+        );
+        for (const d of SIDES)
+          stroke(g, '#ffe8b2', 1, cx + d * 4, top - 1 + d * angle, cx + d * 4, top + 1 + d * angle);
+      }
+      g.restore();
     }
+    g.restore();
   }
-
-  public draw(
-    g: Brush,
-    x: number,
-    y: number,
-    scale: number,
-    time: number,
-    diving: boolean,
-    lights: number,
-  ) {
+  public hall(g: Brush, x: number, y: number, w: number, h: number, clock: number) {
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (let i = 0; i < 2; i++) {
+      const phase = (clock * (i ? 1.09 : 1.26) + i * 0.73) % 2;
+      g.save();
+      g.translate(x + w * (0.26 + 0.48 * i), y + h - 7);
+      box(g, -18, -5, 36, 3, '#193458');
+      box(g, -15, -18, 30, 13, '#1c173b88');
+      box(g, -15, -18, 15, 1, ORANGE);
+      box(g, 0, -18, 15, 1, BLUE);
+      for (let j = 0; j < 3; j++) box(g, 0, -17 + j * 4, 0.7, 2, '#dcd3ea');
+      for (const d of SIDES) {
+        const { load, reach, lean } = swing(phase, d);
+        g.save();
+        g.scale(d, 1);
+        const hip = 29 + 2 * load - 2 * lean,
+          knee = -3 + 2 * load - lean,
+          shoulder = 27 + 3 * load - 4 * lean,
+          sy = knee - 6;
+        stroke(g, INK, 2.4, 22, 4, hip - 5, knee + 2, hip, knee);
+        stroke(g, INK, 2.4, hip, knee, hip + 4, knee + 3, 35, 4);
+        stroke(g, INK, 2, shoulder, sy, shoulder + 5, sy + 2, 36, sy + lean * 3);
+        stroke(g, INK, 5, hip, knee, shoulder, sy);
+        oval(g, shoulder - 1.6, sy - 4.9, 2.9, 3.2, INK);
+        const a = 0.24 + 0.39 * reach - 0.18 * load,
+          px = 22 + 2 * load - 2 * reach,
+          py = -5 + load - 3 * reach;
+        stroke(g, INK, 2.1, shoulder, sy, shoulder - 1, sy + 4, px, py);
+        this.blades.draw(g, d < 0 ? ORANGE : BLUE, px - 3.5 * sin(a), py - 3.5 * cos(a), 0.32, -a);
+        g.restore();
+      }
+      volley(g, phase, 14, -12, 4, 1.35);
+      g.restore();
+    }
+    g.restore();
+  }
+  public draw(g: Brush, x: number, y: number, scale: number, time: number, diving: boolean) {
     g.save();
     g.translate(x, y);
     g.scale(scale, scale);
@@ -248,10 +395,7 @@ export class OnsenLeague {
     for (const d of SIDES) {
       const i = d < 0 ? 0 : 1,
         c = BLADES[i];
-      const flick =
-        !diving && this.age >= RALLY.RECOVER
-          ? ((1 - Math.cos(this.phase * Math.PI) * d) * 0.5) ** 8
-          : 0;
+      const { load, reach, lean, hit: flick } = this.pose(d, diving);
       oval(g, 61 * d, 21, 19, 6, '#372137');
       oval(g, 61 * d, 19, 19, 6, '#c45b50');
       box(g, d * 61 - 8, 16, 4, 7, '#eec495');
@@ -265,34 +409,32 @@ export class OnsenLeague {
         box(g, d * (74 - j * 5), 14, 3, 2, c);
       }
       g.globalAlpha = 1;
-      if (d > 0 && diving) continue;
-      const angle = -d * (0.32 + 0.27 * flick);
-      const px = d * (96 - 1.5 * flick);
-      const py = 10 + Math.sin(time * 2 + d) * (1 - flick) * 2 + Math.max(0, 1 - this.age * 3) * 5;
-      const neckX = px + 11 * Math.sin(angle);
-      const neckY = py - 11 * Math.cos(angle);
-      // Bend at the elbow below the muzzle so the forehand never covers the expression.
+
+      if (diving && d > 0) continue;
+      g.save();
       g.lineCap = 'round';
-      stroke(g, '#45364c', 11, d * 110, 19, px, py + 1);
-      stroke(g, '#7e7486', 8, d * 110, 18, px, py);
-      g.lineCap = 'butt';
-      this.blades.draw(g, c, neckX, neckY, 1, angle);
-      if (flick > 0.01) {
-        g.globalCompositeOperation = 'lighter';
-        g.globalAlpha = flick * 0.36 * lights;
-        oval(g, neckX + 10 * Math.sin(angle), neckY - 10 * Math.cos(angle), 9, 10, c);
-        g.globalAlpha = flick * 0.85 * lights;
-        stroke(g, '#fff7dd', 1.8, d * 76, -12, d * 74, -7);
-        g.globalAlpha = 1;
-        g.globalCompositeOperation = 'source-over';
-      }
-      oval(g, px, py, 4.7, 4, '#d58b85');
+      g.lineJoin = 'round';
+      const a = -d * (0.18 + 0.24 * reach - 0.17 * load);
+      const px = d * (99 + 4 * load - 7 * reach),
+        py = 14 + 4 * load - 4 * reach;
+      const arm = [
+        d * (111 + 2 * load - 3 * lean),
+        14 + load * 2 - lean * 2,
+        d * (106 + 3 * load - 5 * lean),
+        20 - lean * 2,
+        px,
+        py,
+      ] as const;
+      stroke(g, '#42334c', 12, ...arm);
+      stroke(g, '#837989', 8, ...arm);
+      this.blades.draw(g, c, px + 11 * sin(a), py - 11 * cos(a), 1, a);
+      oval(g, px, py, 5, 4, '#db9085');
       stroke(g, '#99596b', 1, px - 3, py - 1, px + 3, py);
+      g.restore();
     }
     for (let i = 0; i < 6; i++) box(g, -0.6, -23 + 5.5 * i, 1.2, 3, '#b4b4d285');
     if (this.age < RALLY.RECOVER) this.splash(g);
-    else if (!diving)
-      oval(g, this.ballX, this.ballY, 2.35, 2.35, lights > 0.9 ? '#ffd19a' : '#b38b62');
+    else if (!diving) volley(g, this.phase, RALLY.REACH, -8, 12, 2.35);
     g.restore();
   }
   private splash(g: Brush) {

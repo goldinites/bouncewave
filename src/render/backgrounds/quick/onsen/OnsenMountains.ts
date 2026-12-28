@@ -13,10 +13,8 @@ import {
 import { PAL, MARGIN, PISTE, SIDES, grain } from '@/render/backgrounds/quick/onsen/OnsenStyle';
 const PORTRAIT_ALPS = { SCALE: 1.2, SUMMIT: 0.66, OFFSET_Y: 20 } as const; // scale, width fraction, px
 type Brush = CanvasRenderingContext2D;
-// The west faces pick up the last rose light. Broken spurs on the shadow side
-// make the snow line readable even at the scale of the portrait background.
-function paintAlps(g: Brush, plan: Plan) {
-  const { forestBase: base, isPortrait } = plan;
+function alps(plan: Plan) {
+  const { isPortrait } = plan;
   // Crop the landscape skyline around the main summit so slopes and snow keep their proportions.
   const landscape = sceneLayout(false, MARGIN);
   const scale = isPortrait ? PORTRAIT_ALPS.SCALE : 1;
@@ -39,6 +37,33 @@ function paintAlps(g: Brush, plan: Plan) {
     [0.94, 0.18],
     [1, 0.253],
   ];
+  return { peaks, dx, dy, H, w };
+}
+function traceSlope(g: Brush | Path2D, left: number, right: number, top: number, bottom: number) {
+  for (let k = 0; k <= 32; k++) {
+    const t = k / 32;
+    const slope = t * t * (3 - 2 * t);
+    g.lineTo(left + (right - left) * t, top + (bottom - top) * (0.32 * t + 0.68 * slope));
+  }
+}
+export function skyline(plan: Plan) {
+  const { peaks, dx, dy, H, w } = alps(plan);
+  const path = new Path2D();
+  path.moveTo(0, 0);
+  for (let i = 1; i < peaks.length; i++) {
+    const [u, a] = peaks[i - 1],
+      [v, b] = peaks[i];
+    traceSlope(path, dx + u * w, dx + v * w, dy + a * H, dy + b * H);
+  }
+  path.lineTo(plan.planeWidth, 0);
+  path.closePath();
+  return path;
+}
+// The west faces pick up the last rose light. Broken spurs on the shadow side
+// make the snow line readable even at the scale of the portrait background.
+function paintAlps(g: Brush, plan: Plan) {
+  const { forestBase: base } = plan;
+  const { peaks, dx, dy, H, w } = alps(plan);
   for (let i = 0; i < peaks.length - 1; i++) {
     const [u, a] = peaks[i],
       [v, b] = peaks[i + 1];
@@ -52,11 +77,7 @@ function paintAlps(g: Brush, plan: Plan) {
     g.save();
     g.beginPath();
     g.moveTo(left, base);
-    for (let k = 0; k <= 32; k++) {
-      const t = k / 32;
-      const slope = t * t * (3 - 2 * t);
-      g.lineTo(left + (right - left) * t, top + (bottom - top) * (0.32 * t + 0.68 * slope));
-    }
+    traceSlope(g, left, right, top, bottom);
     g.lineTo(right, base);
     g.clip();
     g.fillStyle = sun ? '#7165a3' : '#322f6b';

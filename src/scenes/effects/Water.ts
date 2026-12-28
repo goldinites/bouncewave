@@ -36,6 +36,7 @@ export class WaterReflection {
     source: CachedPlane | null | undefined,
     offset: number,
     time: number,
+    strength = 1,
   ): void {
     if (!source) return;
     const { scale, canvas, top } = source;
@@ -50,7 +51,7 @@ export class WaterReflection {
       const left = Math.round(strip.left * scale);
       const width = edge - left;
       if (width <= 0) continue;
-      const dx = Math.sin(time * wobble.rate + strip.phase) * strip.amplitude;
+      const dx = Math.sin(time * wobble.rate + strip.phase) * strip.amplitude * strength;
       ctx.globalAlpha = strip.alpha;
       ctx.drawImage(
         canvas,

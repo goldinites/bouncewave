@@ -1,3 +1,5 @@
+import { OnsenHeat, smooth } from '@/render/backgrounds/quick/onsen/OnsenHeat';
+import { OnsenWeather } from '@/render/backgrounds/quick/onsen/OnsenWeather';
 import { BackdropBall, Background, BackgroundFrame } from '@/scenes/Background';
 import { FallingParticles } from '@/scenes/effects/FallingParticles';
 import { Mist } from '@/scenes/effects/Mist';
@@ -37,7 +39,7 @@ import {
 const LIGHT_INTENSITY_FLOOR = 0.6;
 
 // The view drifts slowly on its own and leans toward the ball, px of the frame
-const VIEW = { DRIFT: 12, DRIFT_RATE: 0.11, LEAN: 14, EASE: 3 } as const; // px, rad/s, px, 1/s
+const VIEW = { DRIFT: 4, DRIFT_RATE: 0.11, LEAN: 2.5, EASE: 1.6 } as const; // px, rad/s, px, 1/s
 
 const SNOW_FAR = {
   count: 48,
@@ -51,9 +53,9 @@ const SNOW_FAR = {
   sway: { amplitude: 4, rate: 0.8, phase: 20 },
 } as const;
 const SNOW_NEAR = {
-  count: 12,
-  fall: [0.07, 0.13],
-  size: [3, 9],
+  count: 125,
+  fall: [0.055, 0.09],
+  size: [0.7, 1.2],
   wind: -0.006,
   heatGain: 0.4,
   top: -0.05,
@@ -66,12 +68,12 @@ const STEAM = {
   count: 18,
   rise: 0.09, // fraction of the vertical span per second
   sway: 14, // px
-  opacity: 0.16,
-  hotOpacity: 0.14,
+  opacity: 0.14,
+  hotOpacity: 0.2,
   fogCount: 23,
-  fogOpacity: 0.23,
-  fogHeat: 0.08,
-  fogPulse: 0.06,
+  fogOpacity: 0.11,
+  fogHeat: 0,
+  fogPulse: 0,
 } as const;
 
 const LIGHTS = {
@@ -110,7 +112,12 @@ interface ResortFrame extends BackgroundFrame {
  */
 export class OnsenBackground implements Background {
   public readonly scene = 'onsen';
-  public readonly overlayTint = 0.2;
+  public readonly overlayTint = 0.32;
+  public readonly steadyTint = true;
+  private readonly weather = new OnsenWeather();
+  private readonly stage = new OnsenHeat();
+  private readonly distant = { ...SNOW_FAR, wind: 0, heatGain: 0.65 };
+  private readonly close = { ...SNOW_NEAR, wind: 0 };
 
   protected readonly composition = {
     sky: { depth: DEPTH.SKY, still: PLANES.sky, animate: this.animateSky.bind(this) },
@@ -121,7 +128,6 @@ export class OnsenBackground implements Background {
     steam: { depth: DEPTH.STEAM, animate: this.animateSteam.bind(this) },
     front: { depth: DEPTH.FRONT, still: PLANES.front, animate: this.animateFront.bind(this) },
     flakes: { depth: DEPTH.FLAKES, animate: this.animateFlakes.bind(this) },
-    tint: { depth: 0, animate: this.animateTint.bind(this) },
   };
   // Keep the full set of cached planes when a preview changes the drawing order or visibility.
   protected readonly visibleLayers = Object.values(this.composition);
@@ -143,15 +149,22 @@ export class OnsenBackground implements Background {
     );
     this.layerOffset = this.layers.offset.bind(this.layers);
     this.snowFar = new FallingParticles(
-      SNOW_FAR,
-      (ctx, x, y, size) => ctx.fillRect(x, y, size, size),
+      this.distant,
+      (ctx, x, y, size) => {
+        ctx.fillRect(x, y, size, size);
+        const d = this.stage.gust;
+        if (d > 0.15) {
+          ctx.strokeStyle = '#c7d9e475';
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 7 * d, y - 2 * d);
+          ctx.stroke();
+        }
+      },
       random,
     );
-    this.snowNear = new FallingParticles(
-      SNOW_NEAR,
-      (ctx, x, y, size) => this.lighting.stamp(ctx, this.glows.flake, x, y, size, 0.5, false),
-      random,
-    );
+    this.snowNear = new FallingParticles(this.close, this.flake.bind(this), random);
     this.mist = new Mist<GlowSprite>(
       {
         ...STEAM,
@@ -168,7 +181,7 @@ export class OnsenBackground implements Background {
       forest: this.snowFar.count,
       flakes: this.snowNear.count,
       steam: this.mist.steamCount,
-      fog: this.mist.fogCount,
+      fog: this.mist.fogCount + this.weather.vapourCount,
     };
   }
   private readonly lighting = new SceneLighting((size) => `800 ${size}px ${SIGN_FONT}`, NEON_GLOW);
@@ -181,7 +194,6 @@ export class OnsenBackground implements Background {
     pink: this.lighting.glow('255, 79, 168', 0.9),
     cyan: this.lighting.glow('63, 240, 255', 0.9),
     steam: this.lighting.glow('200, 180, 240', 1),
-    flake: this.lighting.glow('230, 232, 248', 0.9),
   };
 
   private readonly bathers = new OnsenBathers(this.league, this.lighting, this.glows.pink);
@@ -198,11 +210,16 @@ export class OnsenBackground implements Background {
   }
   public resume(seconds: number): void {
     this.bathers.resume(seconds);
+    this.stage.sample(0, !!this.reduced?.matches);
     this.advanceClock(seconds, null);
     this.rhythm.resume();
   }
   public advance(dt: number, pulse: number, heat: number, ball: BackdropBall = null): void {
-    this.bathers.advance(dt);
+    const reduced = !!this.reduced?.matches;
+    this.stage.sample(heat, reduced);
+    this.distant.wind = -0.082 * this.stage.gust;
+    this.close.wind = -0.225 * this.stage.gust;
+    this.bathers.advance(dt, reduced ? 1 : 1 + 0.45 * this.stage.drive + 0.44 * this.stage.peak);
     if (this.rhythm.sample(this.reduced?.matches ? 0 : pulse)) this.onBeat();
 
     this.snowFar.advance(dt, heat);
@@ -213,6 +230,7 @@ export class OnsenBackground implements Background {
 
   private advanceClock(dt: number, ball: BackdropBall, heat = 0): void {
     this.clock += dt;
+    if (!this.reduced?.matches) this.stage.advance(dt);
 
     if (!this.reduced?.matches) this.slope.advance(dt, heat);
     this.ripples.advance(dt);
@@ -230,36 +248,39 @@ export class OnsenBackground implements Background {
   public render(frame: BackgroundFrame): void {
     if (this.reduced?.matches) frame = { ...frame, pulse: 0 };
     const { pulse, climax, celebration, laserIntensity } = frame;
-    const heat = Math.max(climax, celebration);
+    const heat = Math.max(climax, celebration, this.flash);
+    this.stage.sample(heat, !!this.reduced?.matches);
     const lights = LIGHT_INTENSITY_FLOOR + (1 - LIGHT_INTENSITY_FLOOR) * laserIntensity;
-    const neon = clamp(0.6 + pulse * 0.35 + heat * 0.25 + this.flash * 0.6, 0, 1.4);
-    this.layers.render({ ...frame, heat, lights, neon });
+    const neon = clamp(0.6 + pulse * 0.098 + this.flash * 0.12, 0, 1.4);
+    this.layers.render({ ...frame, pulse: pulse * 0.28, heat, lights, neon });
   }
 
   private animateSky(frame: ResortFrame, plan: Plan, sky: number) {
-    this.slope.drawSky(frame, plan, sky, this.clock, this.rhythm.beat);
+    this.weather.night(frame.ctx, plan, sky, this.stage, this.layers.cached(PLANES.sky));
+    this.slope.drawSky(frame, plan, sky, this.stage.travel, this.rhythm.beat);
+    this.slope.chase(frame.ctx, plan, sky, this.stage);
   }
   private animateForest(frame: ResortFrame, plan: Plan, forest: number) {
     this.slope.drawForest(frame, plan, forest, frame.lights, this.snowFar);
   }
-  private animateBank({ ctx, time, lights, heat, neon }: ResortFrame, plan: Plan, b: number): void {
+  private animateBank({ ctx, lights, neon }: ResortFrame, plan: Plan, b: number): void {
     const { bank, hotel, door } = plan;
     const scale = this.layers.scale;
     for (const [x, y] of plan.glows)
       this.lighting.stamp(ctx, this.glows.amber, b + x, y, 14, 0.18 * lights, true);
     const hall = plan.hall;
-    this.league.hall(ctx, b + hall.x, hall.y, hall.w, hall.h, this.clock);
+    this.league.hall(ctx, b + hall.x, hall.y, hall.w, hall.h, this.stage.indoor);
     const signX = b + hotel.x + hotel.w * 0.39;
     const signY = hotel.y + 14;
     ctx.fillStyle = PAL.CYAN;
     ctx.beginPath();
-    ctx.arc(signX + 21, hotel.y - 26 - 4 * Math.abs(Math.sin(this.clock * 2)), 1.9, 0, TWO_PI);
+    ctx.arc(signX + 21, hotel.y - 26 - 4 * Math.abs(Math.sin(this.stage.sign * 2)), 1.9, 0, TWO_PI);
     ctx.fill();
     ctx.strokeStyle = '#301936';
     ctx.lineWidth = 1.7;
     for (const side of SIDES) {
       ctx.beginPath();
-      const open = heat > 0.65 || (side === 1 && this.clock % 7 > 6.56);
+      const open = side === 1 && this.stage.sign % 7 > 6.56;
       ctx.arc(signX + side * 6, hotel.y - 13, open ? 1.5 : 2.8, open ? 0 : Math.PI, TWO_PI);
       if (open) {
         ctx.fillStyle = '#301936';
@@ -275,7 +296,19 @@ export class OnsenBackground implements Background {
       plan.isPortrait ? 17 : 19,
       PAL.PINK,
       this.glows.pink,
-      neon,
+      neon * (1 - this.stage.build),
+      scale,
+    );
+    this.lighting.neonText(
+      ctx,
+      4,
+      SIGN_TEXT,
+      signX,
+      signY,
+      plan.isPortrait ? 17 : 19,
+      '#83ebd2',
+      this.glows.cyan,
+      neon * this.stage.build,
       scale,
     );
     const vx = b + hotel.x + hotel.w + 2;
@@ -308,10 +341,12 @@ export class OnsenBackground implements Background {
       ctx.globalAlpha = 1;
       if (level === 1) this.lighting.stamp(ctx, this.glows.amber, x, bank - 32, 7, 0.6, true);
     }
-    this.renderWater(ctx, plan, b, time, neon, lights);
+    this.renderWater(ctx, plan, b, this.stage.water, neon, lights);
+    this.league.audience(ctx, plan, b, this.stage);
   }
 
   private animateFog({ ctx, time, heat, pulse }: ResortFrame, plan: Plan, b: number): void {
+    this.weather.pool(ctx, plan, b, this.stage);
     this.mist.fog(ctx, {
       time,
       heat,
@@ -325,14 +360,14 @@ export class OnsenBackground implements Background {
   }
 
   private animateBathers(
-    { ctx, time, pulse, neon, isRotated, lights }: ResortFrame,
+    { ctx, time, pulse, neon, isRotated }: ResortFrame,
     plan: Plan,
     bathers: number,
   ): void {
     const { width: W, height: H } = plan;
     const ballX = this.layers.focusX,
       ballY = this.layers.focusY;
-    this.bathers.draw(ctx, plan, bathers, time, pulse, neon, ballX, ballY);
+    this.bathers.draw(ctx, plan, bathers, time, pulse, neon, ballX, ballY, this.stage);
     this.league.draw(
       ctx,
       bathers + MARGIN + W / 2,
@@ -340,7 +375,6 @@ export class OnsenBackground implements Background {
       isRotated ? RAFT.PORTRAIT_SCALE : 1,
       this.clock,
       this.bathers.diving,
-      lights,
     );
   }
 
@@ -354,14 +388,14 @@ export class OnsenBackground implements Background {
       width: planeWidth,
       bottom: height + 20,
       travel: height - bank + height * 0.2,
-      scale: plan.isPortrait ? 0.85 : 1,
+      scale: 0.87 * (plan.isPortrait ? 0.85 : 1),
       clearCenter: width / 2,
-      clearRadius: width * 0.17,
+      clearRadius: width * 0.26,
       light: {
         x: this.layers.offset(DEPTH.BANK) + hotel.x + hotel.w * 0.39,
         radius: 160,
         color: this.glows.pink,
-        strength: neon * 0.8,
+        strength: neon * 0.44,
       },
     });
   }
@@ -391,7 +425,14 @@ export class OnsenBackground implements Background {
     ctx.fill();
     // Its level meter, from the music's spectrum
     for (let k = 0; k < 5; k++) {
-      const level = 0.3 + 0.7 * spectrum.getBarLevel(k, 5, time) * (0.5 + pulse * 0.5);
+      const { drive, peak } = this.stage;
+      const meter = Math.min(
+        1,
+        spectrum.getBarLevel(k, 5, time) +
+          drive * (0.32 + 0.22 * Math.sin(time * 6 + k * 2) + pulse) +
+          0.28 * peak,
+      );
+      const level = 0.3 + 0.7 * meter * (0.5 + pulse * (0.625 + 1.16 * drive));
       ctx.fillStyle = k < 3 ? '#3aff8a' : '#ff4a4a';
       ctx.fillRect(front + boom.x - 8 + k * 3.4, boom.y + 1, 2.4, -level * 6);
     }
@@ -407,28 +448,31 @@ export class OnsenBackground implements Background {
   }
 
   private animateFlakes({ ctx, time }: ResortFrame, plan: Plan, flakes: number): void {
+    this.snowWidth = plan.width;
+    this.snowHeight = plan.height;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#c1e3ff';
     this.snowNear.render(ctx, plan, flakes, time);
+    ctx.restore();
   }
-
-  private animateTint({ ctx, heat }: ResortFrame, plan: Plan): void {
-    const { width: W, height: H } = plan;
-
-    if (this.flash > 0) {
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = this.flash * 0.12;
-      ctx.fillStyle = PAL.PINK;
-      ctx.fillRect(0, 0, W, H);
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    // The heat warms the whole night pink
-    if (heat > 0.01) {
-      ctx.globalAlpha = heat * 0.108;
-      ctx.fillStyle = '#d43072';
-      ctx.fillRect(0, 0, W, H);
-    }
-    ctx.globalAlpha = 1;
+  private snowWidth = 1;
+  private snowHeight = 1;
+  private flake(g: CanvasRenderingContext2D, x: number, y: number, size: number) {
+    const s = this.stage;
+    if (!s.drive) return;
+    const edge = Math.max(
+      smooth(0.19, 0.42, Math.abs(x / this.snowWidth - 0.5)),
+      1 - smooth(0.26, 0.52, y / this.snowHeight),
+    );
+    if (!edge) return;
+    g.globalAlpha = edge * s.drive * (0.32 + 0.34 * Math.sin(size * 41 + s.time * 1.7) ** 2);
+    g.lineWidth = size * 1.35;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + size * 15 * s.gust, y - 3 * size);
+    g.stroke();
   }
-
   /** The bank mirrored in the water in wavering slices, the lights' streaks, rings, the spout. */
   private renderWater(
     ctx: CanvasRenderingContext2D,
@@ -439,7 +483,7 @@ export class OnsenBackground implements Background {
     lights: number,
   ): void {
     const { height: H, bank, hotel, door, spout, reflection } = plan;
-    reflection.render(ctx, this.layers.cached(PLANES.bank), b, time);
+    reflection.render(ctx, this.layers.cached(PLANES.bank), b, time, 1 + 0.75 * this.stage.drive);
     const neonA = Math.min(1, neon);
     reflection.streak(ctx, b + hotel.x + hotel.w / 2, H, 24, PAL.PINK, 0.45 * neonA, 60, time);
     reflection.streak(
@@ -469,7 +513,12 @@ export class OnsenBackground implements Background {
   }
 
   public get cacheBytes(): number {
-    return this.league.blades.cacheBytes + this.layers.cacheBytes + this.lighting.cacheBytes;
+    return (
+      this.weather.cacheBytes +
+      this.league.blades.cacheBytes +
+      this.layers.cacheBytes +
+      this.lighting.cacheBytes
+    );
   }
 
   public releaseCache(): void {
@@ -477,12 +526,13 @@ export class OnsenBackground implements Background {
   }
 
   private releaseSprites(): void {
+    this.weather.release();
     this.league.blades.releaseCache();
     this.lighting.releaseCache();
     this.bathers.releaseCache();
   }
 
   public prepareNext(ctx: CanvasRenderingContext2D, portrait: boolean): void {
-    this.layers.prepare(ctx, portrait, 1);
+    this.weather.prepare(this.layers.prepare(ctx, portrait, 1));
   }
 }

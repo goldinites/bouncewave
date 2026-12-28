@@ -408,7 +408,8 @@ export class BackgroundRenderer {
 
     // On every beat the dark veil over the backdrop lifts a little: the whole picture breathes with
     // the music in its own colours, in play too, when its lights are dimmed (not for less motion)
-    const breath = breathes ? pulse * BEAT_BREATH : 0;
+    const breath =
+      breathes && !('steadyTint' in background && background.steadyTint) ? pulse * BEAT_BREATH : 0;
     target.fillStyle = `rgba(${OVERLAY_TINT_RGB}, ${background.overlayTint * (1 - breath)})`;
     target.fillRect(0, 0, COURT.WIDTH, COURT.HEIGHT);
     if (surf) this.renderStatic(target, surf.noise);

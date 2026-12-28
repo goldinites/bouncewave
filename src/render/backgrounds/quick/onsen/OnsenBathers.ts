@@ -1,5 +1,6 @@
+import { OnsenHeat, smooth } from '@/render/backgrounds/quick/onsen/OnsenHeat';
 import { GlowSprite, SceneLighting } from '@/scenes/effects/SceneLighting';
-import { OnsenLeague } from '@/render/backgrounds/quick/onsen/OnsenLeague';
+import { OnsenLeague, RAFT } from '@/render/backgrounds/quick/onsen/OnsenLeague';
 import { clamp, TWO_PI, mixHexColors } from '@/shared/math';
 import { Plan, X, Mood } from '@/render/backgrounds/quick/onsen/OnsenPlan';
 import {
@@ -279,8 +280,8 @@ export class OnsenBathers {
     this.wake = STARTLE.WAKE;
     if (win) this.dive = 0;
   }
-  advance(dt: number) {
-    this.league.advance(dt, this.diving);
+  advance(dt: number, speed: number) {
+    this.league.advance(dt, this.diving, speed);
     this.age(dt);
   }
   resume(seconds: number) {
@@ -311,6 +312,7 @@ export class OnsenBathers {
     neon: number,
     ballX: number,
     ballY: number,
+    stage: OnsenHeat,
   ): void {
     const { width: W, height: H } = plan;
     const face = this.faceGradient(ctx);
@@ -325,7 +327,8 @@ export class OnsenBathers {
         my += clamp(this.dive / DIVE.DOWN, 0, 1) * s * 2.4;
         my -= clamp((this.dive - DIVE.UP_FROM) / DIVE.UP, 0, 1) * s * 2.4;
       }
-      const mood: Mood = m.mood === 'sleep' && this.wake > 0 ? 'calm' : m.mood;
+      const mood: Mood =
+        m.mood === 'sleep' && (this.wake > 0 || stage.heat >= 0.42) ? 'calm' : m.mood;
 
       // The reflection breaks up as it approaches the viewer and disappears on a dive.
       const surface = clamp((waterLine - my) / s, 0, 1);
@@ -352,8 +355,38 @@ export class OnsenBathers {
       ctx.clip();
       if (m.baby) {
         // The baby clinging on its mother's shoulder ducks down behind her on a goal
-        const bx = mx + s * 1.05;
-        const by = my - s * 0.35 + startle * s * 0.5;
+        let bx = mx + s * 1.05;
+        let by = my - s * 0.35 + startle * s * 0.5;
+        const t = (this.league.phase + 1.97) % 2;
+        const jump =
+          !this.diving && this.league.playing
+            ? stage.drive * smooth(0, 0.26, t) * (1 - smooth(0.26, 0.65, t))
+            : 0;
+        ctx.save();
+        if (jump > 0) {
+          by += stage.drive * 3 * smooth(0, 0.08, t) * (1 - smooth(0.08, 0.15, t)) - jump * 13;
+          bx += jump * 3;
+          const ay = by + s * 0.33;
+          ctx.save();
+          ctx.globalAlpha *= smooth(0, 0.3, jump);
+          ctx.fillStyle = PAL.FUR;
+          ctx.beginPath();
+          ctx.ellipse(bx, ay + 5, 8, 11, 0, 0, TWO_PI);
+          ctx.fill();
+          for (const side of SIDES)
+            this.arm(
+              ctx,
+              s * 0.46,
+              bx + side * 7,
+              ay,
+              bx + side * (10 + 6 * jump),
+              ay + 6 - 22 * jump,
+            );
+          ctx.restore();
+          ctx.translate(bx, by);
+          ctx.rotate(0.2 * jump);
+          ctx.translate(-bx, -by);
+        }
         this.drawMacaque(
           ctx,
           face,
@@ -368,21 +401,61 @@ export class OnsenBathers {
           ballX,
           ballY,
         );
+        ctx.restore();
+      }
+      const phase = this.league.phase;
+      const watch = !this.diving && this.league.playing && mood !== 'sleep' ? stage.drive : 0;
+      const target = offset + MARGIN + W / 2 + this.league.ballX;
+      let cx = mx,
+        cy = my,
+        lookX = ballX,
+        lookY = ballY;
+      ctx.save();
+      if (m.player) {
+        const d = m.diver ? 1 : -1;
+        const { load, lean, hit } = this.league.pose(d, this.diving);
+        const k = s / RAFT.SIZE;
+        // Pivot the intact silhouette at the chest so the shoulders follow the stroke.
+        const turn = d * (0.09 * load - 0.12 * lean);
+        cx += k * d * (6 + load - 2 * lean);
+        cy += k * (-5 + 2 * load - lean + hit);
+        const pivot = cy + s * 0.81;
+        ctx.translate(cx, pivot);
+        ctx.rotate(turn);
+        ctx.translate(-cx, -pivot);
+        ctx.fillStyle = PAL.FUR_DARK;
+        ctx.beginPath();
+        ctx.ellipse(cx, pivot + s * 0.32, s * 1.52, s * 0.52, 0, 0, TWO_PI);
+        ctx.fill();
+        ctx.fillStyle = PAL.FUR;
+        ctx.beginPath();
+        ctx.ellipse(cx, pivot + s * 0.29, s * 1.31, s * 0.49, 0, 0, TWO_PI);
+        ctx.fill();
+        lookX = target;
+        lookY = my - 8 - 12 * Math.sin(Math.PI * (phase % 1));
+      } else if (watch) {
+        lookX += watch * (target - lookX);
+        lookY += watch * (H - 65 - lookY);
+        cy -= watch * 3 * Math.sin(Math.PI * (phase % 1)) ** 2;
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.13 * watch * Math.cos(Math.PI * phase));
+        ctx.translate(-cx, -cy);
       }
       this.drawMacaque(
         ctx,
         face,
-        mx,
-        my,
+        cx,
+        cy,
         s,
         mood,
         mood === 'sleep' ? 0 : startle * 0.6,
         m.snow,
         !!m.towel,
         m.seed,
-        m.player ? offset + MARGIN + plan.width / 2 + this.league.ballX : ballX,
-        m.player ? my - 6 : ballY,
+        lookX,
+        lookY,
       );
+      ctx.restore();
       // Arms: fur from the shoulders to the water, hands at the end
       const shoulder = my + s * 0.75;
       if (m.baby) {

@@ -37,6 +37,8 @@ export interface Background {
 
   /** Share of dark tint drawn over this background so the court reads clearly on top. */
   readonly overlayTint: number;
+  /** Keep contrast steady when the scene supplies its own local beat reactions. */
+  readonly steadyTint?: boolean;
 
   render(frame: BackgroundFrame): void;
 

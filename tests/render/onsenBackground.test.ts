@@ -1,3 +1,5 @@
+import { OnsenHeat } from '@/render/backgrounds/quick/onsen/OnsenHeat';
+import { OnsenLeague } from '@/render/backgrounds/quick/onsen/OnsenLeague';
 import { SceneLighting } from '@/scenes/effects/SceneLighting';
 import { describe, expect, it, vi } from 'vitest';
 import { FallingParticles } from '@/scenes/effects/FallingParticles';
@@ -37,6 +39,55 @@ const renderFrame = (
 const ball = (drawX: number, drawY: number) => ({ drawX, drawY });
 
 describe('OnsenBackground', () => {
+  it('raises steam and wind before the aurora and never rewinds the animation on cooling', () => {
+    const heat = new OnsenHeat();
+    heat.sample(0.65, false);
+    expect(heat.gust).toBeGreaterThan(0);
+    expect(heat.peak).toBe(0);
+    heat.advance(1);
+    const warm = heat.vapour;
+    heat.sample(1, false);
+    expect(heat.peak).toBe(1);
+    heat.advance(1);
+    expect(heat.vapour - warm).toBeGreaterThan(warm);
+    const peak = heat.vapour;
+    heat.sample(0, false);
+    heat.advance(1);
+    expect(heat.vapour).toBeGreaterThan(peak);
+    expect(heat.vapour - peak).toBeLessThan(warm);
+    expect(heat.gust).toBe(0);
+    heat.sample(1, true);
+    expect(heat.gust).toBe(0);
+    expect(heat.peak).toBe(1);
+  });
+  it('links alternating forehands to contact and stops them when the little ball falls', () => {
+    const league = new OnsenLeague();
+    expect(league.pose(-1, false).hit).toBe(1);
+    league.advance(0.85, false);
+    expect(league.pose(1, false).load).toBeGreaterThan(0.95);
+    league.advance(0.21, false);
+    expect(league.pose(1, false).hit).toBeCloseTo(1);
+    expect(league.pose(-1, false).hit).toBe(0);
+    league.advance(0.13, false);
+    expect(league.pose(1, false).reach).toBeCloseTo(1);
+    league.drop();
+    expect(league.pose(1, false).reach).toBe(0);
+  });
+  it.each([false, true])(
+    'keeps victory local and lets the resort settle again (portrait %s)',
+    (portrait) => {
+      const scene = new OnsenBackground(seededRandom(27));
+      scene.triggerDrop();
+      const frame = renderFrame(scene, portrait);
+      const [w, h] = portrait ? [500, 800] : [800, 500];
+      expect(frame.fillRect).not.toHaveBeenCalledWith(0, 0, w, h);
+      expect(frame.fillText.mock.calls.some(([label]) => label === 'z')).toBe(false);
+      scene.advance(4, 0, 0);
+      expect(
+        renderFrame(scene, portrait).fillText.mock.calls.some(([label]) => label === 'z'),
+      ).toBe(true);
+    },
+  );
   it('keeps both seeded layouts through a turn and a cache rebuild', () => {
     class Resort extends OnsenBackground {
       layout(portrait: boolean) {
@@ -224,7 +275,7 @@ describe('OnsenBackground', () => {
       renderFrame(resort, false);
       const [far, near] = render.mock.contexts;
       expect(far).toHaveProperty('count', 48);
-      expect(near).toHaveProperty('count', 12);
+      expect(near).toHaveProperty('count', 125);
       resort.releaseCache();
       resort.resume(600);
       expect(advance).not.toHaveBeenCalled();

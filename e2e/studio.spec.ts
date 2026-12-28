@@ -16,11 +16,11 @@ test('composes the resort and all five sketches on a paused frame', async ({ pag
       return sum;
     });
   await expect(page.getByRole('button', { name: /Запустить/ })).toBeVisible();
-  await expect(page.locator('.timing')).toHaveCount(9);
-  await expect(page.locator('[data-particles]')).toContainText('157');
-  await page.getByText('Туман у берега').click();
-  await expect(page.locator('[data-particles]')).toContainText('78');
   await expect(page.locator('.timing')).toHaveCount(8);
+  await expect(page.locator('[data-particles]')).toContainText('358');
+  await page.getByText('Туман у берега').click();
+  await expect(page.locator('[data-particles]')).toContainText('191');
+  await expect(page.locator('.timing')).toHaveCount(7);
   await page.getByText('Туман у берега').click();
   const first = await image();
   await page.getByText('Небо').click();
