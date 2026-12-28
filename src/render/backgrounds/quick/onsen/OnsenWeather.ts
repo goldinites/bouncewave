@@ -1,4 +1,5 @@
 import { CachedPlane, newCanvas } from '@/scenes/SceneLayers';
+import { ProgressiveTextures } from '@/scenes/assets/ProgressiveTextures';
 import { seededRandom } from '@/shared/random';
 import { Plan } from '@/render/backgrounds/quick/onsen/OnsenPlan';
 import { skyline } from '@/render/backgrounds/quick/onsen/OnsenMountains';
@@ -6,12 +7,10 @@ import { OnsenHeat, smooth } from '@/render/backgrounds/quick/onsen/OnsenHeat';
 type Brush = CanvasRenderingContext2D;
 const { sin, cos, PI: pi } = Math;
 // Spread thousands of blended strokes over the lead-in to the first long rally.
-const AURORA = { BANDS: 2, STROKES_PER_FRAME: 48 } as const;
-function* aurora(p: Plan, band: number, canvas: HTMLCanvasElement) {
-  const w = p.planeWidth + 160,
-    g = canvas.getContext('2d'),
+const AURORA = { BANDS: 2, STROKES_PER_FRAME: 48, EXTRA_WIDTH: 160, HEIGHT: 240 } as const;
+function* aurora(p: Plan, band: number, g: Brush) {
+  const w = p.planeWidth + AURORA.EXTRA_WIDTH,
     rand = seededRandom(141 + band);
-  if (!g) return;
   const sc = p.isPortrait ? 1.38 : 1;
   const ink = g.createLinearGradient(0, -110, 0, 10);
   const palette = band
@@ -55,38 +54,28 @@ export class OnsenWeather {
   private path?: Path2D;
   private cold?: HTMLCanvasElement;
   private cloud?: HTMLCanvasElement | null;
-  private readonly curtains: (HTMLCanvasElement | null)[] = [];
-  private painting?: Generator<void>;
+  private readonly curtains = new ProgressiveTextures<Plan>(
+    AURORA.BANDS,
+    (plan) => ({ width: plan.planeWidth + AURORA.EXTRA_WIDTH, height: AURORA.HEIGHT }),
+    aurora,
+  );
   prepare(p: Plan, finish = false) {
     if (typeof Path2D === 'undefined' || !Path2D.prototype.moveTo) return;
-    // A direct entry at peak heat still needs the complete image on its first frame.
-    while (this.painting || this.curtains.length < AURORA.BANDS) {
-      if (!this.painting) {
-        const band = this.curtains.length;
-        const canvas = newCanvas(p.planeWidth + 160, 240);
-        this.curtains.push(canvas);
-        if (!canvas) continue;
-        this.painting = aurora(p, band, canvas);
-      }
-      if (this.painting.next().done) this.painting = undefined;
-      if (!finish) break;
-    }
+    this.curtains.prepare(p, finish);
   }
   get cacheBytes() {
     let bytes = this.cloud ? this.cloud.width * this.cloud.height * 4 : 0;
-    for (const c of this.curtains) if (c) bytes += c.width * c.height * 4;
+    bytes += this.curtains.cacheBytes;
     if (this.cold) bytes += this.cold.width * this.cold.height * 4;
     return bytes;
   }
   release() {
-    this.painting = undefined;
+    this.curtains.releaseCache();
     this.path = undefined;
     if (this.cold) this.cold.width = this.cold.height = 0;
     this.cold = undefined;
     if (this.cloud) this.cloud.width = this.cloud.height = 0;
     this.cloud = null;
-    for (const c of this.curtains) if (c) c.width = c.height = 0;
-    this.curtains.length = 0;
   }
   // Bake the colour blend against the opaque sky once. At runtime only opacity changes.
   private winter(p: Plan, source: CachedPlane) {
@@ -125,7 +114,8 @@ export class OnsenWeather {
     g.fillStyle = '#061943';
     g.fillRect(0, 0, w, p.horizon + 80);
     if (s.peak > 0) {
-      const [first, second] = this.curtains;
+      const first = this.curtains.get(0),
+        second = this.curtains.get(1);
       if (first && second) {
         g.globalCompositeOperation = 'screen';
         if (s.secondary > 0) {

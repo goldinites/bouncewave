@@ -415,6 +415,12 @@ export class BackgroundRenderer {
       ...mood,
       detailReduction: this.adaptiveScene ? this.detailReduction : 0,
       cacheScale: this.cacheScale,
+      cacheBackdrop:
+        !!layer &&
+        !surf &&
+        (this.detailReduction > 0 ||
+          (this.cacheScale !== undefined &&
+            layer.canvas.width < Math.round(this.cacheScale * COURT.WIDTH))),
       ctx: target,
       spectrum: this.spectrum,
       pulse,

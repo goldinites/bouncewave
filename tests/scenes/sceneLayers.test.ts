@@ -17,6 +17,71 @@ const frame = () => ({
 });
 
 describe('SceneLayers', () => {
+  it('refreshes only the distant group at 30 Hz and immediately after invalidation', () => {
+    const target = fakeContext();
+    const back = fakeContext();
+    const output = document.createElement('canvas');
+    Object.defineProperty(target.ctx, 'canvas', { value: output });
+    const canvases = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockImplementation(function (this: HTMLCanvasElement) {
+        Object.defineProperty(back.ctx, 'canvas', { value: this, configurable: true });
+        return back.ctx as unknown as RenderingContext;
+      });
+    const sky = { depth: 0, animate: vi.fn() };
+    const fog = { depth: 1, animate: vi.fn() };
+    const front = { depth: 2, animate: vi.fn() };
+    const layers = new SceneLayers(layout, view, [sky, fog, front], undefined, {
+      through: fog,
+      fps: 30,
+    });
+    const draw = { ...frame(), ctx: target.ctx, cacheBackdrop: true };
+    try {
+      for (let i = 0; i < 60; i++) layers.render({ ...draw, time: i / 60 });
+      expect(sky.animate).toHaveBeenCalledTimes(30);
+      expect(fog.animate).toHaveBeenCalledTimes(30);
+      expect(front.animate).toHaveBeenCalledTimes(60);
+      expect(front.animate.mock.lastCall?.[0].ctx).toBe(target.ctx);
+      expect(sky.animate.mock.lastCall?.[0].ctx).toBe(back.ctx);
+      expect(target.spies.drawImage).toHaveBeenCalledTimes(60);
+      layers.invalidateBackdrop();
+      layers.render({ ...draw, time: 59 / 60 });
+      expect(sky.animate).toHaveBeenCalledTimes(31);
+      layers.render(draw);
+      expect(sky.animate).toHaveBeenCalledTimes(32);
+      output.width = 377;
+      layers.render(draw);
+      expect(layers.cacheBytes).toBe(377 * output.height * 4);
+      expect(sky.animate).toHaveBeenCalledTimes(33);
+      const old = back.ctx.canvas;
+      layers.render({ ...draw, isRotated: true });
+      expect(old.width).toBe(0);
+      expect(sky.animate).toHaveBeenCalledTimes(34);
+      layers.render({ ...draw, isRotated: true, cacheBackdrop: false });
+      expect(sky.animate.mock.lastCall?.[0].ctx).toBe(target.ctx);
+      expect(layers.cacheBytes).toBe(0);
+      layers.releaseCache();
+      expect(layers.cacheBytes).toBe(0);
+    } finally {
+      canvases.mockRestore();
+    }
+  });
+
+  it('draws every layer directly when the backdrop canvas is unavailable', () => {
+    const { ctx } = fakeContext();
+    Object.defineProperty(ctx, 'canvas', { value: document.createElement('canvas') });
+    const canvases = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const sky = { depth: 0, animate: vi.fn() };
+    const layers = new SceneLayers(layout, view, [sky], undefined, { through: sky, fps: 30 });
+    try {
+      layers.render({ ...frame(), ctx, cacheBackdrop: true });
+      expect(sky.animate.mock.lastCall?.[0].ctx).toBe(ctx);
+      expect(layers.cacheBytes).toBe(0);
+    } finally {
+      canvases.mockRestore();
+    }
+  });
+
   it('keeps paint order independent of depth and stays within the margins', () => {
     const offsets: number[] = [];
     const layers = new SceneLayers(

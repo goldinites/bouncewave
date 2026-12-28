@@ -267,6 +267,26 @@ describe('BackgroundRenderer', () => {
       expect(rect).toEqual([0, 0, COURT.WIDTH, COURT.HEIGHT]);
     });
 
+    it('allows a cached backdrop only when detail or background resolution drops', () => {
+      withLayerContext();
+      const background = fakeBackground(0.42);
+      const renderer = new BackgroundRenderer([background]);
+      const allowed = () => {
+        draw(renderer, 0);
+        return vi.mocked(background.render).mock.lastCall?.[0].cacheBackdrop;
+      };
+      renderer.setScale(1, 1);
+      expect(allowed()).toBe(false);
+      renderer.detailReduction = 1;
+      expect(allowed()).toBe(true);
+      renderer.detailReduction = 0;
+      renderer.setScale(0.75, 1);
+      expect(allowed()).toBe(true);
+      renderer.setScale(1, 1);
+      expect(allowed()).toBe(false);
+      renderer.dispose();
+    });
+
     it('reallocates the layer at the same size when asked to rebuild it', () => {
       withLayerContext();
       const renderer = new BackgroundRenderer([fakeBackground(0.42)]);

@@ -21,6 +21,8 @@ export type BackdropBall = Readonly<{ drawX: number; drawY: number }> | null;
 export interface BackgroundFrame extends BackgroundMood {
   /** Pixels per game unit for stills, independent of the adaptive output resolution. */
   cacheScale?: number;
+  /** Only a dedicated, unshifted background surface can be cached in full. */
+  cacheBackdrop?: boolean;
   /** Zero at full detail, one at medium and two at low, including intermediate fades. */
   detailReduction?: number;
   ctx: CanvasRenderingContext2D;

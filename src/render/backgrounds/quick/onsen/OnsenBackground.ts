@@ -37,6 +37,7 @@ import {
 // How far laserIntensity (full behind the menus, low during play) may dim the lights: a floor,
 // so the resort never goes dark, only calmer during play
 const LIGHT_INTENSITY_FLOOR = 0.6;
+const BACKDROP_FPS = 30;
 
 // The view drifts slowly on its own and leans toward the ball, px of the frame
 const VIEW = { DRIFT: 4, DRIFT_RATE: 0.11, LEAN: 2.5, EASE: 1.6 } as const; // px, rad/s, px, 1/s
@@ -147,6 +148,7 @@ export class OnsenBackground implements Background {
         prepare: (scale) => this.league.blades.prepare(scale),
         release: () => this.releaseSprites(),
       },
+      { through: this.composition.fog, fps: BACKDROP_FPS },
     );
     this.layerOffset = this.layers.offset.bind(this.layers);
     this.snowFar = new FallingParticles(
@@ -203,13 +205,16 @@ export class OnsenBackground implements Background {
   private readonly reduced =
     typeof window === 'undefined' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
   public triggerDrop(): void {
+    this.layers.invalidateBackdrop();
     this.bathers.react(true);
     this.flash = 1;
   }
   public onGoal(): void {
+    this.layers.invalidateBackdrop();
     this.bathers.react(false);
   }
   public resume(seconds: number): void {
+    this.layers.invalidateBackdrop();
     this.bathers.resume(seconds);
     this.stage.sample(0, !!this.reduced?.matches);
     this.advanceClock(seconds, null);
