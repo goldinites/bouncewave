@@ -113,7 +113,7 @@ interface ResortFrame extends BackgroundFrame {
  */
 export class OnsenBackground implements Background {
   public readonly scene = 'onsen';
-  public readonly overlayTint = 0.32;
+  public readonly overlayTint = 0.25;
   public readonly adaptiveDetail = true;
   public readonly steadyTint = true;
   private readonly weather = new OnsenWeather();
