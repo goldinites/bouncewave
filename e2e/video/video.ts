@@ -352,7 +352,6 @@ function frameOf(
       condition: null,
       isConditionOnCourt: false,
       sideLabels: null,
-      overtimeText: flow.isOvertime ? 'OVERTIME' : null,
       perfectZoneMark: null,
       overdriveCharges: flow.overdriveCharges,
       overdriveStreaks: flow.overdriveStreaks,

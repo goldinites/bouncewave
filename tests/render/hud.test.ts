@@ -56,7 +56,12 @@ describe('HudRenderer', () => {
 
   describe('the rally’s streak', () => {
     /** The texts written in a render with `rally` hits, and the HUD to draw on. */
-    const streakTexts = (hud: HudRenderer, rally: number, scores: [number, number] = [0, 0]) => {
+    const streakTexts = (
+      hud: HudRenderer,
+      rally: number,
+      scores: [number, number] = [0, 0],
+      rotated = false,
+    ) => {
       const { ctx, spies } = fakeContext();
       spies.measureText.mockReturnValue({ width: 40 });
       hud.render(
@@ -67,11 +72,10 @@ describe('HudRenderer', () => {
         0,
         'GET READY',
         0,
-        false,
+        rotated,
         null,
         null,
         true,
-        null,
         rally,
       );
       return spies.fillText.mock.calls.map((call) => call[0] as string);
@@ -83,6 +87,14 @@ describe('HudRenderer', () => {
       expect(streakTexts(hud, 5)).toContain('×5');
       expect(streakTexts(hud, 12)).toContain('×12');
     });
+
+    it.each([false, true])(
+      'keeps scores and the streak on long rallies (rotated: %s)',
+      (rotated) => {
+        const texts = streakTexts(new HudRenderer(), 13, [3, 4], rotated);
+        expect(texts).toEqual(expect.arrayContaining(['3', '4', '×13']));
+      },
+    );
 
     it('crumbles when the rally ends, by a new serve or by the point that won the match', () => {
       const served = new HudRenderer();

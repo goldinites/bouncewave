@@ -870,7 +870,6 @@ export class Game {
         isConditionOnCourt: this.isConditionOnCourt,
         sideLabels:
           this.session?.isTwoPlayers && !this.flow.isDemo ? this.i18n.t('playerLabels') : null,
-        overtimeText: this.flow.isOvertime ? this.i18n.t('overtime') : null,
         perfectZoneMark: this.flow.isDemo ? null : (this.session?.perfectZoneMark ?? null),
         overdriveCharges: this.flow.overdriveCharges,
         overdriveStreaks: this.flow.overdriveStreaks,

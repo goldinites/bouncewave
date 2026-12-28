@@ -58,8 +58,6 @@ export interface TranslationSchema {
   again: string;
   /** A won quick match's end: play again a level up; `{level}` is its name. */
   harder: string;
-  /** Over the court while a long rally is in overtime (match/rules/overtime.ts). */
-  overtime: string;
   resume: string;
   restart: string;
   menu: string;
@@ -167,7 +165,6 @@ export const TRANSLATIONS: Record<Language, TranslationSchema> = {
     settings: 'SETTINGS',
     again: 'PLAY AGAIN',
     harder: 'TRY {level}',
-    overtime: 'OVERTIME',
     resume: 'RESUME',
     restart: 'RESTART',
     menu: 'MAIN MENU',
@@ -352,7 +349,6 @@ export const TRANSLATIONS: Record<Language, TranslationSchema> = {
     settings: 'НАСТРОЙКИ',
     again: 'ИГРАТЬ СНОВА',
     harder: 'СЛОЖНЕЕ: {level}',
-    overtime: 'ОВЕРТАЙМ',
     resume: 'ПРОДОЛЖИТЬ',
     restart: 'ЗАНОВО',
     menu: 'В МЕНЮ',

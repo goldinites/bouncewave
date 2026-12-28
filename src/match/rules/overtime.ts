@@ -3,7 +3,7 @@
 // ball for everyone or a CPU that tires (one that tired would hand a strong player every long
 // rally). The paddles stay as they are: a player who has learned their reach keeps it, where a
 // paddle shrinking mid-rally made a catch they knew they had a miss (playtest, 21.10.2026). The
-// same for both, and shown (OVERTIME over the court); over with the point
+// rule is the same for both sides and ends with the point.
 export const OVERTIME = {
   FROM: 12, // hits in the rally
 } as const;

@@ -172,7 +172,6 @@ function bench(scene: SceneId) {
         condition: null,
         isConditionOnCourt: false,
         sideLabels: null,
-        overtimeText: null,
         perfectZoneMark: null,
         overdriveCharges: flow.overdriveCharges,
         overdriveStreaks: flow.overdriveStreaks,

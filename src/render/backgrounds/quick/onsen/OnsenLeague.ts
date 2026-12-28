@@ -2,13 +2,12 @@ import { facet as shape } from '@/scenes/composition/ScenePrimitives';
 import { SpriteSet } from '@/scenes/assets/SpriteSet';
 import { gameFont } from '@/shared/fonts';
 
-// The resort rents the same three KŌSEI blades seen in the hotel and on the floating court.
-// They have their own colours so the real paddles keep exclusive use of cyan and magenta.
+// The league uses KŌSEI blades. PRISM rentals have a hollow rim and a translucent membrane.
 type Brush = CanvasRenderingContext2D;
 const ORANGE = '#ff842b',
-  BLUE = '#6aa4ff',
-  CORAL = '#ff5542';
-const BLADES = [ORANGE, BLUE, CORAL] as const;
+  BLUE = '#6aa4ff';
+const BLADES = [ORANGE, BLUE] as const;
+const RENTALS = ['#7ddfc2', '#b69bff', '#ffd17c'] as const;
 const SIDES = [-1, 1] as const;
 const INK = '#17162e';
 const RALLY = {
@@ -56,7 +55,7 @@ export function paintBlade(g: Brush, x: number, y: number, size: number, angle: 
   g.translate(x, y);
   g.rotate(angle);
   g.scale(size, size);
-  // Leave the neck exposed above the fingers, even at the rental kiosk's scale.
+  // Leave the neck exposed above the fingers.
   const light = g.createRadialGradient(0, -10, 7, 0, -10, 19);
   light.addColorStop(0, c + '92');
   light.addColorStop(1, c + '00');
@@ -86,13 +85,21 @@ export function paintBlade(g: Brush, x: number, y: number, size: number, angle: 
 export function paintRental(g: Brush, x: number, y: number, w: number, portrait: boolean) {
   g.save();
   g.translate(x, y);
-  box(g, 1, 6, w - 2, 16, '#35204a');
-  label(g, 'KŌSEI', w / 2, 18, portrait ? 8.5 : 10, '#ffc4c9');
+  box(g, 1, 6, w - 2, 16, '#222743');
+  label(g, 'PRISM', w / 2, 18, portrait ? 8.5 : 10, '#b7f4e3');
   box(g, 3, 23, w - 6, 32, INK);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < RENTALS.length; i++) {
     const px = 9 + (i * (w - 18)) / 2;
-    paintBlade(g, px, 38, portrait ? 0.48 : 0.55, 0.14, BLADES[i]);
-    box(g, px - 4, 51, 8, 1, BLADES[i]);
+    const color = RENTALS[i];
+    const radius = portrait ? 3.8 : 4.7;
+    box(g, px - 1, 38, 2, 9, '#918dab');
+    box(g, px - 1.5, 45, 3, 2, color);
+    oval(g, px, 34, radius, radius + 1, color + '38');
+    g.lineWidth = 1.6;
+    g.strokeStyle = color;
+    g.stroke();
+    stroke(g, color + 'a0', 0.8, px - 2, 36, px + 2, 32);
+    box(g, px - 3, 51, 6, 1, color);
   }
   box(g, 5, 56, w - 10, 12, '#302143');
   label(g, 'RENT', w / 2, 65, 8, '#85e8fa');
@@ -283,7 +290,6 @@ export class OnsenLeague {
       stroke(g, '#99596b', 1, px - 3, py - 1, px + 3, py);
     }
     for (let i = 0; i < 6; i++) box(g, -0.6, -23 + 5.5 * i, 1.2, 3, '#b4b4d285');
-    label(g, 'HOTEL SARU', 0, 18, 6, '#a898bb');
     if (this.age < RALLY.RECOVER) this.splash(g);
     else if (!diving)
       oval(g, this.ballX, this.ballY, 2.35, 2.35, lights > 0.9 ? '#ffd19a' : '#b38b62');

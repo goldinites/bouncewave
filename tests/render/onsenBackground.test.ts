@@ -146,7 +146,8 @@ describe('OnsenBackground', () => {
       expect(spies.ellipse).toHaveBeenCalled(); // the bathers, boulders and ripples
       expect(spies.rotate.mock.calls.some(([angle]) => angle === Math.PI / 2)).toBe(isRotated);
       expect(spies.fillText).toHaveBeenCalledWith('KŌSEI', expect.any(Number), expect.any(Number));
-      expect(spies.fillText).toHaveBeenCalledWith('HOTEL SARU', 0, 18);
+      expect(spies.fillText).toHaveBeenCalledWith('PRISM', expect.any(Number), 18);
+      expect(spies.fillText).not.toHaveBeenCalledWith('HOTEL SARU', 0, 18);
     }
   });
 

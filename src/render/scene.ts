@@ -45,8 +45,6 @@ export interface HudView {
   isConditionOnCourt: boolean;
   /** Each side's label under its score, [left, right]; null to show none (only two players have them). */
   sideLabels: readonly [string, string] | null;
-  /** OVERTIME, while the rally on court is in it (match/rules/overtime.ts); null otherwise. */
-  overtimeText: string | null;
   /**
    * The paddle (an index into `paddles`) whose perfect zone glows, so a learner sees where to meet
    * the ball (the tutorial); null for none.

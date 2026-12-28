@@ -202,7 +202,6 @@ async function renderImpact({ scene }: { scene: string }): Promise<ImpactResult>
       condition: null,
       isConditionOnCourt: false,
       sideLabels: null,
-      overtimeText: null,
       perfectZoneMark: null,
       overdriveCharges: flow.overdriveCharges,
       overdriveStreaks: flow.overdriveStreaks,
