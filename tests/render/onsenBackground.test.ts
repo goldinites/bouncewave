@@ -275,7 +275,7 @@ describe('OnsenBackground', () => {
       renderFrame(resort, false);
       const [far, near] = render.mock.contexts;
       expect(far).toHaveProperty('count', 48);
-      expect(near).toHaveProperty('count', 125);
+      expect(near).toHaveProperty('count', 35);
       resort.releaseCache();
       resort.resume(600);
       expect(advance).not.toHaveBeenCalled();

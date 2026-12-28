@@ -53,7 +53,7 @@ const SNOW_FAR = {
   sway: { amplitude: 4, rate: 0.8, phase: 20 },
 } as const;
 const SNOW_NEAR = {
-  count: 125,
+  count: 35,
   fall: [0.055, 0.09],
   size: [0.7, 1.2],
   wind: -0.006,
@@ -69,7 +69,7 @@ const STEAM = {
   rise: 0.09, // fraction of the vertical span per second
   sway: 14, // px
   opacity: 0.14,
-  hotOpacity: 0.2,
+  hotOpacity: 0.064,
   fogCount: 23,
   fogOpacity: 0.11,
   fogHeat: 0,
@@ -158,7 +158,7 @@ export class OnsenBackground implements Background {
           ctx.lineWidth = 0.85;
           ctx.beginPath();
           ctx.moveTo(x, y);
-          ctx.lineTo(x + 7 * d, y - 2 * d);
+          ctx.lineTo(x + 2.5 * d, y - d);
           ctx.stroke();
         }
       },
@@ -470,7 +470,7 @@ export class OnsenBackground implements Background {
     g.lineWidth = size * 1.35;
     g.beginPath();
     g.moveTo(x, y);
-    g.lineTo(x + size * 15 * s.gust, y - 3 * size);
+    g.lineTo(x + size * 4 * s.gust, y - size);
     g.stroke();
   }
   /** The bank mirrored in the water in wavering slices, the lights' streaks, rings, the spout. */

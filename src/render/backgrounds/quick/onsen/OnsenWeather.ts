@@ -22,7 +22,7 @@ function aurora(p: Plan, band: number) {
   for (let i = -190; i < w * 2 + 190; i++) {
     const t = i * 0.5,
       u = t / w,
-      a = u * 13 + band * 2.85,
+      a = u * 9 + band * 2.85,
       f = a * 2.18 + 1.25 * sin(a * 1.33) + 0.45 * cos(a * 3.1);
     const x = t + (28 + 11 * cos(a)) * sin(f) + 6 * sin(f * 2.4);
     const y = sc * (58 + 22 * sin(a) + 14 * cos(f) + 6 * sin(f * 2.4) + 9 * cos(5 * u) + band * 15);
@@ -94,7 +94,7 @@ export class OnsenWeather {
   night(g: Brush, p: Plan, x: number, s: OnsenHeat, source: CachedPlane | null | undefined) {
     if (!s.build || typeof Path2D === 'undefined' || !Path2D.prototype.moveTo) return;
     const path = (this.path ??= skyline(p)),
-      time = s.time;
+      time = s.time * 0.5;
     const w = p.planeWidth;
     g.save();
     const scale = source?.scale ?? 1;
@@ -113,9 +113,9 @@ export class OnsenWeather {
       const [first, second] = this.curtains;
       if (first && second) {
         g.globalCompositeOperation = 'screen';
-        g.globalAlpha = s.peak * 0.64;
+        g.globalAlpha = s.peak * 0.32;
         g.drawImage(second, -80 + 30 * cos(time * 0.18), -10 + 4 * sin(time * 0.27));
-        g.globalAlpha = s.peak * 0.94;
+        g.globalAlpha = s.peak * 0.47;
         g.drawImage(first, -80 + 45 * sin(time * 0.22), 3 * cos(time * 0.43));
       }
     }
@@ -144,7 +144,9 @@ export class OnsenWeather {
       const rx = (near ? 34 : 49) * (1 + 0.52 * u + 0.28 * sin(seed * 4));
       const ry = (near ? 7 : 10) + u * (near ? 10 : 17);
       g.globalAlpha =
-        (0.048 + 0.158 * s.build + 0.074 * s.peak) * smooth(0, 0.14, u) * (1 - smooth(0.32, 1, u));
+        (0.048 + 0.08 * s.build + 0.04 * s.peak) *
+        smooth(0, 0.14, u) *
+        (1 - smooth(0.25, 1 - 0.18 * s.drive, u));
       g.drawImage(cloud, x - rx, y - ry, rx * 2, ry * 2);
     }
     g.restore();
