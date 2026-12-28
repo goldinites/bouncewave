@@ -1,7 +1,7 @@
-import { Ball, Point } from '@/match/Ball';
-import { DifficultyConfig } from '@/match/difficulty';
-import { Overdrive } from '@/match/Overdrive';
-import { Paddle } from '@/match/Paddle';
+import { Ball, Point } from '@/match/physics/Ball';
+import { DifficultyConfig } from '@/match/ai/difficulty';
+import { Overdrive } from '@/match/paddles/Overdrive';
+import { Paddle } from '@/match/paddles/Paddle';
 
 /**
  * Every skill the match can play (docs/PROGRESSION.md): so far the prototypes, mastery's first

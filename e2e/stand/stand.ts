@@ -47,7 +47,8 @@ const isRotated = params.get('rotated') === '1';
 
 const { gameFont } = await import('@/shared/fonts');
 const { isSceneId } = await import('@/shared/scenes');
-const { BackgroundRenderer, SCENE_SOURCES } = await import('@/render/BackgroundRenderer');
+const { BackgroundRenderer, SCENE_SOURCES } =
+  await import('@/render/backgrounds/BackgroundRenderer');
 
 if (!isSceneId(scene)) throw new Error(`No background called ${scene}`);
 // The OSD text and any other canvas text must be drawn in the game's font, not a fallback

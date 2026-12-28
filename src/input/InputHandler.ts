@@ -1,7 +1,7 @@
 import { COURT, PADDLE } from '@/match/config';
-import { Paddle } from '@/match/Paddle';
-import { PlayerInput } from '@/match/PaddleController';
-import { Side } from '@/match/side';
+import { Paddle } from '@/match/paddles/Paddle';
+import { PlayerInput } from '@/match/paddles/PaddleController';
+import { Side } from '@/match/rules/side';
 import { clamp } from '@/shared/math';
 
 // Two taps closer than this make iOS zoom in; a little over its own double-tap window

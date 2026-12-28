@@ -1,6 +1,6 @@
 import { Session, SessionContext } from '@/app/sessions/Session';
-import { DifficultyLevel } from '@/match/difficulty';
-import { describeCondition } from '@/ui/challengeTexts';
+import { DifficultyLevel } from '@/match/ai/difficulty';
+import { describeCondition } from '@/ui/text/challengeTexts';
 
 // The level a match of two players is played at: no CPU, so it only sets the ball's pace, the
 // default level's (Medium)

@@ -1,4 +1,4 @@
-import { Song } from '@/music/score';
+import { Song } from '@/music/composition/score';
 
 // The menus' backdrops giving way one to the next with the menus' song (5.13, docs/ROADMAP.md)
 const MENU_BACKDROPS = {

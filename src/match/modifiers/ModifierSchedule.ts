@@ -1,5 +1,5 @@
 import { ModifierId } from '@/match/modifiers/Modifier';
-import { MatchRules } from '@/match/rules';
+import { MatchRules } from '@/match/rules/rules';
 
 /** The modifier that takes over next, and the points until it does. */
 export interface UpcomingModifier {

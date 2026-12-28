@@ -1,7 +1,7 @@
 # Режим «Испытание»
 
-Что такое испытание для игрока, список, модификаторы, фоны и баланс. Код — `match/challenges.ts`,
-`match/ChallengeJudge.ts`, `match/modifiers/`.
+Что такое испытание для игрока, список, модификаторы, фоны и баланс. Код — `match/modes/challenges.ts`,
+`match/modes/ChallengeJudge.ts`, `match/modifiers/`.
 
 ## Решения
 

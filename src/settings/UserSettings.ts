@@ -1,6 +1,11 @@
 import { isLanguage, Language, LANGUAGES } from '@/i18n/translations';
-import { DIFFICULTY_LEVELS, DifficultyLevel, isDifficultyLevel } from '@/match/difficulty';
-import { DEFAULT_MATCH_POINTS, isMatchPoints, MATCH_POINTS, MatchPoints } from '@/match/modes';
+import { DIFFICULTY_LEVELS, DifficultyLevel, isDifficultyLevel } from '@/match/ai/difficulty';
+import {
+  DEFAULT_MATCH_POINTS,
+  isMatchPoints,
+  MATCH_POINTS,
+  MatchPoints,
+} from '@/match/modes/modes';
 import { stepThrough } from '@/shared/math';
 import { BACKGROUND_CHOICES, BackgroundChoice, isBackgroundChoice } from '@/shared/scenes';
 import { isVolume, stepVolume, Volume, VOLUME } from '@/shared/volume';

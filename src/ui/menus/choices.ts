@@ -1,12 +1,12 @@
 import { I18nManager } from '@/i18n/I18nManager';
 import { LANGUAGES, TRANSLATIONS } from '@/i18n/translations';
-import { DIFFICULTY_LEVELS } from '@/match/difficulty';
-import { MATCH_POINTS } from '@/match/modes';
+import { DIFFICULTY_LEVELS } from '@/match/ai/difficulty';
+import { MATCH_POINTS } from '@/match/modes/modes';
 import { UserSettings } from '@/settings/UserSettings';
 import { Look } from '@/shared/look';
 import { BACKGROUND_CHOICES } from '@/shared/scenes';
 import { MenuContext } from '@/ui/menus/MenuContext';
-import { Choice } from '@/ui/screens/OptionRow';
+import { Choice } from '@/ui/components/OptionRow';
 import { ButtonColor } from '@/ui/UIManager';
 
 /** A setting picked from a list: its name and value between arrows that step it either way. */

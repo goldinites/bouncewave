@@ -1,6 +1,6 @@
-import { Ball } from '@/match/Ball';
-import { CourtConditions } from '@/match/court';
-import { Paddle } from '@/match/Paddle';
+import { Ball } from '@/match/physics/Ball';
+import { CourtConditions } from '@/match/physics/court';
+import { Paddle } from '@/match/paddles/Paddle';
 import { SkillHit } from '@/match/skills/Skill';
 
 /**

@@ -1,4 +1,11 @@
-import { Flare, Light, Particle, Ripple, RIPPLE_LIFE, ShockwaveRing } from '@/render/particles';
+import {
+  Flare,
+  Light,
+  Particle,
+  Ripple,
+  RIPPLE_LIFE,
+  ShockwaveRing,
+} from '@/render/pipeline/particles';
 import { randomRange, TWO_PI } from '@/shared/math';
 
 const PARTICLE_LIFE_DECAY = 1.8;

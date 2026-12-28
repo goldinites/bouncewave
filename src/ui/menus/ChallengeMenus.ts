@@ -6,14 +6,14 @@ import {
   ChallengeId,
   CHALLENGES,
   ChallengeTier,
-} from '@/match/challenges';
+} from '@/match/modes/challenges';
 import { ChallengeProgress, challengeState, nextChallenge } from '@/profile/ChallengeProgress';
-import { describeShortfall } from '@/ui/challengeTexts';
+import { describeShortfall } from '@/ui/text/challengeTexts';
 import { ChallengeOutcome, MenuContext } from '@/ui/menus/MenuContext';
 import { ScreenEntry } from '@/ui/ScreenStack';
-import { ChallengeCard } from '@/ui/screens/ChallengeCard';
-import { ChallengeList } from '@/ui/screens/ChallengeList';
-import { ChallengeResult, ChallengeResultAction } from '@/ui/screens/ChallengeResult';
+import { ChallengeCard } from '@/ui/screens/challenges/ChallengeCard';
+import { ChallengeList } from '@/ui/screens/challenges/ChallengeList';
+import { ChallengeResult, ChallengeResultAction } from '@/ui/screens/challenges/ChallengeResult';
 
 /** "4 / 18": the challenges passed, of them all. */
 export const passedCount = (progress: ChallengeProgress): string =>

@@ -1,5 +1,5 @@
-import { MenuButton } from '@/ui/screens/MenuButton';
-import { Choice, OptionRow } from '@/ui/screens/OptionRow';
+import { MenuButton } from '@/ui/components/MenuButton';
+import { Choice, OptionRow } from '@/ui/components/OptionRow';
 
 export interface QuickMatchSetupProps {
   options: readonly Choice[];
@@ -32,7 +32,7 @@ export function QuickMatchSetup({
           nextLabel={nextLabel}
         />
       ))}
-      {/* Under the choices, or beside each other where height is short (menu.css) */}
+      {/* Under the choices, or beside each other where height is short (screens/menu.css) */}
       <div class="screen-buttons__actions">
         <MenuButton onClick={onStart}>{startLabel}</MenuButton>
         <MenuButton color="purple" onClick={onBack}>

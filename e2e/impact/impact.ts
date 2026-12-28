@@ -71,12 +71,12 @@ declare global {
   }
 }
 
-const { Ball } = await import('@/match/Ball');
+const { Ball } = await import('@/match/physics/Ball');
 const { COURT, PADDLE } = await import('@/match/config');
-const { DifficultyLevel } = await import('@/match/difficulty');
+const { DifficultyLevel } = await import('@/match/ai/difficulty');
 const { MatchFlow } = await import('@/match/MatchFlow');
-const { Paddle } = await import('@/match/Paddle');
-const { firstTo, STANDARD_RULES } = await import('@/match/rules');
+const { Paddle } = await import('@/match/paddles/Paddle');
+const { firstTo, STANDARD_RULES } = await import('@/match/rules/rules');
 const { EffectsDirector } = await import('@/fx/EffectsDirector');
 const { ParticleSystem } = await import('@/fx/ParticleSystem');
 const { Renderer } = await import('@/render/Renderer');

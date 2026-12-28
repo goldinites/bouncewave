@@ -1,15 +1,15 @@
-import { Ball } from '@/match/Ball';
-import { CourtConditions } from '@/match/court';
+import { Ball } from '@/match/physics/Ball';
+import { CourtConditions } from '@/match/physics/court';
 import { ModifierId } from '@/match/modifiers/Modifier';
 import { GameState } from '@/match/GameState';
-import { Paddle } from '@/match/Paddle';
-import { Scores } from '@/match/side';
+import { Paddle } from '@/match/paddles/Paddle';
+import { Scores } from '@/match/rules/side';
 import { ShotRead } from '@/match/skills/Skill';
 import { TimeWarp } from '@/match/skills/SkillSet';
 import { BackgroundMood } from '@/scenes/Background';
-import { FinalScoreSign } from '@/render/FinalScoreRenderer';
-import { HudCondition } from '@/render/HudRenderer';
-import { ParticleView } from '@/render/particles';
+import { FinalScoreSign } from '@/render/hud/FinalScoreRenderer';
+import { HudCondition } from '@/render/hud/HudRenderer';
+import { ParticleView } from '@/render/pipeline/particles';
 
 /** What is on the court, as it stands at the moment drawn. */
 export interface CourtView {
@@ -45,7 +45,7 @@ export interface HudView {
   isConditionOnCourt: boolean;
   /** Each side's label under its score, [left, right]; null to show none (only two players have them). */
   sideLabels: readonly [string, string] | null;
-  /** OVERTIME, while the rally on court is in it (match/overtime.ts); null otherwise. */
+  /** OVERTIME, while the rally on court is in it (match/rules/overtime.ts); null otherwise. */
   overtimeText: string | null;
   /**
    * The paddle (an index into `paddles`) whose perfect zone glows, so a learner sees where to meet

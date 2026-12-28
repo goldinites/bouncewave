@@ -1,7 +1,7 @@
 import { COURT, PADDLE } from '@/match/config';
-import { Brick, Bumper } from '@/match/court';
+import { Brick, Bumper } from '@/match/physics/court';
 import { Modifier, ModifierHost, ModifierId } from '@/match/modifiers/Modifier';
-import { PaddleSpec } from '@/match/PaddleSpec';
+import { PaddleSpec } from '@/match/paddles/PaddleSpec';
 import { SkillHit } from '@/match/skills/Skill';
 
 // Wind across the court: it pushes the ball up or down in gusts, from a moderate wind to a strong

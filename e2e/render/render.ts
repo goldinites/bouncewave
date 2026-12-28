@@ -21,13 +21,13 @@ Math.random = () => {
 };
 
 const { K_WEIGHTING, Mixer } = await import('@/audio/Mixer');
-const { WHOLE_FORM } = await import('@/music/Conductor');
-const { INITIAL_MUSIC_STATE } = await import('@/music/intensity');
+const { WHOLE_FORM } = await import('@/music/playback/Conductor');
+const { INITIAL_MUSIC_STATE } = await import('@/music/playback/intensity');
 const { MusicEngine } = await import('@/music/MusicEngine');
-const { hookOf } = await import('@/music/sting');
+const { hookOf } = await import('@/music/playback/sting');
 const { FINALE } = await import('@/match/MatchFlow');
-const { soundsFor } = await import('@/music/palette');
-const { STEPS_PER_BAR } = await import('@/music/score');
+const { soundsFor } = await import('@/music/instruments/palette');
+const { STEPS_PER_BAR } = await import('@/music/composition/score');
 const { SONGS } = await import('@/audio/songs');
 const { ACTION_PITCHED, ACTION_SAMPLES } = await import('@/audio/samples/actions');
 const { DRUM_SAMPLES } = await import('@/music/samples/drums');
@@ -38,16 +38,16 @@ const { SoundEffects } = await import('@/audio/sfx/SoundEffects');
 const analysis = await import('./analysis');
 const { ANALYSIS, REPORT_BANDS } = analysis;
 
-type LeadVoice = import('@/music/score').LeadVoice;
-type BassVoice = import('@/music/score').BassVoice;
-type MusicLayer = import('@/music/score').MusicLayer;
-type Song = import('@/music/score').Song;
-type Tier = import('@/music/score').Tier;
-type KitName = import('@/music/kits').KitName;
+type LeadVoice = import('@/music/composition/score').LeadVoice;
+type BassVoice = import('@/music/composition/score').BassVoice;
+type MusicLayer = import('@/music/composition/score').MusicLayer;
+type Song = import('@/music/composition/score').Song;
+type Tier = import('@/music/composition/score').Tier;
+type KitName = import('@/music/instruments/kits').KitName;
 type Engine = InstanceType<typeof MusicEngine>;
 
 const RATE = 48000;
-// Each part played at the heat its tier has in a match (music/intensity.ts): calm in the
+// Each part played at the heat its tier has in a match (music/playback/intensity.ts): calm in the
 // menus and between points, the groove in an ordinary rally, the build and the peak in a hot one
 // with the climax building, so a peak is heard against a verse as a player hears it
 const PLAYED_AT: Record<Tier, { intensity: number; climax: number }> = {

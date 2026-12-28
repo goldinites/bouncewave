@@ -1,11 +1,11 @@
 import { effect, ReadonlySignal, signal, untracked } from '@preact/signals-core';
 import { SoundEffects } from '@/audio/sfx/SoundEffects';
 import { I18nManager } from '@/i18n/I18nManager';
-import { ChallengeId } from '@/match/challenges';
+import { ChallengeId } from '@/match/modes/challenges';
 import { MatchEvent } from '@/match/MatchFlow';
-import { TutorialCard } from '@/match/tutorial';
+import { TutorialCard } from '@/match/modes/tutorial';
 import { getEmptyChallengeProgress } from '@/profile/ChallengeProgress';
-import { getEmptyStatistics } from '@/profile/Statistics';
+import { getEmptyStatistics } from '@/profile/statistics/Statistics';
 import { SettingsStore } from '@/settings/SettingsStore';
 import { EventBus } from '@/shared/EventBus';
 import { Look } from '@/shared/look';

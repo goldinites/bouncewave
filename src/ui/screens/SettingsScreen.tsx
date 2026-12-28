@@ -1,7 +1,7 @@
 import { ButtonColor } from '@/ui/UIManager';
-import { MenuButton } from '@/ui/screens/MenuButton';
-import { Choice, OptionRow } from '@/ui/screens/OptionRow';
-import { VolumeSlider, VolumeSliderProps } from '@/ui/screens/VolumeSlider';
+import { MenuButton } from '@/ui/components/MenuButton';
+import { Choice, OptionRow } from '@/ui/components/OptionRow';
+import { VolumeSlider, VolumeSliderProps } from '@/ui/components/VolumeSlider';
 
 /** A button that opens another screen from the settings (the controls). */
 export interface Link {

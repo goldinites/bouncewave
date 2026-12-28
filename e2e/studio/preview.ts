@@ -1,10 +1,10 @@
-import { Ball } from '@/match/Ball';
+import { Ball } from '@/match/physics/Ball';
 import { COURT, PADDLE } from '@/match/config';
-import { Paddle } from '@/match/Paddle';
-import { BackgroundRenderer } from '@/render/BackgroundRenderer';
-import { OnsenBackground } from '@/render/backgrounds/OnsenBackground';
-import { CourtRenderer } from '@/render/CourtRenderer';
-import { EntityRenderer } from '@/render/EntityRenderer';
+import { Paddle } from '@/match/paddles/Paddle';
+import { BackgroundRenderer } from '@/render/backgrounds/BackgroundRenderer';
+import { OnsenBackground } from '@/render/backgrounds/quick/onsen/OnsenBackground';
+import { CourtRenderer } from '@/render/court/CourtRenderer';
+import { EntityRenderer } from '@/render/court/EntityRenderer';
 import { seededRandom } from '@/shared/random';
 import { COLORS } from '@/shared/palette';
 

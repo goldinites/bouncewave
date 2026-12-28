@@ -1,4 +1,4 @@
-import { LeadVoice } from '@/music/score';
+import { LeadVoice } from '@/music/composition/score';
 import { LOOP, LOOPED, PITCHED_SAMPLES, PitchedSampleId } from '@/music/samples/pitched';
 import { PitchedRecipe, RENDER_RATE } from '@/synthesis/SampleBank';
 import {

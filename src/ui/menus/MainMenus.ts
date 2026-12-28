@@ -1,10 +1,10 @@
 import { h } from 'preact';
 import { I18nManager } from '@/i18n/I18nManager';
-import { DIFFICULTY_LEVELS } from '@/match/difficulty';
+import { DIFFICULTY_LEVELS } from '@/match/ai/difficulty';
 import { passedCount } from '@/ui/menus/ChallengeMenus';
 import { MenuContext } from '@/ui/menus/MenuContext';
 import { ScreenEntry } from '@/ui/ScreenStack';
-import { ButtonMenu } from '@/ui/screens/ButtonMenu';
+import { ButtonMenu } from '@/ui/components/ButtonMenu';
 import { StatsScreen } from '@/ui/screens/StatsScreen';
 
 /** The main menu and what it opens of its own: the statistics. */

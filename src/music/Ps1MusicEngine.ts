@@ -1,4 +1,4 @@
-import { StepScheduler } from '@/music/StepScheduler';
+import { StepScheduler } from '@/music/playback/StepScheduler';
 import { midiToFrequency } from '@/shared/math';
 
 const BPM = 92;

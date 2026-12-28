@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { CHALLENGE_IDS, ChallengeId } from '@/match/challenges';
+import { CHALLENGE_IDS, ChallengeId } from '@/match/modes/challenges';
 
 /**
  * How far the player has got through the challenges: which they have passed. Every challenge is

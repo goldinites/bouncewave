@@ -14,7 +14,7 @@ import {
 /**
  * The drum sounds, rendered from code (5.4a, docs/AUDIO.md): kicks for every genre of the
  * soundtrack, layered snares and claps, live hats, percussion and industrial metal. A kit
- * (music/kits.ts) picks one of each for a song.
+ * (music/instruments/kits.ts) picks one of each for a song.
  */
 export const DRUM_SAMPLES = {
   /** Synthwave's kick: a tight thump with a click on top, a little saturated for punch. */

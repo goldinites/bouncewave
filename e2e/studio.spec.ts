@@ -67,10 +67,10 @@ test('draws named SVG parts independently with nested transforms and a shared vi
 }) => {
   await page.goto('e2e/studio/index.html');
   const pixels = await page.evaluate(async () => {
-    const modulePath = '/bouncewave/src/scenes/SvgParts.ts';
+    const modulePath = '/bouncewave/src/scenes/assets/SvgParts.ts';
     const { SvgParts } = (await import(
       /* @vite-ignore */ modulePath
-    )) as typeof import('../src/scenes/SvgParts');
+    )) as typeof import('../src/scenes/assets/SvgParts');
     const art = new SvgParts(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 20 20">
     <g id="panel" transform="translate(2 2)" fill="#ff0000">
      <g transform="scale(2)"><path d="M0 0H4V4H0Z"/></g>

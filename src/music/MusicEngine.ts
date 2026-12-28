@@ -1,7 +1,7 @@
-import { Arrangement, BASS_LOW } from '@/music/Arrangement';
-import { Conductor, WHOLE_FORM } from '@/music/Conductor';
-import { Harmony, HarmonyTimeline } from '@/music/HarmonyTimeline';
-import { Instruments } from '@/music/Instruments';
+import { Arrangement, BASS_LOW } from '@/music/playback/Arrangement';
+import { Conductor, WHOLE_FORM } from '@/music/playback/Conductor';
+import { Harmony, HarmonyTimeline } from '@/music/composition/HarmonyTimeline';
+import { Instruments } from '@/music/instruments/Instruments';
 import {
   getTargetIntensity,
   getWantedTier,
@@ -9,11 +9,11 @@ import {
   MusicState,
   followClimax,
   stepIntensity,
-} from '@/music/intensity';
-import { MusicGraph } from '@/music/MusicGraph';
-import { soundsFor, unneeded, VoiceOverrides } from '@/music/palette';
-import { DEFAULT_ROOM } from '@/music/rooms';
-import { finaleSting, FinaleSting } from '@/music/sting';
+} from '@/music/playback/intensity';
+import { MusicGraph } from '@/music/mix/MusicGraph';
+import { soundsFor, unneeded, VoiceOverrides } from '@/music/instruments/palette';
+import { DEFAULT_ROOM } from '@/music/mix/rooms';
+import { finaleSting, FinaleSting } from '@/music/playback/sting';
 import { SampleBank } from '@/synthesis/SampleBank';
 import {
   chordAt,
@@ -25,9 +25,9 @@ import {
   Song,
   STEPS_PER_BAR,
   Tier,
-} from '@/music/score';
-import { StepScheduler } from '@/music/StepScheduler';
-import { placeAbove } from '@/music/theory';
+} from '@/music/composition/score';
+import { StepScheduler } from '@/music/playback/StepScheduler';
+import { placeAbove } from '@/music/composition/theory';
 import { GameState } from '@/match/GameState';
 import { clamp } from '@/shared/math';
 import { SceneId } from '@/shared/scenes';
@@ -125,7 +125,7 @@ export class MusicEngine {
   private barStart = 0;
   private readonly conductor: Conductor;
   private scheduler: StepScheduler | null = null;
-  // The listening stand's overrides (src/debug/SoundStand.ts); null lets the game lead
+  // The listening stand's overrides (src/debug/audio/SoundStand.ts); null lets the game lead
   private readonly mutedLayers = new Set<MusicLayer>();
   private pinnedIntensity: number | null = null;
   private pinnedClimax: number | null = null;
@@ -352,7 +352,7 @@ export class MusicEngine {
   }
 
   /**
-   * Renders the sounds beyond the core palette a song plays (music/palette.ts), and its
+   * Renders the sounds beyond the core palette a song plays (music/instruments/palette.ts), and its
    * room, ahead of it: called while it waits its turn, so they are ready by its first bar. A sound already
    * rendered is skipped.
    */

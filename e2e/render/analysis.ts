@@ -1,10 +1,10 @@
 /*
  * The track render's arithmetic (`npm run render`, docs/AUDIO.md "Как делаем трек"): spectra,
  * loudness, bands, how alike the bars are, how far a paddle hit stands above the music, and the
- * report. Pure, so the unit tests check it (tests/trackAnalysis.test.ts); the render page
+ * report. Pure, so the unit tests check it (tests/music/trackAnalysis.test.ts); the render page
  * (render.ts) feeds it the rendered samples.
  */
-import { MelodyNote, Section, STEPS_PER_BAR } from '@/music/score';
+import { MelodyNote, Section, STEPS_PER_BAR } from '@/music/composition/score';
 
 export const ANALYSIS = {
   FFT_SIZE: 4096, // samples: 11.7 Hz bins at 48 kHz, fine enough for a bass line

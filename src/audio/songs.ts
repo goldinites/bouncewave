@@ -1,9 +1,9 @@
-import { additive, cycle, euclid, Stretch, transpose } from '@/music/compose';
-import { compileSong, Song, SongDef, STEPS_PER_BAR } from '@/music/score';
+import { additive, cycle, euclid, Stretch, transpose } from '@/music/composition/compose';
+import { compileSong, Song, SongDef, STEPS_PER_BAR } from '@/music/composition/score';
 
 /*
  * The quick match's three tracks (5.6a, docs/AUDIO.md "Как делаем трек"), each built on a process
- * (music/compose.ts) the user chose on the stand, and each with a melodic gesture and a
+ * (music/composition/compose.ts) the user chose on the stand, and each with a melodic gesture and a
  * register of its own, so they don't sound like one tune on different sounds. Melodies are bars
  * of 8 tokens (eighths) or 16 (sixteenths).
  */
