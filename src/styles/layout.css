@@ -5,7 +5,7 @@
      overflows, so dvh where the browser has it */
   --vh: 1vh;
 
-  /* The height the root's safe-area padding (vars.css) takes from the page: nothing in a
+  /* The height the root's safe-area padding (base/vars.css) takes from the page: nothing in a
      browser tab, the status bar and the home indicator in an iPhone home-screen app */
   --safe-y: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
 
@@ -68,7 +68,7 @@ body {
 }
 
 /* A phone on its side has no height to spare above or below the court, so the controls move
-   into the margin beside it (bars.css, pause.css). The court leaves a gutter as wide on both
+   into the margin beside it (screens/bars.css, screens/pause.css). The court leaves a gutter as wide on both
    sides, so it stays centered */
 @media (max-height: 520px) and (orientation: landscape) {
   :root {

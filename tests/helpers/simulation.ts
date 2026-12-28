@@ -1,13 +1,13 @@
-import { Ball } from '@/match/Ball';
+import { Ball } from '@/match/physics/Ball';
 import { COURT, PADDLE } from '@/match/config';
-import { AiController, ShotThreat } from '@/match/AiController';
-import { AiSkill, DIFFICULTY_CONFIGS, DifficultyLevel } from '@/match/difficulty';
+import { AiController, ShotThreat } from '@/match/ai/AiController';
+import { AiSkill, DIFFICULTY_CONFIGS, DifficultyLevel } from '@/match/ai/difficulty';
 import { MatchEvent, MatchFlow } from '@/match/MatchFlow';
-import { Paddle } from '@/match/Paddle';
-import { HumanController, PaddleController, PlayerInput } from '@/match/PaddleController';
-import { PaddleSpec, STANDARD_PADDLE } from '@/match/PaddleSpec';
-import { MatchRules } from '@/match/rules';
-import { Side } from '@/match/side';
+import { Paddle } from '@/match/paddles/Paddle';
+import { HumanController, PaddleController, PlayerInput } from '@/match/paddles/PaddleController';
+import { PaddleSpec, STANDARD_PADDLE } from '@/match/paddles/PaddleSpec';
+import { MatchRules } from '@/match/rules/rules';
+import { Side } from '@/match/rules/side';
 import { SkillId, SkillUse } from '@/match/skills/Skill';
 
 // The simulation's fixed step, the game's own, and the longest a match may run before it is

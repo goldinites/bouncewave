@@ -1,6 +1,6 @@
-import { ModeId } from '@/match/modes';
+import { ModeId } from '@/match/modes/modes';
 import { ButtonColor } from '@/ui/UIManager';
-import { MenuButton } from '@/ui/screens/MenuButton';
+import { MenuButton } from '@/ui/components/MenuButton';
 
 export interface PlayMenuEntry {
   id: ModeId;

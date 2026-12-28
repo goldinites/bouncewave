@@ -61,13 +61,13 @@ declare global {
   }
 }
 
-const { Ball } = await import('@/match/Ball');
+const { Ball } = await import('@/match/physics/Ball');
 const { COURT, PADDLE } = await import('@/match/config');
-const { DifficultyLevel } = await import('@/match/difficulty');
+const { DifficultyLevel } = await import('@/match/ai/difficulty');
 const { MatchFlow } = await import('@/match/MatchFlow');
-const { Paddle } = await import('@/match/Paddle');
-const { AiPaddleController } = await import('@/match/PaddleController');
-const { firstTo, STANDARD_RULES } = await import('@/match/rules');
+const { Paddle } = await import('@/match/paddles/Paddle');
+const { AiPaddleController } = await import('@/match/paddles/PaddleController');
+const { firstTo, STANDARD_RULES } = await import('@/match/rules/rules');
 const { ParticleSystem } = await import('@/fx/ParticleSystem');
 const { Renderer } = await import('@/render/Renderer');
 const { gameFont } = await import('@/shared/fonts');
@@ -172,7 +172,6 @@ function bench(scene: SceneId) {
         condition: null,
         isConditionOnCourt: false,
         sideLabels: null,
-        overtimeText: null,
         perfectZoneMark: null,
         overdriveCharges: flow.overdriveCharges,
         overdriveStreaks: flow.overdriveStreaks,

@@ -1,6 +1,6 @@
 import { dbToGain } from '@/synthesis/curves';
 import { Mixer } from '@/audio/Mixer';
-import { Harmony } from '@/music/HarmonyTimeline';
+import { Harmony } from '@/music/composition/HarmonyTimeline';
 import { HIT_BODIES, HIT_CLICK } from '@/audio/samples/actions';
 import { SampleBank } from '@/synthesis/SampleBank';
 import { getClimbingRallyNote, getRallyNote, getWallNote, MELODY_LOW } from '@/audio/sfx/harmony';

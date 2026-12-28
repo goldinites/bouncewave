@@ -53,7 +53,7 @@ interface CameraSettings {
 }
 
 /** A still plane as painted at one resolution, or null where no canvas could be had. */
-interface CachedPlane {
+export interface CachedPlane {
   canvas: HTMLCanvasElement;
   top: number;
   height: number;

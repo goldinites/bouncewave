@@ -1,11 +1,11 @@
 import { AudioEngine } from '@/audio/AudioEngine';
-import { BackgroundMenu } from '@/debug/BackgroundMenu';
+import { BackgroundMenu } from '@/debug/menus/BackgroundMenu';
 import { DebugDock, DockPanel } from '@/debug/DebugDock';
-import { FrameLog } from '@/debug/FrameLog';
-import { FramePanel } from '@/debug/FramePanel';
-import { ModifierMenu } from '@/debug/ModifierMenu';
-import { SkillMenu, SkillOwner } from '@/debug/SkillMenu';
-import { SoundStand } from '@/debug/SoundStand';
+import { FrameLog } from '@/debug/performance/FrameLog';
+import { FramePanel } from '@/debug/performance/FramePanel';
+import { ModifierMenu } from '@/debug/menus/ModifierMenu';
+import { SkillMenu, SkillOwner } from '@/debug/menus/SkillMenu';
+import { SoundStand } from '@/debug/audio/SoundStand';
 import { SceneId } from '@/shared/scenes';
 
 /** What the developer tools are given by the game, and tell it back. */

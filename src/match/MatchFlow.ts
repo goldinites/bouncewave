@@ -1,28 +1,28 @@
-import { ShotThreat, SHOT_THREAT } from '@/match/AiController';
-import { Ball } from '@/match/Ball';
-import { Brick, CourtConditions } from '@/match/court';
+import { ShotThreat, SHOT_THREAT } from '@/match/ai/AiController';
+import { Ball } from '@/match/physics/Ball';
+import { Brick, CourtConditions } from '@/match/physics/court';
 import { ModifierHost, ModifierId, ModifierMoment } from '@/match/modifiers/Modifier';
 import { HALVES, SECOND_PADDLE_STEP } from '@/match/modifiers/modifiers';
 import { ModifierSchedule, UpcomingModifier } from '@/match/modifiers/ModifierSchedule';
 import { ModifierSet } from '@/match/modifiers/ModifierSet';
 import { BALL, COURT, HIT_STOP } from '@/match/config';
-import { DifficultyConfig, DIFFICULTY_CONFIGS, DifficultyLevel } from '@/match/difficulty';
+import { DifficultyConfig, DIFFICULTY_CONFIGS, DifficultyLevel } from '@/match/ai/difficulty';
 import { GameState } from '@/match/GameState';
-import { Paddle } from '@/match/Paddle';
+import { Paddle } from '@/match/paddles/Paddle';
 import {
   AiPaddleController,
   HumanController,
   PaddleController,
   PlayerInput,
-} from '@/match/PaddleController';
-import { OVERDRIVE, Overdrive } from '@/match/Overdrive';
-import { PaddleSpec, STANDARD_PADDLE } from '@/match/PaddleSpec';
-import { Physics, PhysicsEvent } from '@/match/Physics';
-import { isOvertimeAt } from '@/match/overtime';
-import { cpuRank, paceAt } from '@/match/ramp';
-import { Decision, FinaleReason, Referee } from '@/match/Referee';
-import { MatchRules, STANDARD_RULES } from '@/match/rules';
-import { otherSide, Scores, Side } from '@/match/side';
+} from '@/match/paddles/PaddleController';
+import { OVERDRIVE, Overdrive } from '@/match/paddles/Overdrive';
+import { PaddleSpec, STANDARD_PADDLE } from '@/match/paddles/PaddleSpec';
+import { Physics, PhysicsEvent } from '@/match/physics/Physics';
+import { isOvertimeAt } from '@/match/rules/overtime';
+import { cpuRank, paceAt } from '@/match/ai/ramp';
+import { Decision, FinaleReason, Referee } from '@/match/rules/Referee';
+import { MatchRules, STANDARD_RULES } from '@/match/rules/rules';
+import { otherSide, Scores, Side } from '@/match/rules/side';
 import { IMPLANTS, ShotRead, SkillHost, SkillId, SkillUse } from '@/match/skills/Skill';
 import { SkillSet, TimeWarp } from '@/match/skills/SkillSet';
 import { clamp } from '@/shared/math';
@@ -51,7 +51,7 @@ export const FINALE = {
  */
 export type MatchPhase = 'attract' | 'serving' | 'rally' | 'paused' | 'finale';
 
-export type { FinaleReason } from '@/match/Referee';
+export type { FinaleReason } from '@/match/rules/Referee';
 
 export type MatchEvent =
   | { type: 'matchStart' }
@@ -94,7 +94,7 @@ export type MatchEvent =
     }
   | { type: 'gameOver'; winnerIndex: Side; scores: [number, number] };
 
-export type { PlayerInput } from '@/match/PaddleController';
+export type { PlayerInput } from '@/match/paddles/PaddleController';
 
 /** Who plays one paddle, and what they may do with it. */
 export interface Participant {
@@ -314,7 +314,7 @@ export class MatchFlow {
 
   /**
    * Whether the rally on court has gone to overtime: every perfect hit a power shot
-   * (match/overtime.ts), as the level and the rules have it.
+   * (match/rules/overtime.ts), as the level and the rules have it.
    */
   public get isOvertime(): boolean {
     return this.hasOvertime && isOvertimeAt(this._rally);

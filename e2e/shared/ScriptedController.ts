@@ -3,11 +3,11 @@
  * meets the ball at the spot on its face the script asks for, hit by hit, or lets it past.
  * Imported by the stands after they have seeded Math.random, as everything of the game is.
  */
-import { predictArrival } from '@/match/AiController';
-import { Ball } from '@/match/Ball';
+import { predictArrival } from '@/match/ai/AiController';
+import { Ball } from '@/match/physics/Ball';
 import { COURT, PADDLE } from '@/match/config';
-import { Paddle } from '@/match/Paddle';
-import { PaddleController } from '@/match/PaddleController';
+import { Paddle } from '@/match/paddles/Paddle';
+import { PaddleController } from '@/match/paddles/PaddleController';
 
 /**
  * Meets the ball at the spot on the paddle's face that `offsetFor` asks for, in [-1, 1] of its

@@ -5,9 +5,9 @@ import {
   TRANSLATIONS,
   TranslationSchema,
 } from '@/i18n/translations';
-import { ChallengeId } from '@/match/challenges';
-import { DifficultyLevel } from '@/match/difficulty';
-import { ModeId } from '@/match/modes';
+import { ChallengeId } from '@/match/modes/challenges';
+import { DifficultyLevel } from '@/match/ai/difficulty';
+import { ModeId } from '@/match/modes/modes';
 import { BackgroundChoice } from '@/shared/scenes';
 
 /** The translations that are a single text (not a table of them). */

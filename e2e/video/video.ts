@@ -46,7 +46,7 @@ const FORMATS = {
 const TITLE = { SIZE: { vertical: 92, wide: 84 }, GLOW: 28, FADE: 0.08 } as const;
 
 type MatchEvent = import('@/match/MatchFlow').MatchEvent;
-type MusicState = import('@/music/intensity').MusicState;
+type MusicState = import('@/music/playback/intensity').MusicState;
 type RenderFrame = import('@/render/scene').RenderFrame;
 type Shot = import('./videos').Shot;
 type Video = import('./videos').Video;
@@ -61,12 +61,12 @@ declare global {
   }
 }
 
-const { Ball } = await import('@/match/Ball');
+const { Ball } = await import('@/match/physics/Ball');
 const { COURT, PADDLE } = await import('@/match/config');
-const { DIFFICULTY_CONFIGS, DifficultyLevel } = await import('@/match/difficulty');
+const { DIFFICULTY_CONFIGS, DifficultyLevel } = await import('@/match/ai/difficulty');
 const { MatchFlow } = await import('@/match/MatchFlow');
-const { Paddle } = await import('@/match/Paddle');
-const { firstTo, STANDARD_RULES } = await import('@/match/rules');
+const { Paddle } = await import('@/match/paddles/Paddle');
+const { firstTo, STANDARD_RULES } = await import('@/match/rules/rules');
 const { FixedStep } = await import('@/app/FixedStep');
 const { EffectsDirector } = await import('@/fx/EffectsDirector');
 const { ParticleSystem } = await import('@/fx/ParticleSystem');
@@ -75,8 +75,8 @@ const { gameFont } = await import('@/shared/fonts');
 const { COLORS } = await import('@/shared/palette');
 const { Mixer } = await import('@/audio/Mixer');
 const { MusicEngine } = await import('@/music/MusicEngine');
-const { soundsFor } = await import('@/music/palette');
-const { STEPS_PER_BAR } = await import('@/music/score');
+const { soundsFor } = await import('@/music/instruments/palette');
+const { STEPS_PER_BAR } = await import('@/music/composition/score');
 const { SONGS } = await import('@/audio/songs');
 const { ACTION_PITCHED, ACTION_SAMPLES } = await import('@/audio/samples/actions');
 const { SampleBank } = await import('@/synthesis/SampleBank');
@@ -352,7 +352,6 @@ function frameOf(
       condition: null,
       isConditionOnCourt: false,
       sideLabels: null,
-      overtimeText: flow.isOvertime ? 'OVERTIME' : null,
       perfectZoneMark: null,
       overdriveCharges: flow.overdriveCharges,
       overdriveStreaks: flow.overdriveStreaks,

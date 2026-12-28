@@ -1,12 +1,12 @@
 import { COURT } from '@/match/config';
-import { AdaptiveResolution } from '@/render/AdaptiveResolution';
-import { BackdropMood } from '@/render/BackdropMood';
-import { BackgroundRenderer } from '@/render/BackgroundRenderer';
-import { ClassicScene } from '@/render/ClassicScene';
-import { FinalScoreSign } from '@/render/FinalScoreRenderer';
-import { NeonScene } from '@/render/NeonScene';
+import { AdaptiveResolution } from '@/render/pipeline/AdaptiveResolution';
+import { BackdropMood } from '@/render/backgrounds/BackdropMood';
+import { BackgroundRenderer } from '@/render/backgrounds/BackgroundRenderer';
+import { ClassicScene } from '@/render/looks/ClassicScene';
+import { FinalScoreSign } from '@/render/hud/FinalScoreRenderer';
+import { NeonScene } from '@/render/looks/NeonScene';
 import { RenderFrame, Scene, SceneState } from '@/render/scene';
-import { sprites } from '@/render/SpriteCache';
+import { sprites } from '@/render/pipeline/SpriteCache';
 import { Look } from '@/shared/look';
 import { approach } from '@/shared/math';
 import { BackgroundChoice, SceneId } from '@/shared/scenes';
@@ -161,7 +161,12 @@ export class Renderer {
    * @returns true when the canvas resolution changed
    */
   public trackFrameTime(frameMs: number): boolean {
-    if (!this.resolution.tick(frameMs)) return false;
+    const changed = this.resolution.tick(
+      frameMs,
+      this.look === 'neon' ? this.background.adaptiveScene : undefined,
+    );
+    this.background.detailReduction = this.resolution.detailReduction;
+    if (!changed) return false;
     this.fitToDisplay();
     return true;
   }

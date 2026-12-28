@@ -1,13 +1,13 @@
-import { MusicPlace } from '@/music/score';
-import type { SkillOwner } from '@/debug/SkillMenu';
+import { MusicPlace } from '@/music/composition/score';
+import type { SkillOwner } from '@/debug/menus/SkillMenu';
 import { I18nManager } from '@/i18n/I18nManager';
 import { InputHandler } from '@/input/InputHandler';
-import { ChallengeId } from '@/match/challenges';
+import { ChallengeId } from '@/match/modes/challenges';
 import { MatchFlow } from '@/match/MatchFlow';
-import { MatchRules } from '@/match/rules';
+import { MatchRules } from '@/match/rules/rules';
 import { SkillId } from '@/match/skills/Skill';
 import { SceneId } from '@/shared/scenes';
-import { Condition } from '@/ui/challengeTexts';
+import { Condition } from '@/ui/text/challengeTexts';
 
 /** What a session reads from the game to set up and follow its matches. */
 export interface SessionContext {

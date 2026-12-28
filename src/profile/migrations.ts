@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { getDefaultProfile, Profile, PROFILE_VERSION, profileSchema } from '@/profile/Profile';
 import { getEmptyChallengeProgress } from '@/profile/ChallengeProgress';
-import { getEmptyStatistics } from '@/profile/Statistics';
+import { getEmptyStatistics } from '@/profile/statistics/Statistics';
 import { VOLUME } from '@/shared/volume';
 
 /** Where the game kept its settings before there was a profile (up to 1.2): version 0. */

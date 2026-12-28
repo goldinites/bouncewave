@@ -1,5 +1,5 @@
-import { Ball } from '@/match/Ball';
-import { forecastArrival } from '@/match/forecast';
+import { Ball } from '@/match/physics/Ball';
+import { forecastArrival } from '@/match/ai/forecast';
 import { faceLine, isComingAt, Skill, SkillHit, SkillHost } from '@/match/skills/Skill';
 
 // Reflex: when the ball is about to get past, the world slows down for everyone but its owner

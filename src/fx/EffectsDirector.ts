@@ -1,26 +1,26 @@
 import { AudioEngine } from '@/audio/AudioEngine';
-import { FinaleSting } from '@/music/sting';
-import { BallSquash } from '@/fx/BallSquash';
-import { MatchPointDrama } from '@/fx/MatchPointDrama';
-import { PaddleEffects } from '@/fx/PaddleEffects';
+import { FinaleSting } from '@/music/playback/sting';
+import { BallSquash } from '@/fx/impact/BallSquash';
+import { MatchPointDrama } from '@/fx/rally/MatchPointDrama';
+import { PaddleEffects } from '@/fx/impact/PaddleEffects';
 import { ParticleSystem } from '@/fx/ParticleSystem';
-import { RallyClimax } from '@/fx/RallyClimax';
-import { VictoryFireworks } from '@/fx/VictoryFireworks';
-import { Ball } from '@/match/Ball';
+import { RallyClimax } from '@/fx/rally/RallyClimax';
+import { VictoryFireworks } from '@/fx/rally/VictoryFireworks';
+import { Ball } from '@/match/physics/Ball';
 import { COURT, HIT_STOP } from '@/match/config';
-import { DIFFICULTY_CONFIGS, DifficultyLevel } from '@/match/difficulty';
-import { getSpeedHeat } from '@/match/heat';
+import { DIFFICULTY_CONFIGS, DifficultyLevel } from '@/match/ai/difficulty';
+import { getSpeedHeat } from '@/match/rules/heat';
 import { MatchEvent, MatchFlow } from '@/match/MatchFlow';
-import { OVERDRIVE } from '@/match/Overdrive';
-import { Paddle } from '@/match/Paddle';
-import { STANDARD_PADDLE } from '@/match/PaddleSpec';
-import { Side } from '@/match/side';
-import { COURT_LINES } from '@/render/CourtRenderer';
-import { HUD_LAYOUT } from '@/render/HudRenderer';
+import { OVERDRIVE } from '@/match/paddles/Overdrive';
+import { Paddle } from '@/match/paddles/Paddle';
+import { STANDARD_PADDLE } from '@/match/paddles/PaddleSpec';
+import { Side } from '@/match/rules/side';
+import { COURT_LINES } from '@/render/court/CourtRenderer';
+import { HUD_LAYOUT } from '@/render/hud/HudRenderer';
 import { Squash } from '@/render/scene';
 import { REFLEX } from '@/match/skills/Reflex';
-import { finalScoreText } from '@/render/FinalScoreRenderer';
-import { brickColor } from '@/render/ModifierRenderer';
+import { finalScoreText } from '@/render/hud/FinalScoreRenderer';
+import { brickColor } from '@/render/court/ModifierRenderer';
 import { Renderer } from '@/render/Renderer';
 import { CHANNEL_SURF_TUNED_IN } from '@/shared/channelSurf';
 import { EventBus } from '@/shared/EventBus';
@@ -923,7 +923,7 @@ export class EffectsDirector {
   }
 
   /**
-   * The end heard: the song playing's sting from its hook (music/sting.ts), or, where the
+   * The end heard: the song playing's sting from its hook (music/playback/sting.ts), or, where the
    * synthwave music isn't heard (muted, the classic look), the stand-alone jingle.
    */
   private playFinaleSting(kind: FinaleSting): void {

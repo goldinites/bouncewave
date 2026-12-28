@@ -1,9 +1,9 @@
 import { ReadonlySignal } from '@preact/signals-core';
 import { I18nManager } from '@/i18n/I18nManager';
-import { ChallengeVerdict } from '@/match/ChallengeJudge';
-import { ChallengeId } from '@/match/challenges';
+import { ChallengeVerdict } from '@/match/modes/ChallengeJudge';
+import { ChallengeId } from '@/match/modes/challenges';
 import { ChallengeProgress } from '@/profile/ChallengeProgress';
-import { Statistics } from '@/profile/Statistics';
+import { Statistics } from '@/profile/statistics/Statistics';
 import { SettingsStore } from '@/settings/SettingsStore';
 import { Look } from '@/shared/look';
 import { SceneId } from '@/shared/scenes';

@@ -67,6 +67,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'happy-dom',
+      setupFiles: ['./tests/helpers/path2D.ts'],
       // The unit tests only: the browser checks in e2e/ are Playwright's (npm run test:e2e)
       include: ['tests/**/*.test.ts'],
       // npm run coverage

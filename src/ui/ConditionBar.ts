@@ -1,8 +1,8 @@
-import { Condition } from '@/ui/challengeTexts';
+import { Condition } from '@/ui/text/challengeTexts';
 import { getRequiredElement } from '@/ui/dom';
 
 /**
- * A phone on its side, as bars.css lays it out: no strip above the court, only the margin beside
+ * A phone on its side, as screens/bars.css lays it out: no strip above the court, only the margin beside
  * it, too narrow for a line, so the HUD draws the condition on the court instead.
  */
 export const SIDE_DOCK_QUERY = '(max-height: 520px) and (orientation: landscape)';

@@ -1,6 +1,6 @@
 import { Session, SessionContext } from '@/app/sessions/Session';
-import { ChallengeId, CHALLENGES } from '@/match/challenges';
-import { describeCondition } from '@/ui/challengeTexts';
+import { ChallengeId, CHALLENGES } from '@/match/modes/challenges';
+import { describeCondition } from '@/ui/text/challengeTexts';
 
 /**
  * Attempts at a challenge, set up in advance: its own rules, paddles, level and backdrop. Its

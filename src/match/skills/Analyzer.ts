@@ -1,5 +1,5 @@
-import { Ball, Point } from '@/match/Ball';
-import { forecastArrival } from '@/match/forecast';
+import { Ball, Point } from '@/match/physics/Ball';
+import { forecastArrival } from '@/match/ai/forecast';
 import { faceLine, isComingAt, ShotRead, Skill, SkillHit, SkillHost } from '@/match/skills/Skill';
 
 // Analyzer: the machine reads a hard shot before the eye does

@@ -7,33 +7,33 @@ import { Session, SessionContext } from '@/app/sessions/Session';
 import { TutorialSession } from '@/app/sessions/TutorialSession';
 import { TwoPlayerSession } from '@/app/sessions/TwoPlayerSession';
 import { AudioEngine } from '@/audio/AudioEngine';
-import { MusicState } from '@/music/intensity';
+import { MusicState } from '@/music/playback/intensity';
 import type { DebugTools } from '@/debug/DebugTools';
-import { FrameLog } from '@/debug/FrameLog';
-import { FpsMeter } from '@/debug/FpsMeter';
-import type { SkillOwner } from '@/debug/SkillMenu';
-import { STAND_PARAMS } from '@/debug/standParams';
+import { FrameLog } from '@/debug/performance/FrameLog';
+import { FpsMeter } from '@/debug/performance/FpsMeter';
+import type { SkillOwner } from '@/debug/menus/SkillMenu';
+import { STAND_PARAMS } from '@/debug/audio/standParams';
 import { ClassicSwitch } from '@/easterEgg/ClassicSwitch';
 import { EffectsDirector } from '@/fx/EffectsDirector';
 import { ParticleSystem } from '@/fx/ParticleSystem';
 import { I18nManager } from '@/i18n/I18nManager';
 import { InputHandler } from '@/input/InputHandler';
-import { Ball } from '@/match/Ball';
-import { ChallengeJudge, ChallengeVerdict } from '@/match/ChallengeJudge';
-import { ChallengeId, isChallengeId } from '@/match/challenges';
+import { Ball } from '@/match/physics/Ball';
+import { ChallengeJudge, ChallengeVerdict } from '@/match/modes/ChallengeJudge';
+import { ChallengeId, isChallengeId } from '@/match/modes/challenges';
 import { COURT, PADDLE } from '@/match/config';
-import { DIFFICULTY_CONFIGS } from '@/match/difficulty';
+import { DIFFICULTY_CONFIGS } from '@/match/ai/difficulty';
 import { MatchEvent, MatchFlow } from '@/match/MatchFlow';
 import { isModifierId, MODIFIER_IDS, ModifierId } from '@/match/modifiers/Modifier';
-import { quickMatchRules } from '@/match/modes';
-import { MatchRules } from '@/match/rules';
-import { Paddle } from '@/match/Paddle';
-import { TUTORIAL_STEPS, TutorialCoach, TutorialStep } from '@/match/tutorial';
+import { quickMatchRules } from '@/match/modes/modes';
+import { MatchRules } from '@/match/rules/rules';
+import { Paddle } from '@/match/paddles/Paddle';
+import { TUTORIAL_STEPS, TutorialCoach, TutorialStep } from '@/match/modes/tutorial';
 import { isSkillId, SKILL_IDS, SkillId } from '@/match/skills/Skill';
 import { challengeState, isEveryChallengePassed, markPassed } from '@/profile/ChallengeProgress';
 import { ProfileStore } from '@/profile/ProfileStore';
-import { getEmptyStatistics } from '@/profile/Statistics';
-import { StatsRecorder } from '@/profile/StatsRecorder';
+import { getEmptyStatistics } from '@/profile/statistics/Statistics';
+import { StatsRecorder } from '@/profile/statistics/StatsRecorder';
 import { StoragePersistence } from '@/profile/StoragePersistence';
 import { Renderer } from '@/render/Renderer';
 import { RenderFrame } from '@/render/scene';
@@ -43,7 +43,7 @@ import { Look } from '@/shared/look';
 import { COLORS } from '@/shared/palette';
 import { BackgroundChoice, isPickableScene, isSceneId, SceneId } from '@/shared/scenes';
 import { MenuController } from '@/ui/MenuController';
-import { Condition, describeFinale } from '@/ui/challengeTexts';
+import { Condition, describeFinale } from '@/ui/text/challengeTexts';
 import { ConditionBar, SIDE_DOCK_QUERY } from '@/ui/ConditionBar';
 import { UIManager } from '@/ui/UIManager';
 import { Volume, VOLUME } from '@/shared/volume';
@@ -107,7 +107,7 @@ export class Game {
   private readonly menuController: MenuController;
   /** A challenge's condition in the strip above the court. */
   private readonly conditionBar: ConditionBar;
-  /** A phone on its side, as bars.css lays it out: the controls in the margin beside the court. */
+  /** A phone on its side, as screens/bars.css lays it out: the controls in the margin beside the court. */
   private readonly sideDock = window.matchMedia(SIDE_DOCK_QUERY);
 
   private readonly paddles: Paddle[];
@@ -591,7 +591,7 @@ export class Game {
 
   /**
    * Whether a challenge's condition is drawn on the court: only on a phone on its side, whose
-   * controls sit in the narrow margin beside the court with no strip above it (bars.css).
+   * controls sit in the narrow margin beside the court with no strip above it (screens/bars.css).
    */
   private get isConditionOnCourt(): boolean {
     return this.sideDock.matches;
@@ -661,8 +661,11 @@ export class Game {
 
   private runFrame(timestamp: number): void {
     this.fpsMeter.tick(timestamp);
+    const isPaused = this.flow.phase === 'paused';
     if (
-      this.renderer.trackFrameTime(timestamp - this.lastTimestamp) ||
+      (!isPaused &&
+        !document.hidden &&
+        this.renderer.trackFrameTime(timestamp - this.lastTimestamp)) ||
       this.renderer.scene !== this.debugScene
     ) {
       this.showDebugDetail();
@@ -672,7 +675,6 @@ export class Game {
     this.lastTimestamp = timestamp;
 
     // Everything freezes while paused; only the menu dimming keeps its own clock
-    const isPaused = this.flow.phase === 'paused';
     if (!isPaused) {
       this.effects.beforeSimulation(realDt, this.flow);
       // Match-point slow motion scales the simulation, not the screen effects
@@ -870,7 +872,6 @@ export class Game {
         isConditionOnCourt: this.isConditionOnCourt,
         sideLabels:
           this.session?.isTwoPlayers && !this.flow.isDemo ? this.i18n.t('playerLabels') : null,
-        overtimeText: this.flow.isOvertime ? this.i18n.t('overtime') : null,
         perfectZoneMark: this.flow.isDemo ? null : (this.session?.perfectZoneMark ?? null),
         overdriveCharges: this.flow.overdriveCharges,
         overdriveStreaks: this.flow.overdriveStreaks,

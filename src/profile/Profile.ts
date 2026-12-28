@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { challengeProgressSchema, getEmptyChallengeProgress } from '@/profile/ChallengeProgress';
-import { getEmptyStatistics, statisticsSchema } from '@/profile/Statistics';
+import { getEmptyStatistics, statisticsSchema } from '@/profile/statistics/Statistics';
 import { getDefaultSettings, SETTING_KEYS, SETTINGS, UserSettings } from '@/settings/UserSettings';
 
 /**

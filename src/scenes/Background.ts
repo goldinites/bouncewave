@@ -19,6 +19,8 @@ export type BackdropBall = Readonly<{ drawX: number; drawY: number }> | null;
 
 /** What a background needs to draw one frame. */
 export interface BackgroundFrame extends BackgroundMood {
+  /** Zero at full detail, one at medium and two at low, including intermediate fades. */
+  detailReduction?: number;
   ctx: CanvasRenderingContext2D;
   spectrum: AudioSpectrum;
   /** Beat strength in [0, 1]. */
@@ -37,6 +39,10 @@ export interface Background {
 
   /** Share of dark tint drawn over this background so the court reads clearly on top. */
   readonly overlayTint: number;
+  /** Keep contrast steady when the scene supplies its own local beat reactions. */
+  readonly steadyTint?: boolean;
+  /** Only opt in if reducing detail actually skips drawing work. */
+  readonly adaptiveDetail?: boolean;
 
   render(frame: BackgroundFrame): void;
 

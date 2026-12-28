@@ -14,7 +14,6 @@ const resortLayers = {
   steam: ['Пар', 'Steam'],
   front: ['Передний план', 'Foreground'],
   flakes: ['Снег', 'Snow'],
-  tint: ['Вспышка и накал', 'Flash and heat'],
 } satisfies Record<ResortLayer, string[]>;
 const sketchLayers = {
   back: ['Архитектура', 'Architecture'],

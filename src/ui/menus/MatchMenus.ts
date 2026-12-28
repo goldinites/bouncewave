@@ -1,8 +1,8 @@
 import { h } from 'preact';
-import { DIFFICULTY_LEVELS } from '@/match/difficulty';
+import { DIFFICULTY_LEVELS } from '@/match/ai/difficulty';
 import { MenuContext } from '@/ui/menus/MenuContext';
 import { ScreenEntry } from '@/ui/ScreenStack';
-import { ButtonMenu } from '@/ui/screens/ButtonMenu';
+import { ButtonMenu } from '@/ui/components/ButtonMenu';
 
 /** The menus that belong to a match: its pause and its end. */
 export class MatchMenus {

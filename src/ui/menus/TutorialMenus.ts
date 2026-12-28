@@ -1,10 +1,10 @@
 import { h } from 'preact';
-import { TutorialCard } from '@/match/tutorial';
+import { TutorialCard } from '@/match/modes/tutorial';
 import { isCourtTurned, isMotionReduced } from '@/ui/device';
 import { MenuContext } from '@/ui/menus/MenuContext';
 import { MODE_COLORS } from '@/ui/menus/ModeMenus';
 import { ScreenEntry } from '@/ui/ScreenStack';
-import { ButtonMenu } from '@/ui/screens/ButtonMenu';
+import { ButtonMenu } from '@/ui/components/ButtonMenu';
 import { TutorialCardScreen } from '@/ui/screens/TutorialCardScreen';
 
 /** The tutorial's screens: its offer, a step's card, its end. */

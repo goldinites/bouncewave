@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { MenuButton } from '@/ui/screens/MenuButton';
+import { MenuButton } from '@/ui/components/MenuButton';
 
 export interface StatsSection {
   /** Left out for the first, the overall record. */

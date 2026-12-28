@@ -1,6 +1,6 @@
 import { SONGS } from '@/audio/songs';
 import { MasterLevels, Mixer } from '@/audio/Mixer';
-import { MusicState } from '@/music/intensity';
+import { MusicState } from '@/music/playback/intensity';
 import { MusicEngine } from '@/music/MusicEngine';
 import { Ps1MusicEngine } from '@/music/Ps1MusicEngine';
 import { ACTION_PITCHED, ACTION_SAMPLES } from '@/audio/samples/actions';
@@ -209,7 +209,7 @@ export class AudioEngine {
       // Rendered off the frame, in the background; the live synths play until they are ready.
       // The action sounds first, the first hit comes within seconds; then the transitions,
       // which every song plays. A song's own instruments are rendered by the music for the song
-      // playing and the one coming up (music/palette.ts), and freed after
+      // playing and the one coming up (music/instruments/palette.ts), and freed after
       const rate = ac.sampleRate;
       void this.samples.renderFirst(rate, ACTION_SAMPLES, ACTION_PITCHED);
       void this.samples.render(rate, TRANSITION_SAMPLES);

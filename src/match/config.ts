@@ -47,7 +47,7 @@ export const HIT_STOP = {
 } as const;
 
 /**
- * Points that win a standard match. A match reads its own from its MatchRules (match/rules.ts);
+ * Points that win a standard match. A match reads its own from its MatchRules (match/rules/rules.ts);
  * use STANDARD_RULES rather than this.
  */
 export const WINNING_SCORE = 10;

@@ -320,8 +320,9 @@ test('keeps every rendered sound within budget through a session of every song',
       typeof import('../src/audio/samples/actions')
     >('audio/samples/actions.ts');
     const { SONGS } = await load<typeof import('../src/audio/songs')>('audio/songs.ts');
-    const { soundsFor, unneeded } =
-      await load<typeof import('../src/music/palette')>('music/palette.ts');
+    const { soundsFor, unneeded } = await load<typeof import('../src/music/instruments/palette')>(
+      'music/instruments/palette.ts',
+    );
     const rate = 48000;
     const bank = new SampleBank();
     await bank.render(rate, TRANSITION_SAMPLES);
@@ -380,8 +381,8 @@ test(
         /* @vite-ignore */ source('synthesis/SampleBank.ts')
       )) as typeof import('../src/synthesis/SampleBank');
       const { soundsFor } = (await import(
-        /* @vite-ignore */ source('music/palette.ts')
-      )) as typeof import('../src/music/palette');
+        /* @vite-ignore */ source('music/instruments/palette.ts')
+      )) as typeof import('../src/music/instruments/palette');
       const { SONGS } = (await import(
         /* @vite-ignore */ source('audio/songs.ts')
       )) as typeof import('../src/audio/songs');
@@ -476,8 +477,8 @@ test('plays every song on its rendered sounds in the game itself', async ({ page
         /* @vite-ignore */ source('synthesis/SampleBank.ts')
       )) as typeof import('../src/synthesis/SampleBank');
       const { Conductor } = (await import(
-        /* @vite-ignore */ source('music/Conductor.ts')
-      )) as typeof import('../src/music/Conductor');
+        /* @vite-ignore */ source('music/playback/Conductor.ts')
+      )) as typeof import('../src/music/playback/Conductor');
       // Every sound the music asks for and doesn't get, by the song playing; patched on the
       // prototype, so the game's own bank and conductor report too
       const probe: Probe = { missed: {}, startedAt: {} };

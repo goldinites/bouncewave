@@ -1,5 +1,5 @@
 import { h } from 'preact';
-import { MODE_IDS, ModeId, MODES } from '@/match/modes';
+import { MODE_IDS, ModeId, MODES } from '@/match/modes/modes';
 import { choiceOf, QUICK_MATCH_SETUP, setupIn, TWO_PLAYER_SETUP } from '@/ui/menus/choices';
 import { MenuContext } from '@/ui/menus/MenuContext';
 import { ScreenEntry } from '@/ui/ScreenStack';

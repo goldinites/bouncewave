@@ -3,14 +3,14 @@
 /* The game's typeface, served with the game: no third-party request, and it works offline */
 @import '@fontsource-variable/tektur/wght.css';
 
-@import 'reset.css';
-@import 'vars.css';
-@import 'animations.css';
+@import 'base/reset.css';
+@import 'base/vars.css';
+@import 'base/animations.css';
 
 @import 'layout.css';
 @import 'stage.css';
-@import 'menu.css';
-@import 'bars.css';
-@import 'pause.css';
+@import 'screens/menu.css';
+@import 'screens/bars.css';
+@import 'screens/pause.css';
 
 @import 'classic.css';

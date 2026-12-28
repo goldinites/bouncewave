@@ -1,10 +1,10 @@
-import { Ball } from '@/match/Ball';
+import { Ball } from '@/match/physics/Ball';
 import { COURT, PADDLE } from '@/match/config';
-import { Paddle } from '@/match/Paddle';
-import { BackgroundRenderer } from '@/render/BackgroundRenderer';
-import { OnsenBackground } from '@/render/backgrounds/OnsenBackground';
-import { CourtRenderer } from '@/render/CourtRenderer';
-import { EntityRenderer } from '@/render/EntityRenderer';
+import { Paddle } from '@/match/paddles/Paddle';
+import { BackgroundRenderer } from '@/render/backgrounds/BackgroundRenderer';
+import { OnsenBackground } from '@/render/backgrounds/quick/onsen/OnsenBackground';
+import { CourtRenderer } from '@/render/court/CourtRenderer';
+import { EntityRenderer } from '@/render/court/EntityRenderer';
 import { seededRandom } from '@/shared/random';
 import { COLORS } from '@/shared/palette';
 
@@ -41,7 +41,7 @@ class Resort extends OnsenBackground {
   private readonly names: string[] = [];
 
   constructor() {
-    super();
+    super(seededRandom(0x946288a9));
     this.layers.onLayer = (index, ms) => {
       const name = this.names[index];
       this.totals.set(name, (this.totals.get(name) ?? 0) + ms);
@@ -72,17 +72,6 @@ class Resort extends OnsenBackground {
 
 export type ResortLayer = keyof Resort['composition'];
 
-// Fix the composition across reloads without changing the sketch gallery's randomness.
-function createResort() {
-  const random = Math.random;
-  try {
-    Math.random = seededRandom(0x946288a9);
-    return new Resort();
-  } finally {
-    Math.random = random;
-  }
-}
-
 export interface Stats {
   fps: number;
   ms: number;
@@ -92,7 +81,7 @@ export interface Stats {
 }
 
 export class Preview {
-  private readonly resort = createResort();
+  private readonly resort = new Resort();
   private readonly renderer = new BackgroundRenderer([this.resort]);
   private readonly ball = new Ball();
   private readonly left = new Paddle(0, PADDLE.OFFSET_X, COLORS.CYAN);

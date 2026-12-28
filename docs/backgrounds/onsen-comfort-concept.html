@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Полярная ночь · Обезьянья лига</title>
+<style>
+@font-face{font-family:'Tektur Variable';font-weight:400 900;src:url('../../node_modules/@fontsource-variable/tektur/files/tektur-latin-wght-normal.woff2')}
+*{box-sizing:border-box}body{max-width:1230px;margin:auto;padding:24px clamp(12px,3vw,48px) 42px;color:#eff8ff;background:radial-gradient(ellipse at 75% 0%,#142b3c,transparent 58%),#080f20;font:15px/1.45 system-ui}
+header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{margin-bottom:20px;justify-content:space-between}
+small{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#92e7d0}
+h1,p{margin:0}h1{font-size:clamp(24px,3.8vw,42px);letter-spacing:-.04em}
+button{color:#dbe8f9;background:#152039;border:1px solid #354560;border-radius:10px;font:inherit;cursor:pointer;padding:9px 14px}
+button:hover,button[aria-pressed=true]{color:#09192c;background:#99ecd5;border-color:#99ecd5}
+main{display:grid;grid-template-columns:800fr 312.5fr;gap:14px;margin:15px 0}
+canvas{display:block;width:100%;height:auto;border-radius:12px;background:#131b35}
+.row{margin:14px 0;gap:12px 20px}
+input{accent-color:#90e9ce;vertical-align:middle;cursor:pointer}
+input[type=range]{flex:1;min-width:110px}
+output{color:#a4f5dc;min-width:56px;font-weight:650;font-variant-numeric:tabular-nums}
+label,p{color:#b4c7da}label{cursor:pointer}
+#steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#steps button{text-align:left;padding:13px;font-size:14px}
+strong{font-size:16px;display:block;margin-bottom:4px}
+footer{padding-top:12px;border-top:1px solid #233448;font-size:13px}
+@media(max-width:720px){body{padding-top:14px}main{grid-template-columns:1fr}#portrait{max-width:340px;margin:auto}#steps{grid-template-columns:1fr}button{padding:7px 10px}nav{gap:6px}.row{gap:8px 12px}}
+</style>
+<header><div><small>BounceWave · Обезьянья лига</small><h1>Полярная ночь</h1></div><div id="status" aria-live="off"></div></header>
+<nav>
+<button id="pause">Пауза</button><button id="slow" aria-pressed="false">×0,25</button><button id="auto">Розыгрыш по кругу</button>
+<button id="play">Начало</button><button id="peak">Пик</button><button id="goal">Очко</button>
+<button id="win">Победа</button>
+</nav>
+<div class="row"><label for="heat">Накал</label><input id="heat" type="range" min="0" max="100" step="1" value="0"><output id="percent"></output></div>
+<main><canvas id="wide" width="800" height="500" aria-label="Альбомная ориентация"></canvas><canvas id="portrait" width="500" height="800" aria-label="Портретная ориентация"></canvas></main>
+<div id="steps">
+<button data-step="30"><strong>01 · Курорт оживает</strong>Пар поднимается выше, первые окна загораются. На плоту ускоряется игра.</button>
+<button data-step="65"><strong>02 · Зрители у окон</strong>Соня просыпается. Снег подхватывает ветер, на трассе фонари провожают лыжников.</button>
+<button data-step="100"><strong>03 · Полярная ночь</strong>Сияние окрашивает снег и воду. Малышка вскидывает лапы, гости хлопают и поднимают шарфы.</button>
+</div>
+<div class="row">
+<label><input id="court" type="checkbox" checked> Корт</label>
+<label><input id="beats" type="checkbox" checked> Бит</label>
+</div>
+<details id="detail"><summary style="cursor:pointer;color:#92e7d0;margin-bottom:12px">Крупный план · отель и макаки</summary><canvas id="zoom" width="1000" height="295"></canvas></details>
+<footer><p>Чтобы сравнить стадии без движения, поставьте на паузу и передвиньте ползунок. В полном цикле разогрев занимает шесть секунд, остывание после очка — три. Здесь показан упрощённый корт без тряски и экранных вспышек.</p></footer>
+<script type="module">
+import { OnsenBackground } from '../../src/render/backgrounds/quick/onsen/OnsenBackground.ts';
+import { AudioSpectrum } from '../../src/scenes/AudioSpectrum.ts';
+import { seededRandom } from '../../src/shared/random.ts';
+const $=id=>document.getElementById(id);
+const {sin,PI:pi,abs,max,min}=Math;
+const clamp=x=>max(0,min(1,x)), wave=x=>1-abs(x%2-1);
+const spectrum=new AudioSpectrum();spectrum.update(null);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let paused=reduced.matches, time=0, heat=paused?1:0, cycle=0, mode=paused?'manual':'auto', cooling=0, won=-10;
+const views=[];
+function create(portrait){
+ const c=$(portrait?'portrait':'wide'),g=c.getContext('2d',{alpha:false});
+ return {c,g,portrait,bg:new OnsenBackground(seededRandom(0x946288a9))};
+}
+function drawCourt(g,w,h,portrait,bx,by,hits){
+ g.save();g.strokeStyle='#ffffff48';g.lineWidth=1.4;g.setLineDash([6,7]);
+ g.beginPath();g.moveTo(portrait?0:w/2,portrait?h/2:0);g.lineTo(portrait?w:w/2,portrait?h/2:h);g.stroke();g.setLineDash([]);
+ for(const k of [0,1]){
+  g.fillStyle=k?'#ff509e':'#55e9ff';
+  const y=clamp((by+22*sin(time*5+k)-45)/410)*410+45;
+  const x=k?764:24;
+  if(portrait)g.fillRect(y-45,800-x-12,90,12);else g.fillRect(x,y-45,12,90);
+  g.font="800 58px 'Tektur Variable'";g.textAlign='center';
+  g.fillText(k?'4':'3',portrait?82:320+160*k,portrait?498-160*k:100);
+ }
+ g.fillStyle='#fff';g.font="700 23px 'Tektur Variable'";g.fillText('×'+hits,portrait?82:400,portrait?409:92);
+ g.beginPath();g.arc(portrait?by:bx,portrait?800-bx:by,8,0,2*pi);g.fill();g.restore();
+}
+function point(win){
+ for(const {bg} of views)win?bg.triggerDrop():bg.onGoal();
+ if(win)won=time;
+}
+function draw(dt){
+ time+=dt;
+ if(mode==='auto'){
+  const last=cycle;cycle=(cycle+dt)%15;
+  if(last<11&&cycle>=11)point(false);
+  heat=clamp(min((cycle-2)/6,(14-cycle)/3));
+ }else if(mode==='cool'){
+  heat=max(0,cooling-(time-coolStart)/3);
+  if(!heat)mode='manual';
+ }
+ const pulse=$('beats').checked?Math.pow(1-time*2%1,4):0;
+ const bx=44+712*wave(time*1.25),by=32+436*wave(time*.83+.25);
+ const ball={drawX:bx,drawY:by},celebration=clamp(1-(time-won)/2.2);
+ const h=max(heat,celebration);
+ $('heat').value=Math.round(h*100);$('percent').value=$('heat').value+'%';
+ $('status').textContent=celebration?'Победа':mode==='cool'||mode==='auto'&&cycle>=11?'После очка':h<.35?'Курорт оживает':h<.75?'Зрители у окон':'Полярная ночь';
+ $('auto').setAttribute('aria-pressed',mode==='auto');
+ for(const el of document.querySelectorAll('[data-step]'))el.setAttribute('aria-pressed',+el.dataset.step===(h<.35?30:h<.75?65:100));
+ for(const v of views){
+  const {c,g,bg,portrait}=v;
+  if(dt)bg.advance(dt,pulse,h,ball);
+  g.save();
+  if(portrait){g.translate(0,800);g.rotate(-pi/2)}
+  bg.render({ctx:g,spectrum,time,pulse,isRotated:portrait,laserIntensity:.12+.48*heat,climax:heat,celebration});
+  g.restore();
+  g.fillStyle='rgba(10,2,32,'+bg.overlayTint+')';g.fillRect(0,0,c.width,c.height);
+  if(!portrait&&$('detail').open){
+   const z=$('zoom').getContext('2d');
+   z.drawImage(c,0,120,224,150,0,0,440,295);
+   z.drawImage(c,226,382,348,114,448,0,552,172);
+   z.drawImage(c,120,321,121,79,448,178,180,117);
+   z.drawImage(c,537,320,126,82,635,178,180,117);
+   z.drawImage(c,632,77,164,105,822,178,178,117);
+  }
+  if($('court').checked)drawCourt(g,c.width,c.height,portrait,bx,by,Math.floor(heat*9+10));
+ }
+}
+let coolStart=0;
+function manual(level){mode='manual';heat=level;won=-10;draw(0)}
+function pause(){ $('pause').textContent=paused?'Продолжить':'Пауза'; }
+$('pause').onclick=()=>{paused=!paused;pause()};
+$('peak').onclick=()=>manual(1);
+$('play').onclick=()=>manual(0);
+$('heat').oninput=e=>manual(+e.target.value/100);
+for(const button of document.querySelectorAll('[data-step]'))button.onclick=()=>manual(+button.dataset.step/100);
+$('auto').onclick=()=>{mode='auto';cycle=0;paused=false;won=-10;pause();draw(0)};
+for(const name of ['goal','win'])$(name).onclick=()=>{point(name==='win');cooling=heat;coolStart=time;mode='cool';draw(paused?.25:0)};
+for(const input of document.querySelectorAll('input[type=checkbox]'))input.onchange=()=>draw(0);
+await document.fonts.load("800 16px 'Tektur Variable'");
+views.push(create(false),create(true));
+$('detail').ontoggle=()=>draw(0);
+pause();draw(0);
+let last=0,slow=false;
+$('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',slow)};
+function frame(ms){
+ if(!paused&&ms-last>=16)draw((slow?.25:1)*min(.075,(ms-last)/1000));
+ if(paused||ms-last>=16)last=ms;
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>

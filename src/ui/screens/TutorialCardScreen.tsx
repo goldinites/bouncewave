@@ -1,5 +1,5 @@
-import { TutorialCard } from '@/match/tutorial';
-import { MenuButton } from '@/ui/screens/MenuButton';
+import { TutorialCard } from '@/match/modes/tutorial';
+import { MenuButton } from '@/ui/components/MenuButton';
 
 export interface TutorialCardScreenProps {
   card: TutorialCard;

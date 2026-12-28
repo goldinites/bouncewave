@@ -1,15 +1,15 @@
 import { Session, SessionContext } from '@/app/sessions/Session';
-import { DifficultyLevel } from '@/match/difficulty';
-import { HumanController } from '@/match/PaddleController';
+import { DifficultyLevel } from '@/match/ai/difficulty';
+import { HumanController } from '@/match/paddles/PaddleController';
 import {
   TrainerController,
   TUTORIAL_RULES,
   TutorialCoach,
   TutorialStep,
   tutorialMechanics,
-} from '@/match/tutorial';
+} from '@/match/modes/tutorial';
 import { isTouchFirst } from '@/ui/device';
-import { describeTutorial } from '@/ui/tutorialTexts';
+import { describeTutorial } from '@/ui/text/tutorialTexts';
 
 /** What the tutorial needs beyond the match: its coach, and the screens it opens. */
 export interface TutorialDeps {
