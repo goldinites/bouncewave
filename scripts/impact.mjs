@@ -11,9 +11,9 @@
 // the power shot, a wall bounce and the goal. The randomness is seeded: every run films the same
 // frames, so a change to the effects can be compared before and after.
 //
-//   npm run render:impact                      # lasers
-//   npm run render:impact -- lasers neonCity   # scene ids in src/shared/scenes.ts
-//   npm run render:impact -- --reduced-motion lasers
+//   npm run render:impact                      # cathedralRave
+//   npm run render:impact -- cathedralRave neonCity   # scene ids in src/shared/scenes.ts
+//   npm run render:impact -- --reduced-motion cathedralRave
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -24,7 +24,7 @@ const OUT_DIR = 'renders/impact';
 const args = process.argv.slice(2);
 const isReducedMotion = args.includes('--reduced-motion');
 const scenes = args.filter((arg) => !arg.startsWith('--'));
-if (scenes.length === 0) scenes.push('lasers');
+if (scenes.length === 0) scenes.push('cathedralRave');
 
 const server = await createServer({ server: { port: 0 }, logLevel: 'error' });
 await server.listen();

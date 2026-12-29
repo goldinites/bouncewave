@@ -1,5 +1,5 @@
-import { OnsenHeat, smooth } from '@/render/backgrounds/quick/onsen/OnsenHeat';
-import { Plan } from '@/render/backgrounds/quick/onsen/OnsenPlan';
+import { MonkeyLeagueHeat, smooth } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueHeat';
+import { Plan } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeaguePlan';
 import { facet as shape } from '@/scenes/composition/ScenePrimitives';
 import { SpriteSet } from '@/scenes/assets/SpriteSet';
 import { gameFont } from '@/shared/fonts';
@@ -217,7 +217,7 @@ function volley(g: Brush, phase: number, range: number, y: number, rise: number,
 }
 // The small rally runs on the background clock. A real goal interrupts it, and a
 // victory keeps the right-hand racket submerged until its owner surfaces.
-export class OnsenLeague {
+export class MonkeyLeagueMatch {
   private progress = 0;
   get phase() {
     return this.progress;
@@ -253,7 +253,7 @@ export class OnsenLeague {
       this.progress =
         (this.phase + (Math.min(dt, this.age - RALLY.RECOVER) * speed) / RALLY.CROSSING) % 2;
   }
-  public audience(g: Brush, p: Plan, b: number, s: OnsenHeat) {
+  public audience(g: Brush, p: Plan, b: number, s: MonkeyLeagueHeat) {
     const time = s.time;
     let index = 0;
     g.save();

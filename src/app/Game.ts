@@ -170,7 +170,7 @@ export class Game {
     // Keep the renderer's random opening scene until the player previews or starts a match.
     const choice = this.settings.current.matchBackground;
     this.renderer.chooseBackground(choice);
-    // For developers: ?bg=onsen pins a background from the start, matches included, and the
+    // For developers: ?bg=monkeyLeague pins a background from the start, matches included, and the
     // debug overlay comes with a menu of them all
     const pinned = new URLSearchParams(window.location.search).get('bg');
     if (pinned && isSceneId(pinned)) this.renderer.pinBackground(pinned);

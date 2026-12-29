@@ -55,7 +55,7 @@ export const VIDEOS: Video[] = [
     song: 'neon-cathedral',
     format: 'vertical',
     shots: [
-      { scene: 'lasers', bars: 2, left: ['plain'], right: ['plain'] },
+      { scene: 'cathedralRave', bars: 2, left: ['plain'], right: ['plain'] },
       {
         scene: 'neonCity',
         bars: 10,

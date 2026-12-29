@@ -123,7 +123,7 @@ test('rearranges stone lanterns and changes their light and motion independently
 });
 
 test('keeps the original sketch gallery standalone', async ({ page }) => {
-  await page.goto('docs/backgrounds/lasers-concept.html');
+  await page.goto('docs/backgrounds/cathedral-rave-gallery.html');
   await expect(page.locator('article canvas')).toHaveCount(5);
   await page.locator('#pause').click();
   await page.locator('#phone').click();

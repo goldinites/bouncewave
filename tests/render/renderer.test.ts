@@ -1,4 +1,4 @@
-import { OnsenBackground } from '@/render/backgrounds/quick/onsen/OnsenBackground';
+import { MonkeyLeagueBackground } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueBackground';
 import { Mock, afterEach, describe, expect, it, vi } from 'vitest';
 import { Ball } from '@/match/physics/Ball';
 import { CourtConditions } from '@/match/physics/court';
@@ -107,7 +107,7 @@ const baseFrame = ({ court, hud, drama }: FrameOverrides = {}): RenderFrame => {
 };
 
 describe('Renderer', () => {
-  it.each(['onsen', 'lasers'] as const)(
+  it.each(['monkeyLeague', 'cathedralRave', 'neonCity'] as const)(
     'cancels the colour split when %s drops quality and only starts a new one after recovery',
     (scene) => {
       const { renderer, canvas } = makeRenderer();
@@ -121,9 +121,9 @@ describe('Renderer', () => {
         const width = canvas.width;
         renderer.addAberration(5, 0.18);
         expect(draw()).toBe(5);
-        // The resort fades detail first. Lasers can only lower the output resolution.
+        // The resort and cathedral fade detail first. Neon City can only lower the output resolution.
         for (let i = 0; i < 127; i++) renderer.trackFrameTime(25);
-        if (scene === 'onsen') expect(canvas.width).toBe(width);
+        if (scene !== 'neonCity') expect(canvas.width).toBe(width);
         else expect(canvas.width).toBeLessThan(width);
         expect(draw()).toBe(0);
         renderer.addAberration(4, 0.25);
@@ -144,9 +144,9 @@ describe('Renderer', () => {
 
   it('keeps the original background cache scale when the court resolution drops', () => {
     const { renderer, canvas } = makeRenderer(629);
-    const draw = vi.spyOn(OnsenBackground.prototype, 'render');
+    const draw = vi.spyOn(MonkeyLeagueBackground.prototype, 'render');
     try {
-      renderer.pinBackground('onsen');
+      renderer.pinBackground('monkeyLeague');
       renderer.render(baseFrame(), 0.016);
       const width = canvas.width;
       const scale = draw.mock.lastCall?.[0].cacheScale;
@@ -163,9 +163,9 @@ describe('Renderer', () => {
 
   it('sends a gradual detail reduction only to the active resort without resizing the court', () => {
     const { renderer, canvas } = makeRenderer();
-    const draw = vi.spyOn(OnsenBackground.prototype, 'render');
+    const draw = vi.spyOn(MonkeyLeagueBackground.prototype, 'render');
     try {
-      renderer.pinBackground('onsen');
+      renderer.pinBackground('monkeyLeague');
       renderer.render(baseFrame(), 0.016);
       const width = canvas.width;
       for (let i = 0; i < 127; i++) expect(renderer.trackFrameTime(25)).toBe(false);
@@ -271,7 +271,7 @@ describe('Renderer', () => {
       // A shake of 40 at 0.75 moves the scene by exactly (10, 10).
       vi.spyOn(Math, 'random').mockReturnValue(0.75);
       const shakeAndZoom = ({ renderer, spies }: typeof normal) => {
-        renderer.pinBackground('onsen');
+        renderer.pinBackground('monkeyLeague');
         renderer.addShake(40);
         renderer.render(baseFrame({ drama: { zoom: 1.2 } }), 0.016);
         return [

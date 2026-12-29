@@ -1,15 +1,15 @@
-import { OnsenHeat } from '@/render/backgrounds/quick/onsen/OnsenHeat';
-import { OnsenLeague } from '@/render/backgrounds/quick/onsen/OnsenLeague';
+import { MonkeyLeagueHeat } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueHeat';
+import { MonkeyLeagueMatch } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueMatch';
 import { SceneLighting } from '@/scenes/effects/SceneLighting';
 import { describe, expect, it, vi } from 'vitest';
 import { FallingParticles } from '@/scenes/effects/FallingParticles';
 import { AudioSpectrum } from '@/scenes/AudioSpectrum';
-import { OnsenBackground } from '@/render/backgrounds/quick/onsen/OnsenBackground';
+import { MonkeyLeagueBackground } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueBackground';
 import { seededRandom } from '@/shared/random';
 import { fakeContext } from '../helpers/fakeContext';
 
 const renderFrame = (
-  background: OnsenBackground,
+  background: MonkeyLeagueBackground,
   isRotated: boolean,
   celebration = 0,
   pylons?: number[],
@@ -40,11 +40,11 @@ const renderFrame = (
 
 const ball = (drawX: number, drawY: number) => ({ drawX, drawY });
 
-describe('OnsenBackground', () => {
+describe('MonkeyLeagueBackground', () => {
   it.each([false, true])(
     'keeps the rally and the hotel while thinning secondary effects (portrait %s)',
     (portrait) => {
-      const scene = new OnsenBackground(seededRandom(17));
+      const scene = new MonkeyLeagueBackground(seededRandom(17));
       const draw = (level: number) => {
         const spies = renderFrame(scene, portrait, 1, undefined, level);
         expect(spies.strokeText).toHaveBeenCalledWith('HOTEL SARU', 0, 0);
@@ -62,7 +62,7 @@ describe('OnsenBackground', () => {
     },
   );
   it('raises steam and wind before the aurora and never rewinds the animation on cooling', () => {
-    const heat = new OnsenHeat();
+    const heat = new MonkeyLeagueHeat();
     heat.sample(0.65, false);
     expect(heat.gust).toBeGreaterThan(0);
     expect(heat.peak).toBe(0);
@@ -83,7 +83,7 @@ describe('OnsenBackground', () => {
     expect(heat.peak).toBe(1);
   });
   it('links alternating forehands to contact and stops them when the little ball falls', () => {
-    const league = new OnsenLeague();
+    const league = new MonkeyLeagueMatch();
     expect(league.pose(-1, false).hit).toBe(1);
     league.advance(0.85, false);
     expect(league.pose(1, false).load).toBeGreaterThan(0.95);
@@ -98,7 +98,7 @@ describe('OnsenBackground', () => {
   it.each([false, true])(
     'keeps victory local and lets the resort settle again (portrait %s)',
     (portrait) => {
-      const scene = new OnsenBackground(seededRandom(27));
+      const scene = new MonkeyLeagueBackground(seededRandom(27));
       scene.triggerDrop();
       const frame = renderFrame(scene, portrait);
       const [w, h] = portrait ? [500, 800] : [800, 500];
@@ -111,7 +111,7 @@ describe('OnsenBackground', () => {
     },
   );
   it('keeps both seeded layouts through a turn and a cache rebuild', () => {
-    class Resort extends OnsenBackground {
+    class Resort extends MonkeyLeagueBackground {
       layout(portrait: boolean) {
         const { backCedars, frontCedars, windows } = portrait
           ? this.layers.portrait
@@ -141,7 +141,7 @@ describe('OnsenBackground', () => {
     const reduced = vi.spyOn(media, 'matches', 'get').mockReturnValue(true);
     const query = vi.spyOn(window, 'matchMedia').mockReturnValue(media);
     try {
-      const resort = new OnsenBackground(seededRandom(19));
+      const resort = new MonkeyLeagueBackground(seededRandom(19));
       const sample = () => {
         const pylons: number[] = [];
         const frame = renderFrame(resort, false, 0, pylons);
@@ -177,7 +177,7 @@ describe('OnsenBackground', () => {
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
       .mockReturnValue(ctx as unknown as RenderingContext);
     try {
-      const resort = new OnsenBackground();
+      const resort = new MonkeyLeagueBackground();
       expect(resort.cacheBytes).toBe(0);
       resort.prepareNext(ctx, false);
       const partial = resort.cacheBytes;
@@ -208,7 +208,7 @@ describe('OnsenBackground', () => {
   });
 
   it('draws the resort, its signs and its bathers in both orientations', () => {
-    const background = new OnsenBackground();
+    const background = new MonkeyLeagueBackground();
 
     for (const isRotated of [false, true]) {
       const spies = renderFrame(background, isRotated);
@@ -225,7 +225,7 @@ describe('OnsenBackground', () => {
   });
 
   it('drops the small ball into the pool at a goal and resumes the rally', () => {
-    const resort = new OnsenBackground();
+    const resort = new MonkeyLeagueBackground();
     const balls = () =>
       renderFrame(resort, false).ellipse.mock.calls.filter(([, , r]) => r === 2.35);
     const start = balls();
@@ -241,7 +241,7 @@ describe('OnsenBackground', () => {
 
   it("follows the ball with the bathers' eyes", () => {
     const pupils = (x: number) => {
-      const background = new OnsenBackground();
+      const background = new MonkeyLeagueBackground();
       for (let i = 0; i < 120; i++) background.advance(1 / 60, 0, 0, ball(x, 250));
       // The pupils are the dark discs drawn just after the eyes' whites
       const spies = renderFrame(background, false);
@@ -252,7 +252,7 @@ describe('OnsenBackground', () => {
   });
 
   it('dives the young one on a win and brings it back up, its splash gone', () => {
-    const background = new OnsenBackground();
+    const background = new MonkeyLeagueBackground();
     // The splash's drops are arcs of radius 2.
     const drops = () =>
       renderFrame(background, false).arc.mock.calls.filter(([, , r]) => r === 2).length;
@@ -267,7 +267,7 @@ describe('OnsenBackground', () => {
   });
 
   it('finishes a dive and the goal reaction while off screen', () => {
-    const resort = new OnsenBackground();
+    const resort = new MonkeyLeagueBackground();
     resort.triggerDrop();
     resort.resume(600);
     const frame = renderFrame(resort, false);
@@ -276,7 +276,7 @@ describe('OnsenBackground', () => {
   });
 
   it('wakes the sleeper on a goal, and lets it doze off again', () => {
-    const background = new OnsenBackground();
+    const background = new MonkeyLeagueBackground();
     const zs = () =>
       renderFrame(background, false).fillText.mock.calls.filter(([t]) => t === 'z').length;
     expect(zs()).toBe(1);
@@ -290,7 +290,7 @@ describe('OnsenBackground', () => {
   });
 
   it('keeps both snow planes through eviction and a turn without simulating hidden time', () => {
-    const resort = new OnsenBackground();
+    const resort = new MonkeyLeagueBackground();
     const render = vi.spyOn(FallingParticles.prototype, 'render');
     const advance = vi.spyOn(FallingParticles.prototype, 'advance');
     try {
@@ -313,7 +313,7 @@ describe('OnsenBackground', () => {
   });
 
   it('keeps the snow and the steam in frame as it advances', () => {
-    const background = new OnsenBackground();
+    const background = new MonkeyLeagueBackground();
     for (let i = 0; i < 1200; i++) background.advance(0.05, i % 8 === 0 ? 1 : 0, 1, null);
 
     for (const isRotated of [false, true]) {
@@ -332,7 +332,7 @@ describe('OnsenBackground', () => {
 it('bakes the facade once per scale and keeps the sign reactive without parsing SVG', () => {
   const parse = vi.spyOn(DOMParser.prototype, 'parseFromString');
   try {
-    const scene = new OnsenBackground(seededRandom(27));
+    const scene = new MonkeyLeagueBackground(seededRandom(27));
     const { ctx, spies } = fakeContext();
     spies.createLinearGradient.mockReturnValue({ addColorStop: vi.fn() });
     spies.createRadialGradient.mockReturnValue({ addColorStop: vi.fn() });

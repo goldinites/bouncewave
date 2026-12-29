@@ -41,7 +41,7 @@ declare global {
 }
 
 const params = new URLSearchParams(location.search);
-const scene = params.get('bg') ?? 'lasers';
+const scene = params.get('bg') ?? 'cathedralRave';
 const mood = MOODS[(params.get('mode') ?? 'menu') as keyof typeof MOODS] ?? MOODS.menu;
 const isRotated = params.get('rotated') === '1';
 
@@ -52,6 +52,9 @@ const { BackgroundRenderer, SCENE_SOURCES } =
 
 if (!isSceneId(scene)) throw new Error(`No background called ${scene}`);
 // The OSD text and any other canvas text must be drawn in the game's font, not a fallback
+const { loadCathedralRave } =
+  await import('@/render/backgrounds/quick/cathedralRave/CathedralRaveBackground');
+await loadCathedralRave();
 await document.fonts.load(gameFont(700, 16));
 
 const ctx = document.querySelector('canvas')?.getContext('2d', { alpha: false });
@@ -60,9 +63,9 @@ if (!ctx) throw new Error('No canvas to draw on');
 // Each layout starts at its own position in the approved seed sequence. Changes to
 // another scene's constructor or animation cannot move the stars in this one.
 const layoutSeeds: Record<SceneId, number> = {
-  lasers: 0x5eed,
+  cathedralRave: 8718,
   neonCity: 0x5eed,
-  onsen: 0x946288a9,
+  monkeyLeague: 0x946288a9,
   warehouse: 0x63616675,
   dojo: 0x816b1df1,
   brokenNet: 0x75fc1f0a,

@@ -27,12 +27,12 @@ const def = (title: string): SongDef => ({
 
 const SONGS = [compileSong(def('One')), compileSong(def('Two'))];
 const THREE = [...SONGS, compileSong(def('Three'))];
-// Two shared songs, then the city's and the lasers' own (quick match), and the warehouse's
+// Two shared songs, then the city's and Cathedral Rave's own (quick match), and the warehouse's
 // (a challenge)
 const WITH_SCENES = [
   ...SONGS,
   compileSong({ ...def('City'), scene: 'neonCity' }),
-  compileSong({ ...def('Lasers'), scene: 'lasers' }),
+  compileSong({ ...def('Cathedral Rave'), scene: 'cathedralRave' }),
   compileSong({ ...def('Floor'), scene: 'warehouse' }),
 ];
 
@@ -149,7 +149,7 @@ describe('Conductor', () => {
       const titles = new Set<string>();
       for (const roll of [0, 0.3, 0.6, 0.99]) {
         const conductor = new Conductor(WITH_SCENES, 2, 'groove', () => roll);
-        conductor.enterScene('onsen');
+        conductor.enterScene('monkeyLeague');
         play(conductor, 'calm', 2);
         titles.add(conductor.song.title);
         conductor.skip('groove');
@@ -157,13 +157,13 @@ describe('Conductor', () => {
         titles.add(conductor.song.title);
       }
       // The shared songs and the other quick-match backdrops' own, never a challenge's
-      expect(titles).toEqual(new Set(['One', 'Two', 'City', 'Lasers']));
+      expect(titles).toEqual(new Set(['One', 'Two', 'City', 'Cathedral Rave']));
     });
 
     it('lets a challenge’s backdrop with no song of its own borrow any other', () => {
       const owned = [
-        compileSong({ ...def('Lasers'), scene: 'lasers' }),
-        compileSong({ ...def('Fuji'), scene: 'onsen' }),
+        compileSong({ ...def('Cathedral Rave'), scene: 'cathedralRave' }),
+        compileSong({ ...def('Monkey League'), scene: 'monkeyLeague' }),
       ];
       const titles = new Set<string>();
       for (const roll of [0, 0.99]) {
@@ -175,7 +175,7 @@ describe('Conductor', () => {
           titles.add(conductor.song.title);
         }
       }
-      expect(titles).toEqual(new Set(['Lasers', 'Fuji']));
+      expect(titles).toEqual(new Set(['Cathedral Rave', 'Monkey League']));
     });
 
     it('moves on from the backdrop’s own song to the other quick-match songs', () => {
@@ -189,7 +189,7 @@ describe('Conductor', () => {
         conductor.advance();
         titles.add(conductor.song.title);
       }
-      expect(titles).toEqual(new Set(['One', 'Two', 'Lasers']));
+      expect(titles).toEqual(new Set(['One', 'Two', 'Cathedral Rave']));
     });
 
     it('keeps a challenge’s backdrop on its own song', () => {
@@ -245,7 +245,7 @@ describe('Conductor', () => {
       const titles = new Set<string>();
       for (const roll of [0, 0.2, 0.4, 0.6, 0.8, 0.99]) {
         const conductor = new Conductor(WITH_PLACES, 0, 'groove', () => roll);
-        conductor.enterScene('onsen');
+        conductor.enterScene('monkeyLeague');
         for (let i = 0; i < 4; i++) {
           conductor.skip('groove');
           conductor.advance();
@@ -293,7 +293,7 @@ describe('Conductor', () => {
       conductor.pinTo(1);
       conductor.advance();
       conductor.requestNewSong();
-      conductor.enterScene('onsen');
+      conductor.enterScene('monkeyLeague');
 
       play(conductor, 'calm', SONG_BARS * 2);
       expect(conductor.song.title).toBe('Two');

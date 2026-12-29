@@ -17,8 +17,8 @@ function source(scene: SceneId) {
 
 describe('scene lifetime', () => {
   it('keeps the previous channel warm, releases the oldest and reuses its layout', () => {
-    const a = source('onsen');
-    const b = source('lasers');
+    const a = source('monkeyLeague');
+    const b = source('cathedralRave');
     const c = source('neonCity');
     const engine = new SceneEngine([a, b, c]);
     engine.show(0, 0, 0);
@@ -39,8 +39,8 @@ describe('scene lifetime', () => {
   });
 
   it('builds in the spare slot and releases an interrupted preparation', () => {
-    const a = source('onsen');
-    const b = source('lasers');
+    const a = source('monkeyLeague');
+    const b = source('cathedralRave');
     const c = source('neonCity');
     const engine = new SceneEngine([a, b, c]);
     const { ctx } = fakeContext();

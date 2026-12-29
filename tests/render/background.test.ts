@@ -12,7 +12,7 @@ const MOOD = { laserIntensity: 1, climax: 0.2, celebration: 0.6 };
 const fakeBackground = (
   overlayTint: number,
   withHooks = false,
-  scene: SceneId = 'lasers',
+  scene: SceneId = 'cathedralRave',
 ): Background => ({
   scene,
   overlayTint,
@@ -45,7 +45,7 @@ describe('BackgroundRenderer', () => {
 
   it('names the backdrop each switch brings up', () => {
     const renderer = new BackgroundRenderer([
-      fakeBackground(0.1, false, 'lasers'),
+      fakeBackground(0.1, false, 'cathedralRave'),
       fakeBackground(0.1, false, 'neonCity'),
     ]);
     const first = renderer.scene;
@@ -56,7 +56,7 @@ describe('BackgroundRenderer', () => {
   });
 
   it('deals every background once before any comes round again, never one twice running', () => {
-    const scenes: SceneId[] = ['lasers', 'neonCity', 'onsen'];
+    const scenes: SceneId[] = ['cathedralRave', 'neonCity', 'monkeyLeague'];
     const renderer = new BackgroundRenderer(
       scenes.map((scene) => fakeBackground(0.1, false, scene)),
     );
@@ -75,7 +75,7 @@ describe('BackgroundRenderer', () => {
   });
 
   it('flicks through other channels in static before settling on the match’s own', () => {
-    const backgrounds = (['lasers', 'onsen', 'neonCity'] as SceneId[]).map((scene) =>
+    const backgrounds = (['cathedralRave', 'monkeyLeague', 'neonCity'] as SceneId[]).map((scene) =>
       fakeBackground(0.1, false, scene),
     );
     const renderer = new BackgroundRenderer(backgrounds);
@@ -98,11 +98,11 @@ describe('BackgroundRenderer', () => {
   });
 
   it('prepares the next channel while the first one is still playing', () => {
-    const first = fakeBackground(0.1, true, 'lasers');
-    const second = fakeBackground(0.2, true, 'onsen');
+    const first = fakeBackground(0.1, true, 'cathedralRave');
+    const second = fakeBackground(0.2, true, 'monkeyLeague');
     first.prepareNext = vi.fn();
     const renderer = new BackgroundRenderer([first, second], () => 0);
-    renderer.switchChannel(true, 'onsen');
+    renderer.switchChannel(true, 'monkeyLeague');
     draw(renderer, 0);
     expect(second.render).toHaveBeenCalledOnce();
     expect(first.prepareNext).toHaveBeenCalledOnce();
@@ -111,11 +111,11 @@ describe('BackgroundRenderer', () => {
   });
 
   it('tunes straight to the chosen backdrop with one short burst of static', () => {
-    const scenes: SceneId[] = ['lasers', 'onsen', 'neonCity'];
+    const scenes: SceneId[] = ['cathedralRave', 'monkeyLeague', 'neonCity'];
     const renderer = new BackgroundRenderer(
       scenes.map((scene) => fakeBackground(0.1, false, scene)),
     );
-    renderer.choose(renderer.scene === 'onsen' ? 'lasers' : 'onsen');
+    renderer.choose(renderer.scene === 'monkeyLeague' ? 'cathedralRave' : 'monkeyLeague');
     const tuned = renderer.tune();
     expect(renderer.scene).toBe(tuned);
     expect(renderer.isSurfing).toBe(true);
@@ -136,31 +136,31 @@ describe('BackgroundRenderer', () => {
   });
 
   it('keeps a pinned background through every match', () => {
-    const scenes: SceneId[] = ['lasers', 'onsen', 'neonCity'];
+    const scenes: SceneId[] = ['cathedralRave', 'monkeyLeague', 'neonCity'];
     const renderer = new BackgroundRenderer(
       scenes.map((scene) => fakeBackground(0.1, false, scene)),
     );
 
-    expect(renderer.pin('onsen')).toBe(true);
+    expect(renderer.pin('monkeyLeague')).toBe(true);
     expect(renderer.isPinned).toBe(true);
-    expect(renderer.switchChannel(true)).toBe('onsen');
-    expect(renderer.switchChannel(false)).toBe('onsen');
+    expect(renderer.switchChannel(true)).toBe('monkeyLeague');
+    expect(renderer.switchChannel(false)).toBe('monkeyLeague');
   });
 
   it.each([0, 0.4, 0.9])('keeps the random opening scene until match setup (draw %s)', (draw) => {
-    const scenes: SceneId[] = ['lasers', 'neonCity', 'onsen'];
+    const scenes: SceneId[] = ['cathedralRave', 'neonCity', 'monkeyLeague'];
     const renderer = new BackgroundRenderer(
       scenes.map((scene) => fakeBackground(0.1, false, scene)),
       () => draw,
     );
-    renderer.choose('onsen');
+    renderer.choose('monkeyLeague');
     expect(renderer.scene).toBe(scenes[Math.floor(draw * scenes.length)]);
-    expect(renderer.switchChannel(false)).toBe('onsen');
+    expect(renderer.switchChannel(false)).toBe('monkeyLeague');
     renderer.dispose();
   });
 
   it('switches to the background the player chose, every match, until they choose random', () => {
-    const scenes: SceneId[] = ['lasers', 'onsen', 'neonCity'];
+    const scenes: SceneId[] = ['cathedralRave', 'monkeyLeague', 'neonCity'];
     const renderer = new BackgroundRenderer(
       scenes.map((scene) => fakeBackground(0.1, false, scene)),
     );
@@ -179,18 +179,18 @@ describe('BackgroundRenderer', () => {
 
   it('gives way to a developer’s pin over the player’s choice', () => {
     const renderer = new BackgroundRenderer([
-      fakeBackground(0.1, false, 'lasers'),
-      fakeBackground(0.1, false, 'onsen'),
+      fakeBackground(0.1, false, 'cathedralRave'),
+      fakeBackground(0.1, false, 'monkeyLeague'),
     ]);
 
-    renderer.pin('onsen');
-    renderer.choose('lasers');
-    expect(renderer.switchChannel(false)).toBe('onsen');
+    renderer.pin('monkeyLeague');
+    renderer.choose('cathedralRave');
+    expect(renderer.switchChannel(false)).toBe('monkeyLeague');
   });
 
   it('refuses to pin a background it does not have', () => {
-    const renderer = new BackgroundRenderer([fakeBackground(0.1, false, 'lasers')]);
-    expect(renderer.pin('onsen')).toBe(false);
+    const renderer = new BackgroundRenderer([fakeBackground(0.1, false, 'cathedralRave')]);
+    expect(renderer.pin('monkeyLeague')).toBe(false);
     expect(renderer.isPinned).toBe(false);
   });
 
@@ -200,12 +200,12 @@ describe('BackgroundRenderer', () => {
   });
 
   it('only advances and sends match reactions to the channel on screen', () => {
-    const hidden = fakeBackground(0.1, true, 'lasers');
-    const live = fakeBackground(0.3, true, 'onsen');
+    const hidden = fakeBackground(0.1, true, 'cathedralRave');
+    const live = fakeBackground(0.3, true, 'monkeyLeague');
     hidden.onGoal = vi.fn();
     live.onGoal = vi.fn();
     const renderer = new BackgroundRenderer([hidden, live], () => 0);
-    renderer.pin('onsen');
+    renderer.pin('monkeyLeague');
     draw(renderer, 0);
     draw(renderer, 0.05);
     renderer.triggerDrop();
@@ -219,10 +219,10 @@ describe('BackgroundRenderer', () => {
   });
 
   it('lists and chooses channels without constructing any of them', () => {
-    const create = vi.fn(() => fakeBackground(0.2, true, 'onsen'));
-    const renderer = new BackgroundRenderer([{ scene: 'onsen', create }]);
-    expect(renderer.scenes).toEqual(['onsen']);
-    renderer.choose('onsen');
+    const create = vi.fn(() => fakeBackground(0.2, true, 'monkeyLeague'));
+    const renderer = new BackgroundRenderer([{ scene: 'monkeyLeague', create }]);
+    expect(renderer.scenes).toEqual(['monkeyLeague']);
+    renderer.choose('monkeyLeague');
     renderer.switchChannel(false);
     expect(create).not.toHaveBeenCalled();
     draw(renderer, 0);
@@ -302,7 +302,7 @@ describe('BackgroundRenderer', () => {
 
 describe('the unknown channel (random picked)', () => {
   const setup = () => {
-    const backgrounds = (['lasers', 'onsen', 'neonCity'] as SceneId[]).map((scene) =>
+    const backgrounds = (['cathedralRave', 'monkeyLeague', 'neonCity'] as SceneId[]).map((scene) =>
       fakeBackground(0.1, false, scene),
     );
     const renderer = new BackgroundRenderer(backgrounds);
@@ -343,7 +343,7 @@ describe('the unknown channel (random picked)', () => {
 
   it('does not cover a developer’s pinned background', () => {
     const { renderer } = setup();
-    renderer.pin('onsen');
+    renderer.pin('monkeyLeague');
     renderer.showMystery();
     expect(renderer.isShowingMystery).toBe(false);
   });
@@ -376,8 +376,8 @@ describe('the unknown channel (random picked)', () => {
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
         ctx as unknown as RenderingContext,
       );
-      const backgrounds = (['lasers', 'onsen', 'neonCity'] as SceneId[]).map((scene) =>
-        fakeBackground(0.1, false, scene),
+      const backgrounds = (['cathedralRave', 'monkeyLeague', 'neonCity'] as SceneId[]).map(
+        (scene) => fakeBackground(0.1, false, scene),
       );
       const renderer = new BackgroundRenderer(backgrounds);
       renderer.setScale(1);
@@ -422,8 +422,8 @@ describe('the unknown channel (random picked)', () => {
       renderer.showMystery();
       expect(renderer.dissolve()).toBe(renderer.scene);
       expect(renderer.isDissolving).toBe(false);
-      renderer.pin('onsen');
-      expect(renderer.dissolve()).toBe('onsen');
+      renderer.pin('monkeyLeague');
+      expect(renderer.dissolve()).toBe('monkeyLeague');
       expect(renderer.isDissolving).toBe(false);
     });
 

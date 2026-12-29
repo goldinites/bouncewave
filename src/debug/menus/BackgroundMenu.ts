@@ -3,7 +3,7 @@ import { SCENES, SceneId } from '@/shared/scenes';
 /**
  * Developer-only menu of the backgrounds, shown with the debug overlay (`?debug` or F3).
  *
- * - Every entry is a real link (`?debug&bg=onsen`), so it can be opened in a new tab or
+ * - Every entry is a real link (`?debug&bg=monkeyLeague`), so it can be opened in a new tab or
  *   shared; a plain click switches at once instead of reloading, and updates the address so a
  *   reload keeps it.
  * - Picking a background pins it, matches included.

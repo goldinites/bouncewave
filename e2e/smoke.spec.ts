@@ -54,14 +54,14 @@ const expectOnCourt = async (page: Page, locator: Locator) => {
 };
 
 test('keeps a local frame report while the dock is folded', async ({ page }) => {
-  await page.goto('?debug&bg=onsen');
+  await page.goto('?debug&bg=monkeyLeague');
   await button(page, 'perf').click();
   const report = page.getByRole('textbox', { name: 'Frame report' });
   await button(page, 'Reset').click();
   await button(page, 'Fold').click();
   await page.waitForTimeout(SETTLE_MS);
   await button(page, 'Unfold').click();
-  await expect(report).toHaveValue(/onsen menu .*p99/s);
+  await expect(report).toHaveValue(/monkeyLeague menu .*p99/s);
   await page.getByRole('combobox', { name: 'Display' }).selectOption('120 Hz');
   await expect(report).toHaveValue(/120 Hz/);
   await page.evaluate(() => {
@@ -70,7 +70,7 @@ test('keeps a local frame report while the dock is folded', async ({ page }) => 
   await button(page, 'Copy').click();
   await expect(page.getByRole('status')).toHaveText('Copy the selected text');
   await button(page, 'Reset').click();
-  await expect(report).not.toHaveValue(/onsen/);
+  await expect(report).not.toHaveValue(/monkeyLeague/);
 });
 
 test('opens on the main menu with the court drawn behind it', async ({ page }) => {
@@ -218,7 +218,7 @@ test('sets up a quick match, its background coming up behind the menu', async ({
   await button(page, 'QUICK MATCH').click();
   const background = choice(page, 'BACKGROUND');
   const opening = await background.getAttribute('aria-valuetext');
-  expect(opening).toMatch(/^(LASERS|NEON CITY|MONKEY LEAGUE)$/);
+  expect(opening).toMatch(/^(CATHEDRAL RAVE|NEON CITY|MONKEY LEAGUE)$/);
   await button(page, 'Next').first().click();
   await expect(background).not.toHaveAttribute('aria-valuetext', opening!);
   await button(page, 'Previous').last().click();
@@ -326,7 +326,7 @@ test('brings settings saved before the profile into it', async ({ page }) => {
   await expect(choice(page, 'ОЧКИ')).toHaveAttribute('aria-valuetext', '7');
   const profile = await page.evaluate(() => localStorage.getItem('bouncewave_profile'));
   // The music off is no music volume
-  expect(JSON.parse(profile ?? '{}')).toMatchObject({ version: 6, settings: { musicVolume: 0 } });
+  expect(JSON.parse(profile ?? '{}')).toMatchObject({ version: 7, settings: { musicVolume: 0 } });
 });
 
 test('shows the statistics on the court, and comes back', async ({ page }) => {

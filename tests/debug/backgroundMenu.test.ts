@@ -21,26 +21,26 @@ describe('BackgroundMenu', () => {
     const { links } = setup();
 
     expect(links().map((link) => link.textContent)).toEqual([...SCENES]);
-    const onsen = new URL(links()[SCENES.indexOf('onsen')].href);
-    expect(onsen.searchParams.get('bg')).toBe('onsen');
-    expect(onsen.searchParams.has('debug')).toBe(true);
+    const monkeyLeague = new URL(links()[SCENES.indexOf('monkeyLeague')].href);
+    expect(monkeyLeague.searchParams.get('bg')).toBe('monkeyLeague');
+    expect(monkeyLeague.searchParams.has('debug')).toBe(true);
   });
 
   it('switches on a plain click without leaving the page, and remembers it in the address', () => {
     const { onPick, links } = setup();
 
-    links()[SCENES.indexOf('onsen')].click();
-    expect(onPick).toHaveBeenCalledExactlyOnceWith('onsen');
-    expect(new URLSearchParams(window.location.search).get('bg')).toBe('onsen');
+    links()[SCENES.indexOf('monkeyLeague')].click();
+    expect(onPick).toHaveBeenCalledExactlyOnceWith('monkeyLeague');
+    expect(new URLSearchParams(window.location.search).get('bg')).toBe('monkeyLeague');
   });
 
   it('lists the backgrounds it is given, the challenges’ own among them', () => {
-    const menu = new BackgroundMenu(vi.fn(), ['lasers', 'warehouse']);
+    const menu = new BackgroundMenu(vi.fn(), ['cathedralRave', 'warehouse']);
     menus.push(menu);
     const names = [...document.querySelectorAll<HTMLAnchorElement>('nav a')].map(
       (link) => link.textContent,
     );
-    expect(names).toEqual(['lasers', 'warehouse']);
+    expect(names).toEqual(['cathedralRave', 'warehouse']);
   });
 
   it('marks the background on screen', () => {

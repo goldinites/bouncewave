@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { OnsenWeather } from '@/render/backgrounds/quick/onsen/OnsenWeather';
-import { makePlan } from '@/render/backgrounds/quick/onsen/OnsenPlan';
+import { MonkeyLeagueWeather } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueWeather';
+import { makePlan } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeaguePlan';
 import { seededRandom } from '@/shared/random';
 import { fakeContext } from '../helpers/fakeContext';
 
@@ -16,7 +16,7 @@ it('paints the same aurora incrementally, dropping unfinished work on eviction',
   const canvases = vi
     .spyOn(HTMLCanvasElement.prototype, 'getContext')
     .mockReturnValue(ctx as unknown as RenderingContext);
-  const weather = new OnsenWeather();
+  const weather = new MonkeyLeagueWeather();
   try {
     const plan = makePlan(false, seededRandom(42));
     weather.prepare(plan);

@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 
-const [scene = 'onsen', rateArg = '2', runsArg = '1'] = process.argv.slice(2);
+const [scene = 'monkeyLeague', rateArg = '2', runsArg = '1'] = process.argv.slice(2);
 const rate = Number(rateArg);
 const runs = Number(runsArg);
 if (

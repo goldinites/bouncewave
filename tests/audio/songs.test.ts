@@ -351,7 +351,7 @@ describe('sketches', () => {
     const songs = [...SONGS.filter((song) => !song.sketch), sketch];
     for (const roll of [0, 0.25, 0.5, 0.75, 0.99]) {
       const conductor = new Conductor(songs, 0, 'groove', () => roll);
-      conductor.enterScene('lasers');
+      conductor.enterScene('cathedralRave');
       for (let i = 0; i < 6; i++) {
         conductor.skip('groove');
         conductor.advance();

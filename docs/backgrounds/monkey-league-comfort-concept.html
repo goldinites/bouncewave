@@ -45,7 +45,7 @@ footer{padding-top:12px;border-top:1px solid #233448;font-size:13px}
 <details id="detail"><summary style="cursor:pointer;color:#92e7d0;margin-bottom:12px">Крупный план · отель и макаки</summary><canvas id="zoom" width="1000" height="295"></canvas></details>
 <footer><p>Чтобы сравнить стадии без движения, поставьте на паузу и передвиньте ползунок. В полном цикле разогрев занимает шесть секунд, остывание после очка — три. Здесь показан упрощённый корт без тряски и экранных вспышек.</p></footer>
 <script type="module">
-import { OnsenBackground } from '../../src/render/backgrounds/quick/onsen/OnsenBackground.ts';
+import { MonkeyLeagueBackground } from '../../src/render/backgrounds/quick/monkeyLeague/MonkeyLeagueBackground.ts';
 import { AudioSpectrum } from '../../src/scenes/AudioSpectrum.ts';
 import { seededRandom } from '../../src/shared/random.ts';
 const $=id=>document.getElementById(id);
@@ -57,7 +57,7 @@ let paused=reduced.matches, time=0, heat=paused?1:0, cycle=0, mode=paused?'manua
 const views=[];
 function create(portrait){
  const c=$(portrait?'portrait':'wide'),g=c.getContext('2d',{alpha:false});
- return {c,g,portrait,bg:new OnsenBackground(seededRandom(0x946288a9))};
+ return {c,g,portrait,bg:new MonkeyLeagueBackground(seededRandom(0x946288a9))};
 }
 function drawCourt(g,w,h,portrait,bx,by,hits){
  g.save();g.strokeStyle='#ffffff48';g.lineWidth=1.4;g.setLineDash([6,7]);

@@ -87,6 +87,9 @@ const { gameFont } = await import('@/shared/fonts');
 const { COLORS } = await import('@/shared/palette');
 const { ScriptedController } = await import('../shared/ScriptedController');
 
+const { loadCathedralRave } =
+  await import('@/render/backgrounds/quick/cathedralRave/CathedralRaveBackground');
+await loadCathedralRave();
 await document.fonts.load(gameFont(700, 16));
 
 /** Silence that answers anything: the effects' every call to the audio does nothing. */

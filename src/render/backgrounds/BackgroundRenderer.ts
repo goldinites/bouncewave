@@ -3,10 +3,10 @@ import { AudioSpectrum } from '@/scenes/AudioSpectrum';
 import { BackdropBall, Background, BackgroundMood } from '@/scenes/Background';
 import { BrokenNetBackground } from '@/render/backgrounds/challenges/BrokenNetBackground';
 import { DojoBackground } from '@/render/backgrounds/challenges/DojoBackground';
-import { LaserBackground } from '@/render/backgrounds/quick/LaserBackground';
+import { CathedralRaveBackground } from '@/render/backgrounds/quick/cathedralRave/CathedralRaveBackground';
 import { MysteryBackground } from '@/render/backgrounds/special/MysteryBackground';
 import { NeonCityBackground } from '@/render/backgrounds/quick/NeonCityBackground';
-import { OnsenBackground } from '@/render/backgrounds/quick/onsen/OnsenBackground';
+import { MonkeyLeagueBackground } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueBackground';
 import { RangeBackground } from '@/render/backgrounds/special/RangeBackground';
 import { WarehouseBackground } from '@/render/backgrounds/challenges/WarehouseBackground';
 import { SceneEngine, SceneSource } from '@/scenes/SceneEngine';
@@ -53,9 +53,9 @@ interface Surf {
  * ones; a mode's own (a challenge's) is shown only when a match asks for it.
  */
 const factories: Record<SceneId, () => Background> = {
-  lasers: () => new LaserBackground(),
+  cathedralRave: () => new CathedralRaveBackground(),
   neonCity: () => new NeonCityBackground(),
-  onsen: () => new OnsenBackground(),
+  monkeyLeague: () => new MonkeyLeagueBackground(),
   warehouse: () => new WarehouseBackground(),
   dojo: () => new DojoBackground(),
   brokenNet: () => new BrokenNetBackground(),

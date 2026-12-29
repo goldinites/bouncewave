@@ -1,16 +1,20 @@
-import { OnsenHeat } from '@/render/backgrounds/quick/onsen/OnsenHeat';
+import { MonkeyLeagueHeat } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueHeat';
 const unit = (x: number) => Math.max(0, Math.min(1, x));
 import { BackgroundFrame } from '@/scenes/Background';
 import { FallingParticles } from '@/scenes/effects/FallingParticles';
 import { MotionLoop, lightLevel } from '@/scenes/composition/SceneAnimation';
 import { SceneLighting, GlowSprite } from '@/scenes/effects/SceneLighting';
-import { Plan, cableY, CABLE_MARGIN } from '@/render/backgrounds/quick/onsen/OnsenPlan';
-import { PISTE, PAL, NEON_GLOW } from '@/render/backgrounds/quick/onsen/OnsenStyle';
+import {
+  Plan,
+  cableY,
+  CABLE_MARGIN,
+} from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeaguePlan';
+import { PISTE, PAL, NEON_GLOW } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueStyle';
 
 const GONDOLAS = { COUNT: 5, PERIOD: 1 / 0.012 } as const; // copies, seconds per trip
 const LIGHTS = { PYLONS: [0.2, 1], LAMP_GAIN: 0.25, GLOW_GAIN: 0.2, WINDOW_GAIN: 0.15 } as const;
 
-export class OnsenSlope {
+export class MonkeyLeagueSlope {
   private readonly gondolas = new MotionLoop(GONDOLAS.PERIOD);
   constructor(
     private readonly lighting: SceneLighting,
@@ -19,7 +23,7 @@ export class OnsenSlope {
   advance(dt: number, heat: number) {
     this.gondolas.advance(dt, 1 + heat);
   }
-  chase(g: CanvasRenderingContext2D, p: Plan, x: number, s: OnsenHeat) {
+  chase(g: CanvasRenderingContext2D, p: Plan, x: number, s: MonkeyLeagueHeat) {
     if (!s.build || !s.secondary) return;
     const time = s.time;
     g.save();

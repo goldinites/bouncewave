@@ -11,7 +11,7 @@
  * filled later, on the GPU on a phone; reading one back to time them would time the wait for the
  * GPU instead.
  *
- * ?scenes=lasers,brokenNet limits it to those backgrounds; ?frames=300 sets how many each gets.
+ * ?scenes=cathedralRave,brokenNet limits it to those backgrounds; ?frames=300 sets how many each gets.
  */
 import type { SceneId } from '@/shared/scenes';
 import '@fontsource-variable/tektur/wght.css';
@@ -75,6 +75,9 @@ const { COLORS } = await import('@/shared/palette');
 type MatchEvent = import('@/match/MatchFlow').MatchEvent;
 type RenderFrame = import('@/render/scene').RenderFrame;
 
+const { loadCathedralRave } =
+  await import('@/render/backgrounds/quick/cathedralRave/CathedralRaveBackground');
+await loadCathedralRave();
 await document.fonts.load(gameFont(700, 16));
 
 const params = new URLSearchParams(location.search);
@@ -120,7 +123,7 @@ function bench(scene: SceneId) {
   // The drawn modifiers' layers in the measure too (Hard's level of everything at once)
   const modifiers = ['wind', 'darkness', 'bumpers', 'invisibleBand', 'ice', 'bricks'] as const;
   flow.startMatch({ ...STANDARD_RULES, winningScores: firstTo(99), balls: 2, modifiers }, lineup);
-  const neighbour = scene === 'lasers' ? 'neonCity' : 'lasers';
+  const neighbour = scene === 'cathedralRave' ? 'neonCity' : 'cathedralRave';
 
   let first = 0;
   let revisit = 0;

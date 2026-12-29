@@ -4,7 +4,7 @@ export function smooth(a: number, b: number, n: number) {
   return u * u * (3 - 2 * u);
 }
 // Integrate rates so changes in rally intensity never rewind a moving object.
-export class OnsenHeat {
+export class MonkeyLeagueHeat {
   // Preserve the main silhouettes and fade secondary work in two independent groups.
   fine = 1;
   secondary = 1;

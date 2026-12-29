@@ -129,7 +129,7 @@
     ставит сцену на паузу. Розыгрыш и ритм имитируются, звука нет.
   </p>
   <script type="module">
-    import { OnsenBackground } from '../../src/render/backgrounds/quick/onsen/OnsenBackground.ts';
+    import { MonkeyLeagueBackground } from '../../src/render/backgrounds/quick/monkeyLeague/MonkeyLeagueBackground.ts';
     import { AudioSpectrum } from '../../src/scenes/AudioSpectrum.ts';
     const $ = (q) => document.querySelector(q),
       pi = Math.PI,
@@ -534,7 +534,7 @@
       glow(ball.drawX, ball.drawY, 36, 36, '#ffe8a6', 0.81);
       oval(ball.drawX, ball.drawY, 8, 8, '#fffff6');
     }
-    const bg = new OnsenBackground(),
+    const bg = new MonkeyLeagueBackground(),
       spectrum = new AudioSpectrum(),
       base = canvas(800, 500),
       ctx = base.getContext('2d', { alpha: false });

@@ -1,9 +1,9 @@
 import { CachedPlane, newCanvas } from '@/scenes/SceneLayers';
 import { ProgressiveTextures } from '@/scenes/assets/ProgressiveTextures';
 import { seededRandom } from '@/shared/random';
-import { Plan } from '@/render/backgrounds/quick/onsen/OnsenPlan';
-import { skyline } from '@/render/backgrounds/quick/onsen/OnsenMountains';
-import { OnsenHeat, smooth } from '@/render/backgrounds/quick/onsen/OnsenHeat';
+import { Plan } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeaguePlan';
+import { skyline } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueMountains';
+import { MonkeyLeagueHeat, smooth } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueHeat';
 type Brush = CanvasRenderingContext2D;
 const { sin, cos, PI: pi } = Math;
 // Spread thousands of blended strokes over the lead-in to the first long rally.
@@ -49,7 +49,7 @@ function puff() {
   return canvas;
 }
 
-export class OnsenWeather {
+export class MonkeyLeagueWeather {
   readonly vapourCount = 88;
   private path?: Path2D;
   private cold?: HTMLCanvasElement;
@@ -95,7 +95,7 @@ export class OnsenWeather {
     ctx.fillRect(0, 0, p.planeWidth, p.forestBase);
     return cold;
   }
-  night(g: Brush, p: Plan, x: number, s: OnsenHeat, source: CachedPlane | null | undefined) {
+  night(g: Brush, p: Plan, x: number, s: MonkeyLeagueHeat, source: CachedPlane | null | undefined) {
     this.prepare(p, s.peak > 0);
     if (!s.build || typeof Path2D === 'undefined' || !Path2D.prototype.moveTo) return;
     const path = (this.path ??= skyline(p)),
@@ -129,7 +129,7 @@ export class OnsenWeather {
     g.restore();
   }
   // A low, broken layer evaporates over the water. Higher patches spread and dissolve.
-  private vapour(g: Brush, p: Plan, s: OnsenHeat) {
+  private vapour(g: Brush, p: Plan, s: MonkeyLeagueHeat) {
     const cloud = (this.cloud ??= puff());
     if (!cloud) return;
     const time = s.time;
@@ -162,7 +162,7 @@ export class OnsenWeather {
     }
     g.restore();
   }
-  pool(g: Brush, p: Plan, b: number, s: OnsenHeat) {
+  pool(g: Brush, p: Plan, b: number, s: MonkeyLeagueHeat) {
     g.save();
     g.translate(b, 0);
     this.vapour(g, p, s);

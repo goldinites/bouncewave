@@ -2,8 +2,8 @@ import { placeRow, scatterRow } from '@/scenes/composition/ScenePlacement';
 import { SceneLayout, sceneLayout } from '@/scenes/SceneLayers';
 import { Boulder, WindowPane } from '@/scenes/composition/ScenePrimitives';
 import { RippleSource, WaterReflection } from '@/scenes/effects/Water';
-import { RAFT } from '@/render/backgrounds/quick/onsen/OnsenLeague';
-import { MARGIN, DEPTH, PISTE } from '@/render/backgrounds/quick/onsen/OnsenStyle';
+import { RAFT } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueMatch';
+import { MARGIN, DEPTH, PISTE } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueStyle';
 const CURTAINS = ['#ffcf86', '#ffb0c8', '#ffd8a0', '#c8f0e8'] as const;
 export type Mood = 'calm' | 'grumpy' | 'sleep';
 

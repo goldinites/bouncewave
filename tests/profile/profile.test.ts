@@ -203,14 +203,26 @@ describe('a profile saved by 1.5 (version 4)', () => {
   });
 });
 
+describe('saved background names (version 6)', () => {
+  it.each([
+    ['lasers', 'cathedralRave'],
+    ['onsen', 'monkeyLeague'],
+    ['neonCity', 'neonCity'],
+    ['random', 'random'],
+  ])('restores %s as %s', (matchBackground, expected) => {
+    const saved = { version: 6, settings: { ...DEFAULTS, matchBackground } };
+    expect(loadProfile(saved).settings.matchBackground).toBe(expected);
+  });
+});
+
 describe('a profile saved by 1.7 (version 5)', () => {
-  it('keeps Fuji chosen as the onsen resort that replaced it, and any other choice as it was', () => {
+  it('keeps Fuji chosen as the hot spring resort that replaced it, and any other choice as it was', () => {
     const saved = (matchBackground: string) => ({
       ...getDefaultProfile(),
       version: 5,
       settings: { ...DEFAULTS, matchBackground },
     });
-    expect(loadProfile(saved('fuji')).settings.matchBackground).toBe('onsen');
+    expect(loadProfile(saved('fuji')).settings.matchBackground).toBe('monkeyLeague');
     expect(loadProfile(saved('neonCity')).settings.matchBackground).toBe('neonCity');
     expect(loadProfile(saved('random')).settings.matchBackground).toBe('random');
   });
