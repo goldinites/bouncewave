@@ -24,7 +24,10 @@
   overflow: clip;
   padding: var(--border-height) var(--border-width);
   border-radius: calc(var(--glass-radius) + var(--border-width));
-  box-shadow: 0 12px 23px #030017a8;
+  box-shadow:
+    0 12px 30px #030017a8,
+    -18px 0 70px -32px var(--spill-a),
+    18px 0 70px -32px var(--spill-b);
 }
 
 /* Static reflections stay behind the canvas. Keep the bright edges away from the paddles. */

@@ -454,6 +454,14 @@ export class Renderer {
     state.mood = this.mood.current(frame.drama.climax);
     state.realDt = realDt;
     this.looks[this.look].render(this.ctx, frame, state);
+    // Keep the surrounding light stable during rapid channel changes.
+    if (
+      this.stage &&
+      !this.background.isSurfing &&
+      this.stage.dataset.scene !== this.displayedScene
+    ) {
+      this.stage.dataset.scene = this.displayedScene;
+    }
   }
 
   public dispose(): void {
@@ -462,6 +470,7 @@ export class Renderer {
     clearTimeout(this.settleTimer);
 
     this.stageEffectId++;
+    if (this.stage) delete this.stage.dataset.scene;
     this.stage?.classList.remove(STAGE_CLASSES.CRT_GLITCH, STAGE_CLASSES.VICTORY_BURST);
   }
 }

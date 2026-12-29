@@ -73,12 +73,20 @@ test('keeps a local frame report while the dock is folded', async ({ page }) => 
   await expect(report).not.toHaveValue(/monkeyLeague/);
 });
 
-test('opens on the main menu with the court drawn behind it', async ({ page }) => {
+test('opens on the main menu with the court drawn behind it', async ({ page, isMobile }) => {
   await page.goto('');
 
   await expect(button(page, 'PLAY')).toBeVisible();
   await expect(button(page, 'SETTINGS')).toBeVisible();
   await expect(page.locator('#gameStage')).toBeInViewport({ ratio: 1 });
+  const stage = page.locator('#gameStage');
+
+  const view = page.viewportSize()!;
+  const box = (await stage.boundingBox())!;
+  const portrait = view.height > view.width;
+  expect(Math.abs(box.width / box.height - (portrait ? 5 / 8 : 8 / 5))).toBeLessThan(0.01);
+  if (portrait) expect(box.width / view.width).toBeGreaterThan(0.96);
+  else expect(box.height / view.height).toBeGreaterThan(isMobile ? 0.94 : 0.85);
   const canvas = await page.locator('#gameCanvas').boundingBox();
   expect(canvas?.width).toBeGreaterThan(0);
   expect(canvas?.height).toBeGreaterThan(0);
@@ -95,7 +103,12 @@ test('starts a match, pauses, resumes and goes back to the menu', async ({ page,
   await button(page, 'QUICK MATCH').click();
   await button(page, 'START').click();
   await expect(menu(page)).toHaveClass(/game__ui--hidden/);
-  if (isMobile) await expect(pause).toBeVisible();
+  if (isMobile) {
+    await expect(pause).toBeInViewport({ ratio: 1 });
+    const control = (await pause.boundingBox())!;
+    const court = (await page.locator('#gameStage').boundingBox())!;
+    expect(control.y + control.height <= court.y || control.x >= court.x + court.width).toBe(true);
+  }
   await page.waitForTimeout(SETTLE_MS);
 
   await pauseMatch();
@@ -291,6 +304,7 @@ test('opens the settings, switches the language and comes back', async ({ page }
 for (const scene of [...SCENES, 'warehouse', 'dojo', 'brokenNet', 'range']) {
   test(`draws the ${scene} background without an error`, async ({ page }) => {
     await page.goto(`?bg=${scene}`);
+    await expect(page.locator('#gameStage')).toHaveAttribute('data-scene', scene);
 
     await expect(button(page, 'PLAY')).toBeVisible();
     await page.waitForTimeout(SETTLE_MS);
