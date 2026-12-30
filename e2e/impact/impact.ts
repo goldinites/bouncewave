@@ -68,10 +68,12 @@ export interface ImpactResult {
 declare global {
   interface Window {
     renderImpact?: (options: { scene: string }) => Promise<ImpactResult>;
+    measureRally?: typeof measureRally;
   }
 }
 
 const { Ball } = await import('@/match/physics/Ball');
+const { FixedStep } = await import('@/app/FixedStep');
 const { COURT, PADDLE } = await import('@/match/config');
 const { DifficultyLevel } = await import('@/match/ai/difficulty');
 const { MatchFlow } = await import('@/match/MatchFlow');
@@ -80,10 +82,14 @@ const { firstTo, STANDARD_RULES } = await import('@/match/rules/rules');
 const { EffectsDirector } = await import('@/fx/EffectsDirector');
 const { ParticleSystem } = await import('@/fx/ParticleSystem');
 const { Renderer } = await import('@/render/Renderer');
+const { PostEffects } = await import('@/render/pipeline/PostEffects');
 const { gameFont } = await import('@/shared/fonts');
 const { COLORS } = await import('@/shared/palette');
 const { ScriptedController } = await import('../shared/ScriptedController');
 
+const { loadCathedralRave } =
+  await import('@/render/backgrounds/quick/cathedralRave/CathedralRaveBackground');
+await loadCathedralRave();
 await document.fonts.load(gameFont(700, 16));
 
 /** Silence that answers anything: the effects' every call to the audio does nothing. */
@@ -92,8 +98,8 @@ const silence: object = new Proxy(() => undefined, {
   apply: () => undefined,
 });
 
-/** Plays the scripted rally on `scene` and films its moments. */
-async function renderImpact({ scene }: { scene: string }): Promise<ImpactResult> {
+/** Both clocks play the same stroke sequence through the game's renderer. */
+function createRally(scene: string) {
   const canvas = document.querySelector('canvas')!;
   const renderer = new Renderer(canvas);
   if (!renderer.pinBackground(scene as never)) throw new Error(`No background called ${scene}`);
@@ -256,6 +262,94 @@ async function renderImpact({ scene }: { scene: string }): Promise<ImpactResult>
     });
   };
 
+  return {
+    canvas,
+    renderer,
+    flow,
+    effects,
+    frame,
+    refreshFrame,
+    pending,
+    momentOf,
+    hits,
+    ended: () => isRallyOver,
+  };
+}
+
+/** The interval ending at the next callback belongs to the frame we just submitted. */
+async function measureRally({ scene, portrait }: { scene: string; portrait: boolean }) {
+  const { renderer, flow, effects, frame, refreshFrame, pending, momentOf, ended } =
+    createRally(scene);
+  frame.isRotated = portrait;
+  const clock = new FixedStep();
+  const next = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+  const rows = [];
+  // Only this standalone page needs timers around post-processing. Keep them out of the game.
+  const apply = PostEffects.prototype.apply;
+  let postMs: number;
+  let splitPx: number;
+  PostEffects.prototype.apply = function (ctx, state) {
+    splitPx = state.aberration;
+    const start = performance.now();
+    apply.call(this, ctx, state);
+    postMs = performance.now() - start;
+  };
+  let timestamp = await next();
+  let interval = FRAME * 1000;
+  let hit = 'serve';
+  let age = 0;
+  try {
+    while (!ended() && rows.length < MAX_FRAMES) {
+      const start = performance.now();
+      const resized = renderer.trackFrameTime(interval);
+      const dt = Math.min(0.033, interval / 1000);
+      effects.beforeSimulation(dt, flow);
+      const sim = dt * effects.timeScale;
+      clock.advance(sim, (step) => flow.update(step));
+      effects.afterSimulation(sim, flow);
+      flow.interpolate(clock.alpha);
+      for (const event of pending.splice(0)) {
+        momentOf(event);
+        if (event.type === 'paddleHit') {
+          hit = event.isPowerShot ? 'power' : event.isPerfect ? 'perfect' : 'plain';
+          age = 0;
+        }
+      }
+      refreshFrame();
+      renderer.update(dt, frame);
+      postMs = splitPx = 0;
+      renderer.render(frame, dt);
+      const work = performance.now() - start;
+      const now = await next();
+      interval = now - timestamp;
+      rows.push({
+        hit,
+        age,
+        interval,
+        work,
+        postMs,
+        splitPx,
+        resized,
+        ratio: renderer.pixelRatio,
+        bytes: renderer.backgroundCacheBytes,
+        goal: ended(),
+      });
+      timestamp = now;
+      age += interval;
+    }
+    if (!ended() || hit !== 'power') throw new Error('Rally did not finish with Overdrive');
+    return rows;
+  } finally {
+    PostEffects.prototype.apply = apply;
+    renderer.dispose();
+  }
+}
+
+window.measureRally = measureRally;
+
+async function renderImpact({ scene }: { scene: string }): Promise<ImpactResult> {
+  const { canvas, renderer, flow, effects, frame, refreshFrame, pending, momentOf, hits, ended } =
+    createRally(scene);
   const copyOf = (source: HTMLCanvasElement) => {
     const copy = document.createElement('canvas');
     copy.width = source.width;
@@ -295,10 +389,10 @@ async function renderImpact({ scene }: { scene: string }): Promise<ImpactResult>
         filmed.push(moment);
       }
     }
-    if (isRallyOver && filming.length === 0) break;
+    if (ended() && filming.length === 0) break;
   }
   renderer.dispose();
-  if (!isRallyOver) throw new Error(`The scripted rally on ${scene} never reached its goal`);
+  if (!ended()) throw new Error(`The scripted rally on ${scene} never reached its goal`);
 
   const scale = canvas.width / COURT.WIDTH;
   const images: Record<string, string> = {};

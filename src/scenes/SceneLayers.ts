@@ -4,6 +4,7 @@ import { clamp } from '@/shared/math';
 
 // The canvases' resolution never goes past this many pixels a game unit, for memory's sake
 const MAX_CACHE_SCALE = 2;
+const REFRESH_TOLERANCE = 0.0005; // seconds of browser timestamp rounding
 
 export function newCanvas(width: number, height: number): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
@@ -13,11 +14,11 @@ export function newCanvas(width: number, height: number): HTMLCanvasElement | nu
   return canvas.getContext('2d') ? canvas : null;
 }
 
-/** The background's scale in canvas pixels per game unit, from the transform it is drawn under. */
+/** Standalone previews use the scale of their drawing surface. */
 function scaleOf(ctx: CanvasRenderingContext2D): number {
   const transform = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
   if (!transform || typeof transform.a !== 'number') return 1;
-  return clamp(Math.round(Math.hypot(transform.a, transform.b) * 100) / 100, 0.25, MAX_CACHE_SCALE);
+  return Math.hypot(transform.a, transform.b);
 }
 
 export interface SceneLayout {
@@ -45,6 +46,12 @@ interface Layer<P, F> {
   animate?(frame: F, plan: P, x: number): void;
 }
 
+/** The layers through this one form a self-contained, opaque backdrop. */
+interface Backdrop<P, F> {
+  through: Layer<P, F>;
+  fps: number;
+}
+
 interface CameraSettings {
   DRIFT: number; // px
   DRIFT_RATE: number; // rad/s
@@ -68,7 +75,7 @@ function drawStill<P extends SceneLayout>(
   paint: (ctx: CanvasRenderingContext2D, plan: P) => void,
 ): void {
   if (cached) {
-    // On whole pixels of its canvas, so the copy is a plain one, never filtered
+    // Snap to the source grid even when the destination is downsampled.
     const { scale } = cached;
     const left = Math.round(x * scale) / scale;
     ctx.drawImage(cached.canvas, left, cached.top, plan.planeWidth, cached.height);
@@ -92,12 +99,15 @@ export class SceneLayers<P extends SceneLayout, F extends BackgroundFrame = Back
   private lookY = COURT.HEIGHT / 2;
   private lean = 0;
   private pan = 0;
+  private backdrop?: CanvasRenderingContext2D;
+  private paintedAt = -Infinity;
 
   constructor(
     makePlan: (portrait: boolean) => P,
     private readonly view: CameraSettings,
     private readonly layers: readonly Layer<P, F>[],
     private readonly sprites?: { prepare(scale: number): void; release(): void },
+    private readonly refresh?: Backdrop<P, F>,
   ) {
     this.landscape = makePlan(false);
     this.portrait = makePlan(true);
@@ -136,14 +146,22 @@ export class SceneLayers<P extends SceneLayout, F extends BackgroundFrame = Back
   }
 
   get cacheBytes(): number {
-    let bytes = 0;
+    const canvas = this.backdrop?.canvas;
+    let bytes = canvas ? canvas.width * canvas.height * 4 : 0;
     for (const plane of this.cache.values()) {
       if (plane) bytes += plane.canvas.width * plane.canvas.height * 4;
     }
     return bytes;
   }
 
+  private releaseBackdrop(): void {
+    if (this.backdrop) this.backdrop.canvas.width = this.backdrop.canvas.height = 0;
+    this.backdrop = undefined;
+    this.invalidateBackdrop();
+  }
+
   releaseCache(): void {
+    this.releaseBackdrop();
     for (const plane of this.cache.values()) {
       if (plane) plane.canvas.width = plane.canvas.height = 0;
     }
@@ -152,8 +170,13 @@ export class SceneLayers<P extends SceneLayout, F extends BackgroundFrame = Back
     this.current = undefined;
   }
 
-  prepare(ctx: CanvasRenderingContext2D, portrait: boolean, count = this.stills.length): P {
-    const scale = scaleOf(ctx);
+  prepare(
+    ctx: CanvasRenderingContext2D,
+    portrait: boolean,
+    count = this.stills.length,
+    cacheScale = scaleOf(ctx),
+  ): P {
+    const scale = clamp(Math.round(cacheScale * 100) / 100, 0.25, MAX_CACHE_SCALE);
     const plan = portrait ? this.portrait : this.landscape;
     if (this.current !== plan || this.resolution !== scale) {
       this.releaseCache();
@@ -185,10 +208,46 @@ export class SceneLayers<P extends SceneLayout, F extends BackgroundFrame = Back
   /** Studio times the cached copy and animation together, after cache preparation. */
   onLayer?: (index: number, ms: number) => void;
 
+  invalidateBackdrop(): void {
+    this.paintedAt = -Infinity;
+  }
+
   render(frame: F): void {
     const { ctx, time, isRotated } = frame;
-    const plan = this.prepare(ctx, isRotated);
+    const plan = this.prepare(ctx, isRotated, this.stills.length, frame.cacheScale);
     this.pan = Math.sin(time * this.view.DRIFT_RATE) * this.view.DRIFT + this.lean * this.view.LEAN;
+    const split =
+      this.refresh && frame.cacheBackdrop && !this.onLayer
+        ? this.paintBackdrop(frame, plan, this.refresh)
+        : 0;
+    if (!split && this.backdrop) this.releaseBackdrop();
+    this.paint(frame, plan, split, this.layers.length);
+  }
+
+  /** Composite the whole group together to preserve blending between its layers. */
+  private paintBackdrop(frame: F, plan: P, refresh: Backdrop<P, F>): number {
+    const split = this.layers.indexOf(refresh.through) + 1;
+    if (!split) return 0;
+    const { ctx, time } = frame;
+    const { width, height } = ctx.canvas;
+    const back = (this.backdrop ??= newCanvas(width, height)?.getContext('2d') ?? undefined);
+    if (!back) return 0;
+    if (back.canvas.width !== width || back.canvas.height !== height) {
+      back.canvas.width = width;
+      back.canvas.height = height;
+      this.invalidateBackdrop();
+    }
+    if (time < this.paintedAt || time - this.paintedAt >= 1 / refresh.fps - REFRESH_TOLERANCE) {
+      back.setTransform(width / COURT.WIDTH, 0, 0, height / COURT.HEIGHT, 0, 0);
+      this.paint({ ...frame, ctx: back }, plan, 0, split);
+      this.paintedAt = time;
+    }
+    ctx.drawImage(back.canvas, 0, 0, COURT.WIDTH, COURT.HEIGHT);
+    return split;
+  }
+
+  private paint(frame: F, plan: P, from: number, end: number): void {
+    const { ctx, isRotated } = frame;
     ctx.save();
     if (isRotated) {
       ctx.translate(COURT.WIDTH / 2, COURT.HEIGHT / 2);
@@ -196,13 +255,13 @@ export class SceneLayers<P extends SceneLayout, F extends BackgroundFrame = Back
       ctx.translate(-plan.width / 2, -plan.height / 2);
     }
     const measure = this.onLayer;
-    let index = 0;
-    for (const { depth, still, animate } of this.layers) {
+    for (let index = from; index < end; index++) {
+      const { depth, still, animate } = this.layers[index];
       const start = measure ? performance.now() : 0;
       const x = this.offset(depth);
       if (still) drawStill(ctx, plan, x, this.cache.get(still), still.paint);
       animate?.(frame, plan, x);
-      if (measure) measure(index++, performance.now() - start);
+      if (measure) measure(index, performance.now() - start);
     }
     ctx.restore();
   }

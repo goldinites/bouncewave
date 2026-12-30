@@ -1,16 +1,16 @@
 import { CachedPlane, newCanvas } from '@/scenes/SceneLayers';
+import { ProgressiveTextures } from '@/scenes/assets/ProgressiveTextures';
 import { seededRandom } from '@/shared/random';
-import { Plan } from '@/render/backgrounds/quick/onsen/OnsenPlan';
-import { skyline } from '@/render/backgrounds/quick/onsen/OnsenMountains';
-import { OnsenHeat, smooth } from '@/render/backgrounds/quick/onsen/OnsenHeat';
+import { Plan } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeaguePlan';
+import { skyline } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueMountains';
+import { MonkeyLeagueHeat, smooth } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueHeat';
 type Brush = CanvasRenderingContext2D;
 const { sin, cos, PI: pi } = Math;
-function aurora(p: Plan, band: number) {
-  const w = p.planeWidth + 160,
-    canvas = newCanvas(w, 240),
-    g = canvas?.getContext('2d'),
+// Spread thousands of blended strokes over the lead-in to the first long rally.
+const AURORA = { BANDS: 2, STROKES_PER_FRAME: 48, EXTRA_WIDTH: 160, HEIGHT: 240 } as const;
+function* aurora(p: Plan, band: number, g: Brush) {
+  const w = p.planeWidth + AURORA.EXTRA_WIDTH,
     rand = seededRandom(141 + band);
-  if (!g) return null;
   const sc = p.isPortrait ? 1.38 : 1;
   const ink = g.createLinearGradient(0, -110, 0, 10);
   const palette = band
@@ -19,6 +19,7 @@ function aurora(p: Plan, band: number) {
   [0, 0.38, 0.76, 0.915, 1].forEach((stop, i) => ink.addColorStop(stop, palette[i]));
   g.fillStyle = ink;
   g.globalCompositeOperation = 'screen';
+  let strokes = 0;
   for (let i = -190; i < w * 2 + 190; i++) {
     const t = i * 0.5,
       u = t / w,
@@ -32,8 +33,8 @@ function aurora(p: Plan, band: number) {
       (0.33 + 0.095 * cos(f) + 0.08 * sin(f * 4) + 0.04 * sin(f * 18)) * (0.48 + 0.52 * rand());
     g.setTransform(1, 0, 0.24 + 0.11 * sin(a), length, x, y);
     g.fillRect(0, -110, 1.35, 120);
+    if (++strokes % AURORA.STROKES_PER_FRAME === 0) yield;
   }
-  return canvas;
 }
 function puff() {
   const canvas = newCanvas(96, 96),
@@ -48,30 +49,33 @@ function puff() {
   return canvas;
 }
 
-export class OnsenWeather {
+export class MonkeyLeagueWeather {
   readonly vapourCount = 88;
   private path?: Path2D;
   private cold?: HTMLCanvasElement;
   private cloud?: HTMLCanvasElement | null;
-  private readonly curtains: (HTMLCanvasElement | null)[] = [];
-  prepare(p: Plan) {
-    if (!this.curtains.length && typeof Path2D !== 'undefined' && !!Path2D.prototype.moveTo)
-      this.curtains.push(aurora(p, 0), aurora(p, 1));
+  private readonly curtains = new ProgressiveTextures<Plan>(
+    AURORA.BANDS,
+    (plan) => ({ width: plan.planeWidth + AURORA.EXTRA_WIDTH, height: AURORA.HEIGHT }),
+    aurora,
+  );
+  prepare(p: Plan, finish = false) {
+    if (typeof Path2D === 'undefined' || !Path2D.prototype.moveTo) return;
+    this.curtains.prepare(p, finish);
   }
   get cacheBytes() {
     let bytes = this.cloud ? this.cloud.width * this.cloud.height * 4 : 0;
-    for (const c of this.curtains) if (c) bytes += c.width * c.height * 4;
+    bytes += this.curtains.cacheBytes;
     if (this.cold) bytes += this.cold.width * this.cold.height * 4;
     return bytes;
   }
   release() {
+    this.curtains.releaseCache();
     this.path = undefined;
     if (this.cold) this.cold.width = this.cold.height = 0;
     this.cold = undefined;
     if (this.cloud) this.cloud.width = this.cloud.height = 0;
     this.cloud = null;
-    for (const c of this.curtains) if (c) c.width = c.height = 0;
-    this.curtains.length = 0;
   }
   // Bake the colour blend against the opaque sky once. At runtime only opacity changes.
   private winter(p: Plan, source: CachedPlane) {
@@ -91,7 +95,8 @@ export class OnsenWeather {
     ctx.fillRect(0, 0, p.planeWidth, p.forestBase);
     return cold;
   }
-  night(g: Brush, p: Plan, x: number, s: OnsenHeat, source: CachedPlane | null | undefined) {
+  night(g: Brush, p: Plan, x: number, s: MonkeyLeagueHeat, source: CachedPlane | null | undefined) {
+    this.prepare(p, s.peak > 0);
     if (!s.build || typeof Path2D === 'undefined' || !Path2D.prototype.moveTo) return;
     const path = (this.path ??= skyline(p)),
       time = s.time * 0.5;
@@ -109,8 +114,8 @@ export class OnsenWeather {
     g.fillStyle = '#061943';
     g.fillRect(0, 0, w, p.horizon + 80);
     if (s.peak > 0) {
-      this.prepare(p);
-      const [first, second] = this.curtains;
+      const first = this.curtains.get(0),
+        second = this.curtains.get(1);
       if (first && second) {
         g.globalCompositeOperation = 'screen';
         if (s.secondary > 0) {
@@ -124,7 +129,7 @@ export class OnsenWeather {
     g.restore();
   }
   // A low, broken layer evaporates over the water. Higher patches spread and dissolve.
-  private vapour(g: Brush, p: Plan, s: OnsenHeat) {
+  private vapour(g: Brush, p: Plan, s: MonkeyLeagueHeat) {
     const cloud = (this.cloud ??= puff());
     if (!cloud) return;
     const time = s.time;
@@ -157,7 +162,7 @@ export class OnsenWeather {
     }
     g.restore();
   }
-  pool(g: Brush, p: Plan, b: number, s: OnsenHeat) {
+  pool(g: Brush, p: Plan, b: number, s: MonkeyLeagueHeat) {
     g.save();
     g.translate(b, 0);
     this.vapour(g, p, s);

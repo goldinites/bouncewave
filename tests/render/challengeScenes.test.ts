@@ -24,7 +24,7 @@ describe("the challenges' own scenes", () => {
       expect(isPickableScene(scene)).toBe(false);
       expect(BACKGROUND_CHOICES).not.toContain(scene);
     }
-    expect(isPickableScene('onsen')).toBe(true);
+    expect(isPickableScene('monkeyLeague')).toBe(true);
   });
 
   it('go one to a tier: six challenges each, in the order of the list', () => {
@@ -38,24 +38,27 @@ describe("the challenges' own scenes", () => {
 
 describe('a match asking for its own scene', () => {
   const backgrounds = () => [
-    fakeBackground('lasers'),
-    fakeBackground('onsen'),
+    fakeBackground('cathedralRave'),
+    fakeBackground('monkeyLeague'),
     fakeBackground('warehouse'),
   ];
 
   it('is played on it, and the next match on the player’s again', () => {
     const renderer = new BackgroundRenderer(backgrounds(), () => 0.5);
-    renderer.choose('onsen');
+    renderer.choose('monkeyLeague');
 
     expect(renderer.switchChannel(false, 'warehouse')).toBe('warehouse');
     expect(renderer.switchChannel(false, 'warehouse')).toBe('warehouse'); // stays
-    expect(renderer.switchChannel(false)).toBe('onsen');
+    expect(renderer.switchChannel(false)).toBe('monkeyLeague');
   });
 
   it('gets the player’s when its scene has no background yet', () => {
-    const renderer = new BackgroundRenderer([fakeBackground('lasers'), fakeBackground('onsen')]);
-    renderer.choose('onsen');
-    expect(renderer.switchChannel(false, 'dojo')).toBe('onsen');
+    const renderer = new BackgroundRenderer([
+      fakeBackground('cathedralRave'),
+      fakeBackground('monkeyLeague'),
+    ]);
+    renderer.choose('monkeyLeague');
+    expect(renderer.switchChannel(false, 'dojo')).toBe('monkeyLeague');
   });
 
   it('never has a challenge’s scene dealt for a quick match, nor opens on one', () => {

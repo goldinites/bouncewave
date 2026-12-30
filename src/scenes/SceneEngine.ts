@@ -65,14 +65,19 @@ export class SceneEngine {
     this.current = undefined;
   }
 
-  public prepare(index: number, ctx: CanvasRenderingContext2D, portrait: boolean): void {
+  public prepare(
+    index: number,
+    ctx: CanvasRenderingContext2D,
+    portrait: boolean,
+    cacheScale?: number,
+  ): void {
     const next = this.slots[index];
     if (next === this.current) return;
     if (next !== this.neighbour) {
       this.neighbour?.instance?.releaseCache?.();
       this.neighbour = next;
     }
-    this.load(next).prepareNext?.(ctx, portrait);
+    this.load(next).prepareNext?.(ctx, portrait, cacheScale);
   }
 
   public dispose(): void {

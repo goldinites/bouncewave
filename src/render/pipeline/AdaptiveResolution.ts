@@ -9,6 +9,8 @@ const MAX_FRAME_MS = 250;
 // (a steady 60 fps or better) for UPGRADE_AFTER_MS raises it back
 const SLOW_FRAME_MS = 20;
 const FAST_FRAME_MS = 17.5;
+const LONG_FRAME_MS = 25;
+const LONG_FRAMES_PER_WINDOW = 8;
 const UPGRADE_AFTER_MS = 8000;
 
 // Each step fades a stable subset of background details over this many milliseconds.
@@ -17,10 +19,23 @@ const LOW_DETAIL = 2;
 
 // Each step renders this share of the previous pixel ratio
 const STEP = 0.8;
-// A step down has to make frames at least this much faster, or it is undone
+// This reduction in mean frame time is sufficient even if stalls remain frequent.
 const MIN_IMPROVEMENT = 0.05;
 // How long to stop adapting after a step down did not help
 const LOCK_MS = 30000;
+
+interface FrameSample {
+  averageMs: number;
+  frequent: boolean;
+}
+
+function improved(before: FrameSample, after: FrameSample): boolean {
+  // Smoother delivery can be worthwhile even when the average barely changes.
+  return (
+    after.averageMs <= before.averageMs * (1 - MIN_IMPROVEMENT) ||
+    (before.frequent && !after.frequent && after.averageMs <= before.averageMs)
+  );
+}
 
 /**
  * Tries less background detail before lowering the canvas pixel ratio.
@@ -43,7 +58,7 @@ export class AdaptiveResolution {
   private detail = 0;
   private target = 0;
   private detailCeiling = 0;
-  private detailTrial: { from: number; frameMs: number } | null = null;
+  private detailTrial: { from: number; sample: FrameSample } | null = null;
   private restoredDetail = false;
   private skipDetail = false;
 
@@ -55,11 +70,13 @@ export class AdaptiveResolution {
   private elapsed = 0;
   private windowTime = 0;
   private windowFrames = 0;
+  private longFrames = 0;
+  private previousFrequent = false;
   private fastTime = 0;
   private lockedFor = 0;
 
   /** Set by a step down until the next window shows whether it helped. */
-  private pendingCheck: { fromLevel: number; frameMs: number } | null = null;
+  private pendingCheck: { fromLevel: number; sample: FrameSample } | null = null;
   /** The level just stepped up to, until its first window has been judged. */
   private upgradedTo: number | null = null;
 
@@ -98,7 +115,8 @@ export class AdaptiveResolution {
       this.pendingCheck = null;
       this.upgradedTo = null;
       this.skipDetail = this.restoredDetail = false;
-      this.windowTime = this.windowFrames = this.fastTime = 0;
+      this.windowTime = this.windowFrames = this.longFrames = this.fastTime = 0;
+      this.previousFrequent = false;
     }
     if (!(frameMs > 0) || frameMs > MAX_FRAME_MS) return false;
     if (this.detail !== this.target) {
@@ -121,19 +139,26 @@ export class AdaptiveResolution {
 
     this.windowTime += frameMs;
     this.windowFrames++;
+    if (frameMs > LONG_FRAME_MS) this.longFrames++;
     if (this.windowTime < WINDOW_MS) return false;
 
     const windowTime = this.windowTime;
-    const averageMs = windowTime / this.windowFrames;
-    this.windowTime = 0;
-    this.windowFrames = 0;
-    return this.evaluate(averageMs, windowTime);
+    const sample = {
+      averageMs: windowTime / this.windowFrames,
+      frequent: this.longFrames >= LONG_FRAMES_PER_WINDOW,
+    };
+    this.windowTime = this.windowFrames = this.longFrames = 0;
+    return this.evaluate(sample, windowTime);
   }
 
-  private evaluate(averageMs: number, windowTime: number): boolean {
+  private evaluate(sample: FrameSample, windowTime: number): boolean {
+    const { averageMs, frequent } = sample;
+    const slow = averageMs > SLOW_FRAME_MS || (frequent && this.previousFrequent);
+    // Each quality level needs its own evidence of repeated stalls.
+    this.previousFrequent = false;
     const check = this.pendingCheck;
     this.pendingCheck = null;
-    if (check && averageMs > check.frameMs * (1 - MIN_IMPROVEMENT)) {
+    if (check && !improved(check.sample, sample)) {
       this.level = check.fromLevel;
       this.upgradedTo = null;
       this.fastTime = 0;
@@ -141,16 +166,11 @@ export class AdaptiveResolution {
       return true;
     }
 
-    const upgradedTo = this.upgradedTo;
-    this.upgradedTo = null;
-
     const trial = this.detailTrial;
     this.detailTrial = null;
-    const restored = this.restoredDetail;
-    this.restoredDetail = false;
-    if (trial && averageMs > trial.frameMs * (1 - MIN_IMPROVEMENT)) {
+    if (trial && !improved(trial.sample, sample)) {
       // Two individually small savings can be worthwhile together.
-      if (averageMs > SLOW_FRAME_MS && this.target < LOW_DETAIL) {
+      if (slow && this.target < LOW_DETAIL) {
         this.target++;
         this.detailTrial = trial;
       } else {
@@ -161,7 +181,18 @@ export class AdaptiveResolution {
       return false;
     }
 
-    if (averageMs > SLOW_FRAME_MS) {
+    // Keep a recent upgrade under observation until the second window settles it.
+    if (frequent && !slow) {
+      this.previousFrequent = true;
+      this.fastTime = 0;
+      return false;
+    }
+
+    const upgradedTo = this.upgradedTo;
+    this.upgradedTo = null;
+    const restored = this.restoredDetail;
+    this.restoredDetail = false;
+    if (slow) {
       this.fastTime = 0;
       if (upgradedTo === this.level) this.ceiling = this.level + 1;
       if (restored) {
@@ -170,13 +201,13 @@ export class AdaptiveResolution {
         return false;
       }
       if (this.scene && !this.skipDetail && this.target < LOW_DETAIL) {
-        this.detailTrial = { from: this.target, frameMs: averageMs };
+        this.detailTrial = { from: this.target, sample };
         this.target++;
         return false;
       }
       if (this.level >= this.levels.length - 1) return false;
 
-      this.pendingCheck = { fromLevel: this.level, frameMs: averageMs };
+      this.pendingCheck = { fromLevel: this.level, sample };
       this.level++;
       return true;
     }

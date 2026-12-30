@@ -1,5 +1,5 @@
-import { OnsenHeat, smooth } from '@/render/backgrounds/quick/onsen/OnsenHeat';
-import { OnsenWeather } from '@/render/backgrounds/quick/onsen/OnsenWeather';
+import { MonkeyLeagueHeat, smooth } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueHeat';
+import { MonkeyLeagueWeather } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueWeather';
 import { BackdropBall, Background, BackgroundFrame } from '@/scenes/Background';
 import { FallingParticles } from '@/scenes/effects/FallingParticles';
 import { Mist } from '@/scenes/effects/Mist';
@@ -7,13 +7,16 @@ import { BeatSequence, lightLevel } from '@/scenes/composition/SceneAnimation';
 import { Ripples } from '@/scenes/effects/Water';
 import { GlowSprite, SceneLighting } from '@/scenes/effects/SceneLighting';
 import { SceneLayers } from '@/scenes/SceneLayers';
-import { OnsenSlope } from '@/render/backgrounds/quick/onsen/OnsenSlope';
-import { OnsenBathers } from '@/render/backgrounds/quick/onsen/OnsenBathers';
-import { OnsenLeague, RAFT } from '@/render/backgrounds/quick/onsen/OnsenLeague';
-import { paintSky, paintForest } from '@/render/backgrounds/quick/onsen/OnsenMountains';
-import { paintBank, paintFront } from '@/render/backgrounds/quick/onsen/OnsenHotel';
+import { MonkeyLeagueSlope } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueSlope';
+import { MonkeyLeagueBathers } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueBathers';
+import { MonkeyLeagueMatch, RAFT } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueMatch';
+import {
+  paintSky,
+  paintForest,
+} from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueMountains';
+import { paintBank, paintFront } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueHotel';
 import { clamp, TWO_PI } from '@/shared/math';
-import { Plan, makePlan } from '@/render/backgrounds/quick/onsen/OnsenPlan';
+import { Plan, makePlan } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeaguePlan';
 import {
   MARGIN,
   DEPTH,
@@ -23,9 +26,9 @@ import {
   SIGN_LETTERS,
   SIDES,
   NEON_GLOW,
-} from '@/render/backgrounds/quick/onsen/OnsenStyle';
+} from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueStyle';
 /*
- * The onsen resort of the 80s at night (7.1, the night valley):
+ * The hot spring resort of the 80s at night (7.1, the night valley):
  * stars, ridges in haze, a gondola cable across the sky, ski-run lights down the slope, chalets
  * among snowy cedars; on the left Hotel Saru with a neon macaque in its snowy gable and a
  * cyan vertical one on its corner; the hot spring in front hosts a miniature match.
@@ -37,6 +40,7 @@ import {
 // How far laserIntensity (full behind the menus, low during play) may dim the lights: a floor,
 // so the resort never goes dark, only calmer during play
 const LIGHT_INTENSITY_FLOOR = 0.6;
+const BACKDROP_FPS = 30;
 
 // The view drifts slowly on its own and leans toward the ball, px of the frame
 const VIEW = { DRIFT: 4, DRIFT_RATE: 0.11, LEAN: 2.5, EASE: 1.6 } as const; // px, rad/s, px, 1/s
@@ -107,16 +111,16 @@ interface ResortFrame extends BackgroundFrame {
 }
 
 /**
- * The onsen resort of the 80s at night: the hotel's neon over a steaming spring, macaques in it
+ * The hot spring resort of the 80s at night: the hotel's neon over a steaming spring, macaques in it
  * watching the ball, a gondola across the stars.
  */
-export class OnsenBackground implements Background {
-  public readonly scene = 'onsen';
-  public readonly overlayTint = 0.32;
+export class MonkeyLeagueBackground implements Background {
+  public readonly scene = 'monkeyLeague';
+  public readonly overlayTint = 0.25;
   public readonly adaptiveDetail = true;
   public readonly steadyTint = true;
-  private readonly weather = new OnsenWeather();
-  private readonly stage = new OnsenHeat();
+  private readonly weather = new MonkeyLeagueWeather();
+  private readonly stage = new MonkeyLeagueHeat();
   private readonly distant = { ...SNOW_FAR, wind: 0, heatGain: 0.65 };
   private readonly close = { ...SNOW_NEAR, wind: 0 };
 
@@ -147,6 +151,7 @@ export class OnsenBackground implements Background {
         prepare: (scale) => this.league.blades.prepare(scale),
         release: () => this.releaseSprites(),
       },
+      { through: this.composition.fog, fps: BACKDROP_FPS },
     );
     this.layerOffset = this.layers.offset.bind(this.layers);
     this.snowFar = new FallingParticles(
@@ -189,7 +194,7 @@ export class OnsenBackground implements Background {
   private readonly ripples = new Ripples(RIPPLES);
   private clock = 0;
   private flash = 0;
-  private readonly league = new OnsenLeague();
+  private readonly league = new MonkeyLeagueMatch();
   private readonly glows = {
     amber: this.lighting.glow('255, 176, 84', 0.9),
     pink: this.lighting.glow('255, 79, 168', 0.9),
@@ -197,19 +202,22 @@ export class OnsenBackground implements Background {
     steam: this.lighting.glow('200, 180, 240', 1),
   };
 
-  private readonly bathers = new OnsenBathers(this.league, this.lighting, this.glows.pink);
+  private readonly bathers = new MonkeyLeagueBathers(this.league, this.lighting, this.glows.pink);
   private readonly rhythm = new BeatSequence(BEAT);
-  private readonly slope = new OnsenSlope(this.lighting, this.glows);
+  private readonly slope = new MonkeyLeagueSlope(this.lighting, this.glows);
   private readonly reduced =
     typeof window === 'undefined' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
   public triggerDrop(): void {
+    this.layers.invalidateBackdrop();
     this.bathers.react(true);
     this.flash = 1;
   }
   public onGoal(): void {
+    this.layers.invalidateBackdrop();
     this.bathers.react(false);
   }
   public resume(seconds: number): void {
+    this.layers.invalidateBackdrop();
     this.bathers.resume(seconds);
     this.stage.sample(0, !!this.reduced?.matches);
     this.advanceClock(seconds, null);
@@ -566,7 +574,7 @@ export class OnsenBackground implements Background {
     this.bathers.releaseCache();
   }
 
-  public prepareNext(ctx: CanvasRenderingContext2D, portrait: boolean): void {
-    this.weather.prepare(this.layers.prepare(ctx, portrait, 1));
+  public prepareNext(ctx: CanvasRenderingContext2D, portrait: boolean, cacheScale?: number): void {
+    this.weather.prepare(this.layers.prepare(ctx, portrait, 1, cacheScale));
   }
 }

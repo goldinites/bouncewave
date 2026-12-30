@@ -26,6 +26,9 @@ const MAX_PIXEL_RATIO = 2;
 // The background is drawn at this share of the scene's resolution (about half the pixels), but
 // never below one canvas pixel per CSS pixel unless the scene itself is
 const BACKGROUND_RESOLUTION = 0.7;
+function backgroundRatio(ratio: number): number {
+  return Math.max(Math.min(ratio, 1), ratio * BACKGROUND_RESOLUTION);
+}
 // The offscreen canvases are rebuilt once the canvas has kept its size this long
 const RESIZE_SETTLE_MS = 500;
 
@@ -50,9 +53,8 @@ export class Renderer {
   /** Set by the ResizeObserver; the canvas is refitted on the next frame, at most once. */
   private needsFit = false;
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
-  private readonly resolution = new AdaptiveResolution(
-    Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO),
-  );
+  private readonly maxRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  private readonly resolution = new AdaptiveResolution(this.maxRatio);
 
   private readonly background = new BackgroundRenderer();
   private readonly mood = new BackdropMood();
@@ -132,7 +134,8 @@ export class Renderer {
 
   public fitToDisplay(): void {
     const ratio = this.resolution.pixelRatio;
-    const width = Math.round(this.canvas.clientWidth * ratio);
+    const displayWidth = this.canvas.clientWidth;
+    const width = Math.round(displayWidth * ratio);
     const height = Math.round(this.canvas.clientHeight * ratio);
 
     // Assigning a size reallocates the canvas even when it is the same one
@@ -141,8 +144,12 @@ export class Renderer {
 
     this.scale = this.canvas.width / COURT.WIDTH;
 
-    const backgroundRatio = Math.max(Math.min(ratio, 1), ratio * BACKGROUND_RESOLUTION);
-    this.background.setScale((this.scale * backgroundRatio) / ratio);
+    // Keep painted scenery at the sharpest background size across adaptive steps.
+    const maxWidth = Math.round(displayWidth * this.maxRatio);
+    this.background.setScale(
+      (this.scale * backgroundRatio(ratio)) / ratio,
+      Math.round((maxWidth * backgroundRatio(this.maxRatio)) / this.maxRatio) / COURT.WIDTH,
+    );
   }
 
   /** Reallocates the background layer and the sprites, in case iOS failed to during a resize. */
@@ -166,6 +173,8 @@ export class Renderer {
       this.look === 'neon' ? this.background.adaptiveScene : undefined,
     );
     this.background.detailReduction = this.resolution.detailReduction;
+    // Cancel a running split so recovery cannot bring it back halfway through a shot.
+    if (this.aberration.left > 0 && !this.canSplitColors) this.aberration.left = 0;
     if (!changed) return false;
     this.fitToDisplay();
     return true;
@@ -238,9 +247,19 @@ export class Renderer {
     this.impactFrame = Math.max(this.impactFrame, duration);
   }
 
+  // Splitting the red channel copies the whole court even for a subpixel offset.
+  private get canSplitColors(): boolean {
+    return (
+      this.showsEffects &&
+      !this.reducedMotion.matches &&
+      this.resolution.isAtBest &&
+      this.resolution.detailReduction === 0
+    );
+  }
+
   /** A big moment splits the picture's colours `px` apart, closing over `duration` s. */
   public addAberration(px: number, duration: number): void {
-    if (!this.showsEffects || this.reducedMotion.matches) return;
+    if (!this.canSplitColors) return;
     if (this.aberration.left > 0 && this.aberrationNow() > px) return;
     Object.assign(this.aberration, { px, duration, left: duration });
   }
@@ -429,12 +448,20 @@ export class Renderer {
     state.kick.x = this.kick.x * push;
     state.kick.y = this.kick.y * push;
     state.isImpactFrame = this.impactFrame > 0;
-    // The bloom is the first thing to go when frames run slow, before any sharpness is
+    // Bloom follows the court resolution, independently of background detail.
     state.bloom = this.resolution.isAtBest;
     state.aberration = this.aberrationNow();
     state.mood = this.mood.current(frame.drama.climax);
     state.realDt = realDt;
     this.looks[this.look].render(this.ctx, frame, state);
+    // Keep the surrounding light stable during rapid channel changes.
+    if (
+      this.stage &&
+      !this.background.isSurfing &&
+      this.stage.dataset.scene !== this.displayedScene
+    ) {
+      this.stage.dataset.scene = this.displayedScene;
+    }
   }
 
   public dispose(): void {
@@ -443,6 +470,7 @@ export class Renderer {
     clearTimeout(this.settleTimer);
 
     this.stageEffectId++;
+    if (this.stage) delete this.stage.dataset.scene;
     this.stage?.classList.remove(STAGE_CLASSES.CRT_GLITCH, STAGE_CLASSES.VICTORY_BURST);
   }
 }

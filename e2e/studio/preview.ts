@@ -2,7 +2,7 @@ import { Ball } from '@/match/physics/Ball';
 import { COURT, PADDLE } from '@/match/config';
 import { Paddle } from '@/match/paddles/Paddle';
 import { BackgroundRenderer } from '@/render/backgrounds/BackgroundRenderer';
-import { OnsenBackground } from '@/render/backgrounds/quick/onsen/OnsenBackground';
+import { MonkeyLeagueBackground } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueBackground';
 import { CourtRenderer } from '@/render/court/CourtRenderer';
 import { EntityRenderer } from '@/render/court/EntityRenderer';
 import { seededRandom } from '@/shared/random';
@@ -36,7 +36,7 @@ const moods = [
   { laserIntensity: 0.6, climax: 1 },
 ];
 
-class Resort extends OnsenBackground {
+class Resort extends MonkeyLeagueBackground {
   private readonly totals = new Map<string, number>();
   private readonly names: string[] = [];
 

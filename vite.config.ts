@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
             name: 'Bouncewave',
             short_name: 'Bouncewave',
             description:
-              'Synthwave pong with procedural music, neon backgrounds and an AI opponent.',
+              'A synthwave arcade duel with procedural music, neon backgrounds and an AI opponent.',
             lang: 'en',
             theme_color: BACKGROUND,
             background_color: BACKGROUND,

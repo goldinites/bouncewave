@@ -174,7 +174,7 @@ describe('MusicEngine', () => {
 
   it("opens with the backdrop's own song when it has one", () => {
     const engine = new MusicEngine(SONGS);
-    engine.enterScene('lasers');
+    engine.enterScene('cathedralRave');
     expect(engine.getSongTitle()).toBe('Neon Cathedral');
   });
 
@@ -208,7 +208,7 @@ describe('MusicEngine', () => {
     it('stays on the song when the backdrop changes or the player skips', () => {
       const { engine, play } = track(setup());
       engine.audition('neon-cathedral');
-      engine.enterScene('onsen');
+      engine.enterScene('monkeyLeague');
       engine.skipSong();
       play(30);
 

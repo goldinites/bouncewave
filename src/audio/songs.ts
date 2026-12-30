@@ -27,7 +27,7 @@ const tease = (line: string) =>
 const octaveUp = (cells: readonly Stretch[]): Stretch[] =>
   cells.map(({ cell, bars }) => ({ cell: cell.map((note) => transpose(note, 12)), bars }));
 
-// ——— Neon Cathedral (lasers): darksynth in E minor. Hammered repeated notes, octave leaps and
+// ——— Neon Cathedral (Cathedral Rave): darksynth in E minor. Hammered repeated notes, octave leaps and
 // chromatic falls, low (D4–G5), under arpeggios an octave up ———
 
 /** Five-note cells over Em, C, Am and B, two bars each: they turn across the four beats. */
@@ -294,7 +294,7 @@ const IRON_STRINGS = `C5 - - - - - - - | Bb4 - - - - - - - | Ab4 - - - - - - - |
 const KOTO_RAIN = `Ab5 - - - F5 - Gb5 F5 | Db5 - - - - - - - | F5 - - - Db5 - Eb5 Db5 | Bb4 - - - - - - -
                  | C5 - - - - - Db5 C5 | Ab4 - - - G4 - F4 - | E5 - - - G5 - - - | C5 - - - - - - -`;
 
-// ——— Above the Clouds (no backdrop of its own since Fuji became the onsen; behind any): D, 96 BPM, Japan as its own music writes it rather than as a
+// ——— Above the Clouds (no backdrop of its own since Fuji became the resort; behind any): D, 96 BPM, Japan as its own music writes it rather than as a
 // postcard (with the user, 25.10.2026: every token of Japan at once read as a tourist's). Dawn
 // over the mountain, the clouds below: the verses on the shakuhachi in the yo scale (D E G A B,
 // the folk songs' scale, no third), long notes each reached by a turn, its phrase ends falling,
@@ -556,7 +556,7 @@ const WARMUP_COOLDOWN = `C#4 - A4 - C#4 - - - - - - - . . . . | E4 - - - - - - -
                         | E4 - - - C#5 - - - - - - - . . . . | G#4 - - - - - - - - - - - . . . .
                         | F#4 - - - D#5 - - - - - - - . . . . | . . . . . . . . . . . . . . . .`;
 
-// ——— The onsen's track (7б.1): Japanese city pop of the late 80s, the bubble era's ski resorts.
+// ——— The Monkey League track (7б.1): Japanese city pop of the late 80s, the bubble era's ski resorts.
 // Three bases to choose from, no melody yet ———
 
 /** A line with only the sixteenths of `rhythm` sounding: a process thinned into a groove. */
@@ -774,7 +774,7 @@ const NEON_CATHEDRAL: SongDef = {
   bpm: 124,
   swing: 0,
   level: 1,
-  scene: 'lasers',
+  scene: 'cathedralRave',
   kit: 'cathedral',
   transitions: 'synth',
   // The cathedral's long stone tail on the strings and the beams; the bass and pads breathe under

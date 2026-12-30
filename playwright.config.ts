@@ -61,6 +61,8 @@ export default defineConfig({
     {
       // A phone on its side: its canvas size and pixel ratio (capped at 2 by the renderer)
       name: 'perf',
+      // The bench already retries individual scenes and reports every attempt.
+      retries: 0,
       testMatch: 'perf.spec.ts',
       use: { ...devices['Pixel 7 landscape'] },
     },

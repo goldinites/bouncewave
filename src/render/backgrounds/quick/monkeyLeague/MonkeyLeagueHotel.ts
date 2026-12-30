@@ -14,16 +14,16 @@ import {
   paintBlade,
   paintRental,
   paintHall,
-} from '@/render/backgrounds/quick/onsen/OnsenLeague';
+} from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueMatch';
 import { mixHexColors, TWO_PI } from '@/shared/math';
-import { Plan, HotelWindow, X } from '@/render/backgrounds/quick/onsen/OnsenPlan';
+import { Plan, HotelWindow, X } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeaguePlan';
 import {
   PAL,
   MARGIN,
   SIGN_LETTERS,
   SIDES,
   grain,
-} from '@/render/backgrounds/quick/onsen/OnsenStyle';
+} from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueStyle';
 const STONE: StoneMaterial = {
   base: PAL.ROCK,
   shadow: PAL.ROCK_SHADE,

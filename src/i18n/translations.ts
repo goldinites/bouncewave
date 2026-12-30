@@ -295,9 +295,9 @@ export const TRANSLATIONS: Record<Language, TranslationSchema> = {
     },
     backgrounds: {
       random: 'RANDOM',
-      lasers: 'LASERS',
+      cathedralRave: 'CATHEDRAL RAVE',
       neonCity: 'NEON CITY',
-      onsen: 'MONKEY LEAGUE',
+      monkeyLeague: 'MONKEY LEAGUE',
     },
     d: {
       [DifficultyLevel.EASY]: ['EASY', 'Opponent: calm, to warm up on'],
@@ -481,9 +481,9 @@ export const TRANSLATIONS: Record<Language, TranslationSchema> = {
     },
     backgrounds: {
       random: 'СЛУЧАЙНЫЙ',
-      lasers: 'ЛАЗЕРНЫЙ',
+      cathedralRave: 'КАФЕДРАЛЬНЫЙ РЕЙВ',
       neonCity: 'ГОРОД',
-      onsen: 'ОБЕЗЬЯНЬЯ ЛИГА',
+      monkeyLeague: 'ОБЕЗЬЯНЬЯ ЛИГА',
     },
     d: {
       [DifficultyLevel.EASY]: ['ЛЁГКАЯ', 'Противник: спокойный, чтобы освоиться'],

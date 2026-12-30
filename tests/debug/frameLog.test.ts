@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FrameLog } from '@/debug/performance/FrameLog';
 import { frameStats } from '@/debug/performance/FramePanel';
 
-const menu = { scene: 'onsen', menu: true, portrait: false, ratio: 2 };
+const menu = { scene: 'monkeyLeague', menu: true, portrait: false, ratio: 2 };
 
 describe('frame diagnostics', () => {
   it('uses the display rate and counts missed slots, not slow callbacks', () => {

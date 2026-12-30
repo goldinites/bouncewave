@@ -101,9 +101,75 @@ describe('AdaptiveResolution', () => {
   });
 });
 
+describe('repeated long frames', () => {
+  // Pair each stall with a short interval to keep the mean at exactly 20 ms.
+  function sample(q: AdaptiveResolution, count: number, scene?: string, longMs = 30) {
+    for (let i = 0; i < 25; i++) {
+      const interval = i < count ? longMs : 20;
+      q.tick(interval, scene);
+      q.tick(40 - interval, scene);
+    }
+  }
+
+  it('requires two consecutive windows with eight intervals strictly above 25 ms', () => {
+    const q = new AdaptiveResolution(2);
+    run(q, 10, WARMUP - 10);
+    sample(q, 8);
+    sample(q, 7);
+    sample(q, 8);
+    sample(q, 8, undefined, 25);
+    sample(q, 8);
+    expect(q.pixelRatio).toBe(2);
+    sample(q, 8);
+    expect(q.pixelRatio).toBeCloseTo(1.6);
+    sample(q, 3);
+    expect(q.pixelRatio).toBeCloseTo(1.6);
+  });
+
+  it('undoes ineffective changes and locks adaptation on persistent stalls', () => {
+    const q = new AdaptiveResolution(2);
+    run(q, 10, WARMUP - 10);
+    sample(q, 8);
+    sample(q, 8);
+    expect(q.isAtBest).toBe(false);
+    for (let i = 0; i < 5; i++) {
+      sample(q, 8);
+      expect(q.isAtBest).toBe(true);
+    }
+  });
+
+  it('starts fresh on scene changes and tries detail before resolution', () => {
+    const q = new AdaptiveResolution(2);
+    run(q, 10, WARMUP - 10);
+    sample(q, 8);
+    sample(q, 8, 'monkeyLeague');
+    sample(q, 8, 'monkeyLeague');
+    for (let i = 0; i < 20; i++) q.tick(20, 'monkeyLeague');
+    sample(q, 2, 'monkeyLeague');
+    expect(q.detailReduction).toBe(1);
+    expect(q.isAtBest).toBe(true);
+  });
+
+  it('waits for confirmation after recovery and avoids retrying a failed upgrade', () => {
+    const q = new AdaptiveResolution(2);
+    run(q, 10, WARMUP - 10);
+    sample(q, 8);
+    sample(q, 8);
+    run(q, 16, 7000);
+    expect(q.isAtBest).toBe(false);
+    run(q, 16, 1064);
+    expect(q.isAtBest).toBe(true);
+    sample(q, 8);
+    expect(q.isAtBest).toBe(true);
+    sample(q, 8);
+    expect(q.isAtBest).toBe(false);
+    expect(run(q, 16, 10000)).toBe(0);
+  });
+});
+
 describe('adaptive background detail', () => {
   function feed(q: AdaptiveResolution, frameMs: number, ms: number) {
-    for (let t = 0; t < ms; t += frameMs) q.tick(frameMs, 'onsen');
+    for (let t = 0; t < ms; t += frameMs) q.tick(frameMs, 'monkeyLeague');
   }
   it('fades two stages without resizing, then restores detail only after sustained headroom', () => {
     const q = new AdaptiveResolution(2);
@@ -127,7 +193,7 @@ describe('adaptive background detail', () => {
   it('restores ineffective detail and resolution trials on a capped display', () => {
     const q = new AdaptiveResolution(2);
     let resized = 0;
-    for (let t = 0; t < 20000; t += 32) if (q.tick(32, 'onsen')) resized++;
+    for (let t = 0; t < 20000; t += 32) if (q.tick(32, 'monkeyLeague')) resized++;
     expect(resized).toBe(2);
     expect(q.pixelRatio).toBe(2);
     expect(q.detailReduction).toBe(0);
@@ -149,7 +215,7 @@ describe('adaptive background detail', () => {
       previous = 0;
     for (let t = 0; t < 60000;) {
       const frame = q.detailReduction < 1 ? 25 : 16;
-      q.tick(frame, 'onsen');
+      q.tick(frame, 'monkeyLeague');
       if (Number.isInteger(q.detailReduction) && q.detailReduction !== previous) {
         previous = q.detailReduction;
         changes++;
@@ -166,7 +232,7 @@ describe('adaptive background detail', () => {
     q.tick(16);
     expect(q.detailReduction).toBe(0);
     feed(q, 16, 5000);
-    q.tick(800, 'onsen');
+    q.tick(800, 'monkeyLeague');
     feed(q, 16, 2000);
     expect(q.detailReduction).toBe(0);
     expect(q.pixelRatio).toBe(2);

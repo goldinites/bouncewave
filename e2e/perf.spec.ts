@@ -38,6 +38,13 @@ test('every background draws a frame within the budget', async ({ page }) => {
       '| --- | --- | --- | --- | --- | --- | --- | --- |',
       ...rows,
       '',
+      'Over-budget scenes get up to three runs with the same seed. Both timings must pass together. Attempts (drawing p95 / simulation mean, ms):',
+      '',
+      ...Object.entries(result.scenes).map(
+        ([scene, { attempts }]) =>
+          `- ${scene}: ${attempts.map(({ render, simulation }) => `${render.p95.toFixed(2)} / ${simulation.mean.toFixed(3)}`).join(', ')}`,
+      ),
+      '',
       'First, return and portrait turn are individual frames outside the budget sample. Cache counts the active scene’s own canvases at four bytes per pixel before turning.',
       '',
     ].join('\n'),

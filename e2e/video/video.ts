@@ -85,6 +85,9 @@ const { SoundEffects } = await import('@/audio/sfx/SoundEffects');
 const { ScriptedController } = await import('../shared/ScriptedController');
 const { VIDEOS, wide } = await import('./videos');
 
+const { loadCathedralRave } =
+  await import('@/render/backgrounds/quick/cathedralRave/CathedralRaveBackground');
+await loadCathedralRave();
 await document.fonts.load(gameFont(900, 16));
 
 const LEVELS = {

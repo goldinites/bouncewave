@@ -43,6 +43,16 @@ const MIGRATIONS: ((saved: Record<string, unknown>) => Record<string, unknown>)[
   (saved) => ({ ...saved, version: 5, settings: withVolumes(saved.settings) }),
   // 5 → 6: the Fuji backdrop became the onsen resort (step 7.1); whoever chose it keeps it
   (saved) => ({ ...saved, version: 6, settings: withScene(saved.settings, 'fuji', 'onsen') }),
+  // 6 → 7: use the same scene names in saved choices, the renderer and the studio.
+  (saved) => ({
+    ...saved,
+    version: 7,
+    settings: withScene(
+      withScene(saved.settings, 'onsen', 'monkeyLeague'),
+      'lasers',
+      'cathedralRave',
+    ),
+  }),
 ];
 
 /** The settings with a backdrop that was renamed chosen under its new name. */

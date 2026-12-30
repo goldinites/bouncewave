@@ -1,15 +1,15 @@
-import { OnsenHeat, smooth } from '@/render/backgrounds/quick/onsen/OnsenHeat';
+import { MonkeyLeagueHeat, smooth } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueHeat';
 import { GlowSprite, SceneLighting } from '@/scenes/effects/SceneLighting';
-import { OnsenLeague, RAFT } from '@/render/backgrounds/quick/onsen/OnsenLeague';
+import { MonkeyLeagueMatch, RAFT } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueMatch';
 import { clamp, TWO_PI, mixHexColors } from '@/shared/math';
-import { Plan, X, Mood } from '@/render/backgrounds/quick/onsen/OnsenPlan';
+import { Plan, X, Mood } from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeaguePlan';
 import {
   PAL,
   MARGIN,
   NEON_GLOW,
   SIDES,
   SIGN_FONT,
-} from '@/render/backgrounds/quick/onsen/OnsenStyle';
+} from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueStyle';
 // A goal startles the bathers and wakes the sleeper; the win makes the young one dive
 const STARTLE = { FADE: 1.2, WAKE: 3 } as const; // 1/s, s
 const DIVE = { DOWN: 0.35, UP_FROM: 2.1, UP: 0.6, END: 3.2, SPLASH: 1.2 } as const; // s
@@ -209,7 +209,7 @@ function paintMacaque(
   g.stroke();
   g.globalAlpha = 1;
 
-  // A folded towel on the head, as every bather in an onsen wears it
+  // A folded towel on the head, as every bather in a hot spring wears it
   if (pose.towel) {
     g.save();
     g.translate(0.08, -0.86);
@@ -249,9 +249,9 @@ const FUR_STRAND = mixHexColors(PAL.FUR, '#ffffff', 0.1);
 const FUR_SHADE = mixHexColors(PAL.FUR, '#000000', 0.18);
 
 const Z_FONT = `700 10px ${SIGN_FONT}`;
-export class OnsenBathers {
+export class MonkeyLeagueBathers {
   constructor(
-    private readonly league: OnsenLeague,
+    private readonly league: MonkeyLeagueMatch,
     private readonly lighting: SceneLighting,
     private readonly pink: GlowSprite,
   ) {}
@@ -312,7 +312,7 @@ export class OnsenBathers {
     neon: number,
     ballX: number,
     ballY: number,
-    stage: OnsenHeat,
+    stage: MonkeyLeagueHeat,
   ): void {
     const { width: W, height: H } = plan;
     const face = this.faceGradient(ctx);

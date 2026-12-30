@@ -246,7 +246,11 @@ describe('the PLAY menu and the setup, in the menus', () => {
       difficulty: getDefaultSettings().difficulty + 1,
       matchPoints: 7,
     });
-    expect(labels().slice(0, 3)).toEqual(['BACKGROUND: LASERS', 'DIFFICULTY: NORMAL', 'POINTS: 7']);
+    expect(labels().slice(0, 3)).toEqual([
+      'BACKGROUND: CATHEDRAL RAVE',
+      'DIFFICULTY: NORMAL',
+      'POINTS: 7',
+    ]);
     expect(subtitle()).toBe('Opponent: balanced');
   });
 

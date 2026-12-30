@@ -9,8 +9,14 @@ import {
   RIDGE_NEAR_SEED,
   cableY,
   CABLE_MARGIN,
-} from '@/render/backgrounds/quick/onsen/OnsenPlan';
-import { PAL, MARGIN, PISTE, SIDES, grain } from '@/render/backgrounds/quick/onsen/OnsenStyle';
+} from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeaguePlan';
+import {
+  PAL,
+  MARGIN,
+  PISTE,
+  SIDES,
+  grain,
+} from '@/render/backgrounds/quick/monkeyLeague/MonkeyLeagueStyle';
 const PORTRAIT_ALPS = { SCALE: 1.2, SUMMIT: 0.66, OFFSET_Y: 20 } as const; // scale, width fraction, px
 type Brush = CanvasRenderingContext2D;
 function alps(plan: Plan) {
